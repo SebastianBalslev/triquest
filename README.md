@@ -9,9 +9,10 @@ Et RPG for triatleter, hvor al fremgang kommer fra din rigtige træning fra Garm
 
 ## Kør lokalt
 
-Kræver Node 18+ (kun til dev-server og tests – appen har ingen afhængigheder).
+Kræver Node 22+ (kun til dev-server og tests – appen har ingen afhængigheder).
 
 ```bash
+git clone https://github.com/SebastianBalslev/triquest.git
 cd triquest
 npm start          # http://localhost:5173
 npm test           # enhedstests (node --test, ingen pakker skal installeres)
@@ -25,20 +26,17 @@ Tryk **"Prøv med eksempeldata"** på velkomstskærmen for at se appen med 10 ug
 
 Der er intet build-trin – de filer, der ligger i mappen, er appen.
 
-**Som eget repo (anbefalet):**
-1. Opret et nyt repo (fx `triquest`) og kopiér *indholdet* af `triquest/` til roden.
-2. Kør `npm run sw` (opdaterer service workerens filliste og cache-version) og commit.
-3. På GitHub: *Settings → Pages → Build and deployment → Deploy from a branch*, vælg `main` og `/ (root)`.
-4. Appen ligger nu på `https://<bruger>.github.io/triquest/`. `.github/workflows/test.yml` kører testene ved hvert push.
+1. På GitHub: *Settings → Pages → Build and deployment → Deploy from a branch*, vælg `main` og `/ (root)`, og tryk *Save*.
+2. Efter et minut ligger appen på **https://sebastianbalslev.github.io/triquest/**. Åbn den på telefonen og vælg "Føj til hjemmeskærm" for at installere den.
 
-**Som undermappe i et eksisterende Pages-repo:** læg mappen som den er – den virker på `https://<bruger>.github.io/<repo>/triquest/`, fordi alle stier er relative.
+`.github/workflows/test.yml` kører testene ved hvert push. Appen virker også fra en undermappe i et andet Pages-repo, fordi alle stier er relative.
 
 **Ved hver ændring:** kør `npm run sw` før commit. Service workeren svarer fra cachen (offline) og henter en frisk kopi i baggrunden, så brugerne får den nye version ved næste åbning.
 
 ## Mappestruktur
 
 ```
-triquest/
+./
 ├── index.html, styles.css, manifest.webmanifest, sw.js
 ├── icons/                     App-ikoner (SVG + PNG; `npm run icons` laver PNG'erne igen)
 ├── vendor/fit-file-parser.js  fit-file-parser 6.2 (MIT) bundlet som ét ES-modul
