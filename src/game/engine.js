@@ -95,7 +95,8 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
       id: a.id, type: 'activity', activity: a, sport: a.sport, start: a.start,
       zone: a.zone, method: a.method, raw: a.raw, base: Math.round(base), bonuses,
       energyFactor, energyLabel: day?.label ?? 'Frisk', points,
-      rarity: rarityFor(points - explore, bonuses.length), // sjældenhed afspejler træningen, ikke nye felter season: season.id, classId: cls.id, isBrick: a.isBrick,
+      // Sjældenheden afspejler træningen, ikke nye felter i Udforskeren.
+      rarity: rarityFor(points - explore, bonuses.length), season: season.id, classId: cls.id, isBrick: a.isBrick,
       newRecords, newCells, explorePoints: explore,
     });
   }

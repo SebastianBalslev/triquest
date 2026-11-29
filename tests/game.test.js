@@ -87,3 +87,10 @@ test('motoren kører på eksempeldata og giver kort, klasse, sæson og badges', 
   assert.ok(g.points.total > 0);
   assert.equal(g.bosses.current.length, 3);
 });
+
+test('kortene har sæson, klasse og brick-markering', () => {
+  const now = new Date(2026, 10, 29, 20).getTime();
+  const g = computeGame(generateSampleActivities(now), { raceDistance: 'half', raceDate: new Date(2027, 5, 13).getTime(), maxHr: 188 }, now);
+  assert.ok(g.activityCards.every((c) => c.season && c.classId));
+  assert.ok(g.activityCards.some((c) => c.isBrick));
+});

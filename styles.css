@@ -662,3 +662,20 @@ body[data-frame="stjerne"] .tq-card { background: linear-gradient(145deg, #a78bf
 .intro-preview span { font-size: 2.2rem; }
 .intro-nav { margin-top: 4px; }
 .intro-mentor { margin-bottom: 12px; }
+
+/* Aktivitetsdetaljer */
+.act-detail { margin-top: 14px; }
+.act-detail h3 { margin: 16px 0 8px; font-size: 1rem; }
+.detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.detail-grid .tile { padding: 8px; }
+.detail-grid .k { font-size: .66rem; text-transform: uppercase; letter-spacing: .04em; }
+.small-v { font-size: .95rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zone-bar { display: flex; height: 16px; border-radius: 8px; overflow: hidden; gap: 2px; background: var(--surface-3); margin-bottom: 6px; }
+.zone-bar i { display: block; min-width: 3px; }
+.zone-table td:first-child { white-space: nowrap; }
+.zdot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.table-scroll { overflow-x: auto; }
+.split-table td, .split-table th { white-space: nowrap; }
+.best-split td { color: var(--good); font-weight: 800; }
+.route-svg { width: 100%; height: auto; display: block; background: var(--surface-2); border-radius: 12px; }
+@media (max-width: 360px) { .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

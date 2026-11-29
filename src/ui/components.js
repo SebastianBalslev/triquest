@@ -135,6 +135,7 @@ export function cardDetail(card, game) {
   return html`<h2>${SPORTS[a.sport].icon} ${activityTitle(a)}</h2>
     <p class="muted small">${fmtDate(a.start, true)} kl. ${fmtTime(a.start)} · kilde: ${a.source}${a.rawType ? ' · ' + a.rawType : ''}</p>
     ${raw(activityCard(card))}
+    <div id="act-detail"></div>
     ${card.newRecords?.length ? h`<div class="record-box"><b>🏆 Ny rekord!</b>
       <ul>${card.newRecords.map((r) => h`<li>${r.def.label}: <b>${fmtRecord(r)}</b>${r.previous ? h` <span class="muted">(før ${fmtRecord({ ...r, value: r.previous.value })}, ${fmtNumber(recordGain(r) * 100, 1)} % bedre)</span>` : ''}${r.precise ? '' : h` <span class="muted">≈ groft skøn</span>`}</li>`)}</ul></div>` : ''}
     ${raw(trialMarkSection(card, game))}

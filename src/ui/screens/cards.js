@@ -1,3 +1,4 @@
+import { openCardDetail } from '../activityDetail.js';
 import { html, h, raw, openModal } from '../dom.js';
 import { miniCard, cardDetail, emptyState } from '../components.js';
 import { RARITY } from '../../config/game.js';
@@ -33,6 +34,6 @@ export function bindCards(root, game, rerender) {
 export function bindCardClicks(root, game) {
   root.querySelectorAll('[data-card]').forEach((el) => el.addEventListener('click', () => {
     const card = game.cards.find((c) => c.id === el.dataset.card);
-    if (card) openModal(cardDetail(card, game));
+    if (card) openCardDetail(card, game);
   }));
 }

@@ -1,3 +1,4 @@
+import { openCardDetail } from '../activityDetail.js';
 import { html, h, raw } from '../dom.js';
 import { stackedBars, lineChart, attachTooltip, lineYs } from '../charts.js';
 import { emptyState, streamNotice, loadIndicator, needsStreams } from '../components.js';
@@ -118,7 +119,7 @@ export function bindStats(root, game, rerender) {
   bindAerobic(root, game, rerender);
   root.querySelectorAll('[data-rec-sport]').forEach((b) => b.addEventListener('click', () => { recView.sport = b.dataset.recSport; rerender(); }));
   root.querySelectorAll('.record-table tr[data-card]').forEach((el) => {
-    const open = () => { const card = game.cards.find((c) => c.id === el.dataset.card); if (card) openModal(cardDetail(card, game)); };
+    const open = () => { const card = game.cards.find((c) => c.id === el.dataset.card); if (card) openCardDetail(card, game); };
     el.addEventListener('click', open);
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
   });

@@ -121,7 +121,7 @@ Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver
 |---|---|
 | **Point** | Minutter × zonefaktor (Z1 1,0 · Z2 1,5 · Z3 2,0 · Z4 2,5 · Z5 3,0) ud fra gns. puls i % af maks-puls. Uden puls: × sportsgrensfaktor. **Normaliseret:** en træning på dit eget 4-ugers gennemsnit giver 100 point; over det aftager udbyttet logaritmisk (loft 300). Bonus for *sund fremgang* (7-dagesbelastning 100–120 % af 4-ugers gennemsnit) og *stabilitet* (2+ træninger i hver af de sidste 4 uger). |
 | **Maks-puls** | Indtastet værdi → højeste puls i data → 190. |
-| **Kort** | Almindelig, sjælden, episk, legendarisk ud fra point og antal bonusser. Tryk på et kort for at se hele pointberegningen. |
+| **Kort** | Almindelig, sjælden, episk, legendarisk ud fra point og antal bonusser. Tryk på et kort for detaljer: nøgletal (tempo/fart, puls, watt og normaliseret watt, kadence, temperatur, TRIMP, pulsdrift, effektivitet), tid i pulszoner, kurver over turen (puls, tempo/fart, watt, højde, kadence), mellemtider pr. km/5 km/100 m, rutens form (privatzonen skjult), turens bedste præstationer og hele pointberegningen (`src/game/activityDetail.js`). |
 | **Klasser** | Ud fra tidsfordelingen de sidste 4 uger: Hajen, Rytteren, Gazellen eller Allrounderen (ingen over 45 % og alle mindst 20 %). Den svageste disciplin giver +25 %. |
 | **Sæsoner** | >14 uger: Base (zone 2 +20 %) · 7–14: Opbygning (intervaller +20 %) · 3–6: Top (brick +25 %) · ≤2: Nedtrapning (korte lette pas +15 %, hviledage giver ekstra energi). |
 | **Brick/combo** | Løb, der starter højst 30 min efter en cykeltur → combo-kort med 30 % af de to korts point (mindst 40). |

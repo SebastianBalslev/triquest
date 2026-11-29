@@ -1,3 +1,4 @@
+import { openCardDetail } from '../activityDetail.js';
 // Kalender-heatmap (del af statistiksiden).
 import { html, h, raw, openModal } from '../dom.js';
 import { calendarGrid, missedWeekdays, trainingStreaks, WEEKDAYS } from '../../game/calendar.js';
@@ -76,7 +77,7 @@ export function bindCalendar(root, game, rerender) {
       <div class="mini-grid">${cards.map((c) => raw(miniCard(c)))}</div>`);
     document.querySelectorAll('#modal-root [data-card]').forEach((el) => el.addEventListener('click', () => {
       const card = game.cards.find((c) => c.id === el.dataset.card);
-      if (card) openModal(cardDetail(card, game));
+      if (card) openCardDetail(card, game);
     }));
   };
   root.querySelectorAll('.cal-cell[tabindex]').forEach((el) => {

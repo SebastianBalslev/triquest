@@ -1,3 +1,4 @@
+import { openCardDetail } from './ui/activityDetail.js';
 // TriQuest – indgang: router, rendering og handlinger.
 import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss, finishRace, startNewSeason } from './ui/store.js';
 import { bindFinale, playFinale } from './ui/screens/finale.js';
@@ -311,11 +312,15 @@ document.addEventListener('click', async (e) => {
   }
   if (inModal) {
     const card = state.game.cards.find((c) => c.id === id);
-    if (card) openModal(cardDetail(card, state.game));
+    if (card) openCardDetail(card, state.game);
   }
 });
 
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => {
+  // Et åbent kort lukkes, når siden skifter (fx med telefonens tilbage-knap).
+  document.getElementById('modal-root').innerHTML = '';
+  render();
+});
 subscribe(render);
 async function start() {
   await load();
