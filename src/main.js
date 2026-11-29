@@ -1,6 +1,8 @@
 // TriQuest – indgang: router, rendering og handlinger.
 import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen } from './ui/store.js';
 import { playSequence, playSummary, sequenceActive } from './ui/reveal.js';
+import { makeEffects, playSound } from './ui/sfx.js';
+import { countUp } from './ui/fx.js';
 import { renderTrials } from './ui/screens/trials.js';
 import { renderExplorer, bindExplorer } from './ui/screens/explorer.js';
 import { openModal } from './ui/dom.js';
@@ -30,11 +32,18 @@ const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', shop: 'hero', 
 const route = () => ROUTES[location.hash.replace(/^#\/?/, '').split('/')[0]] ?? 'home';
 let lastRoute = null;
 
+let lastTop = null;
 function setTopbar() {
   const g = state.game;
   const el = document.getElementById('topbar-status');
-  if (!g || !isSetUp()) { el.innerHTML = ''; return; }
-  el.innerHTML = html`<span title="Niveau">⭐ <b>${g.points.level}</b></span><span title="Energi">⚡ <b>${Math.round(g.energy.value)}</b></span><a href="#butik" class="topbar-gold" title="Guld">🪙 <b>${fmtGold(g.gold.balance)}</b></a>`;
+  if (!g || !isSetUp()) { el.innerHTML = ''; lastTop = null; return; }
+  el.innerHTML = html`<span title="Niveau">⭐ <b data-top="level">${g.points.level}</b></span><span title="Energi">⚡ <b>${Math.round(g.energy.value)}</b></span><a href="#butik" class="topbar-gold" title="Guld">🪙 <b data-top="gold">${fmtGold(g.gold.balance)}</b></a>`;
+  // Tal tæller op i stedet for at springe.
+  if (lastTop) {
+    if (g.gold.balance !== lastTop.gold) countUp(el.querySelector('[data-top="gold"]'), lastTop.gold, g.gold.balance, { format: (n) => fmtGold(Math.round(n)) });
+    if (g.points.level !== lastTop.level) countUp(el.querySelector('[data-top="level"]'), lastTop.level, g.points.level, { format: (n) => String(Math.round(n)) });
+  }
+  lastTop = { gold: g.gold.balance, level: g.points.level };
 }
 
 /** Fang de typiske fejl, når man indsætter proxy-adressen. */
@@ -68,8 +77,8 @@ async function showProgress({ summaryOnly = false } = {}) {
   await markSeen();
 }
 
-/** Lyd og vibration (trin 2). */
-const effects = { onEffect: () => {} };
+/** Lyd og vibration efter indstillingerne. */
+const effects = makeEffects(() => state.settings);
 
 /** Kør en spillerhandling og vis fejl som besked. */
 async function playerAction(fn, okMsg) {
@@ -177,6 +186,11 @@ const actions = {
       }
     }
   },
+  async setFeel(patch) {
+    await saveSettings(patch);
+    if (patch.sound) playSound('fanfare');
+  },
+  testSound: () => playSound('levelUp'),
   async setPrivacyZone(zone) {
     await saveSettings({ privacyZone: zone });
     toast(zone ? `🔒 Privatzone sat (${zone.radius} m)` : 'Privatzone fjernet');

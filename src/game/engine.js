@@ -24,7 +24,7 @@ import { trialResults, trialAnchor, trialAttributeBonus, lthrAt, isTrialWeek, ne
 import { TRIALS } from '../config/trials.js';
 import { exploreCells, explorePoints, visibleCells } from './explorer.js';
 
-export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null };
+export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null, sound: false, vibrate: true };
 
 export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), extras = {}) {
   const player = normalizePlayer(extras.player);

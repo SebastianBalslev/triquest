@@ -1,6 +1,6 @@
 // TriQuest service worker: app-skallen caches, så appen virker offline.
 // Fillisten og VERSION genereres af `npm run sw` (scripts/build-sw.js).
-const VERSION = 'triquest-884811b1d8';
+const VERSION = 'triquest-173c986131';
 const ASSETS = [
   './',
   './icons/icon-192.png',
@@ -19,6 +19,7 @@ const ASSETS = [
   './src/config/economy.js',
   './src/config/events.js',
   './src/config/explorer.js',
+  './src/config/feel.js',
   './src/config/game.js',
   './src/config/gear.js',
   './src/config/load.js',
@@ -76,6 +77,7 @@ const ASSETS = [
   './src/ui/screens/settings.js',
   './src/ui/screens/stats.js',
   './src/ui/screens/trials.js',
+  './src/ui/sfx.js',
   './src/ui/store.js',
   './src/util/date.js',
   './src/util/format.js',

@@ -153,6 +153,15 @@ export function renderSettings(state) {
     </form>
 
     <section class="panel">
+      <h2>🎮 Spilfølelse</h2>
+      <label class="switch-row"><span><b>Lyd</b><br><span class="tiny muted">Små lydeffekter ved nye kort, slag og niveau op.</span></span>
+        <input type="checkbox" id="feel-sound" class="switch" ${s.sound ? 'checked' : ''}></label>
+      <label class="switch-row"><span><b>Vibration</b><br><span class="tiny muted">Ved store øjeblikke (sjældne kort, besejrede bosser, niveau op).</span></span>
+        <input type="checkbox" id="feel-vibrate" class="switch" ${s.vibrate !== false ? 'checked' : ''}></label>
+      <button class="btn btn-sm" id="feel-test" type="button">🔊 Afprøv lyd</button>
+    </section>
+
+    <section class="panel">
       <h2>🔒 Privatzone</h2>
       <p class="small muted">Skjul felterne omkring fx dit hjem på Udforskerens kort. Felterne tæller stadig med. Din GPS og position forlader aldrig din enhed.</p>
       ${s.privacyZone ? h`<p class="small">Aktiv: radius <b>${s.privacyZone.radius} m</b>.</p>` : h`<p class="small">Ingen privatzone.</p>`}
@@ -238,6 +247,9 @@ export function bindSettings(root, actions) {
   });
   root.querySelector('#export').addEventListener('click', actions.exportJson);
   root.querySelector('#pz-remove')?.addEventListener('click', () => actions.setPrivacyZone(null));
+  root.querySelector('#feel-sound')?.addEventListener('change', (e) => actions.setFeel({ sound: e.target.checked }));
+  root.querySelector('#feel-vibrate')?.addEventListener('change', (e) => actions.setFeel({ vibrate: e.target.checked }));
+  root.querySelector('#feel-test')?.addEventListener('click', () => actions.testSound());
   const pzErr = root.querySelector('#pz-error');
   const showErr = (msg) => { pzErr.textContent = msg; pzErr.hidden = !msg; };
   root.querySelector('#pz-here')?.addEventListener('click', () => {
