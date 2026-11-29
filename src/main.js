@@ -1,5 +1,5 @@
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncStrava, stravaSyncDue, disconnectStrava } from './ui/store.js';
 import { toast, html } from './ui/dom.js';
 import { renderHome, renderOnboarding, bindOnboarding } from './ui/screens/home.js';
 import { renderCards, bindCards, bindCardClicks } from './ui/screens/cards.js';
@@ -62,6 +62,25 @@ const actions = {
       toast(`Kunne ikke gendanne: ${e.message}`);
     }
   },
+  async stravaConnect(cfg) {
+    if (!cfg.clientId) { toast('Indtast dit Client ID fra Strava'); return; }
+    if (!cfg.clientSecret && !cfg.proxyUrl) { toast('Indtast dit Client Secret fra Strava'); return; }
+    await startStravaLogin(cfg);
+  },
+  async stravaSync({ silent = false } = {}) {
+    try {
+      const r = await syncStrava();
+      if (!r) return;
+      if (r.added) toast(`🔄 ${r.added} ${r.added === 1 ? 'ny aktivitet' : 'nye aktiviteter'} fra Strava`);
+      else if (!silent) toast('Ingen nye aktiviteter på Strava');
+    } catch (e) {
+      if (!silent || e.status === 401) toast(`Strava: ${e.message}`);
+    }
+  },
+  async stravaDisconnect(removeActivities) {
+    await disconnectStrava({ removeActivities });
+    toast(removeActivities ? 'Strava afbrudt, og Strava-aktiviteter fjernet' : 'Strava afbrudt – dine aktiviteter er beholdt');
+  },
   async reset() {
     await resetAll();
     location.hash = '#rejsen';
@@ -111,12 +130,28 @@ function render() {
 
 window.addEventListener('hashchange', render);
 subscribe(render);
-load().catch((e) => {
+async function start() {
+  await load();
+  const redirect = await handleStravaRedirect();
+  if (redirect) {
+    render();
+    if (!redirect.ok) { toast(redirect.message); return; }
+    toast('✅ Forbundet med Strava – henter aktiviteter …');
+    await actions.stravaSync();
+    return;
+  }
+  if (stravaSyncDue()) actions.stravaSync({ silent: true });
+}
+start().catch((e) => {
   app.innerHTML = `<div class="empty"><h2>Kunne ikke åbne databasen</h2><p>${e?.message ?? e}</p><p class="small">Privat browsing kan blokere IndexedDB.</p></div>`;
 });
 
-// Genberegn ved midnat/når appen kommer i forgrunden (energi og uger skifter med datoen).
-document.addEventListener('visibilitychange', () => { if (!document.hidden && state.ready) load(); });
+// Når appen kommer i forgrunden: genberegn (energi og uger skifter med datoen) og hent nyt fra Strava.
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !state.ready) return;
+  await load();
+  if (stravaSyncDue()) actions.stravaSync({ silent: true });
+});
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

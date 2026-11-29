@@ -157,6 +157,7 @@ export function renderOnboarding(settings, { onSubmit, onSample }) {
     </form>
     <div class="panel"><h2>Bare nysgerrig?</h2><p class="muted small">Prøv appen med 10 ugers realistisk eksempeltræning for en 70.3-atlet. Du kan fjerne eksempeldata igen under Mere.</p>
       <button class="btn btn-block" id="sample-btn" type="button">🎲 Prøv med eksempeldata</button></div>
+    <p class="small muted" style="text-align:center">Bruger du Strava? Når du har valgt dit mål, kan du forbinde kontoen under <b>Mere</b>, så hentes træningen automatisk.</p>
   </div>`;
 }
 

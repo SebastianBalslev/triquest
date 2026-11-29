@@ -308,3 +308,12 @@ details summary { cursor: pointer; color: var(--text-2); font-size: .85rem; padd
   .stat-tiles { grid-template-columns: 1fr 1fr; }
   .tabbar a { font-size: .6rem; }
 }
+
+/* Strava */
+.strava-mark { color: #fc5200; font-weight: 900; }
+.btn-strava { background: #fc5200; border-color: #fc5200; color: #fff; }
+.btn-strava:hover { background: #e34a00; }
+.strava-steps ol { padding-left: 20px; margin: 6px 0 8px; }
+.strava-steps li { margin-bottom: 6px; }
+.strava-steps a { color: #fdba74; }
+code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-size: .9em; }

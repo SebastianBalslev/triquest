@@ -52,7 +52,7 @@ Der er intet build-trin – de filer, der ligger i mappen, er appen.
 │   ├── data/
 │   │   ├── db.js              IndexedDB
 │   │   ├── sample.js          Eksempeldata
-│   │   └── importers/         ⇦ Al import: fit.js, csv.js, normalize.js, dedupe.js, index.js
+│   │   └── importers/         ⇦ Al import: fit.js, csv.js, strava.js, normalize.js, dedupe.js, index.js
 │   ├── game/                  Ren spillogik (ingen DOM): engine.js samler alt
 │   ├── ui/                    Skærme, komponenter, grafer, store
 │   └── util/                  Dato- og talformatering
@@ -69,8 +69,24 @@ Spiltilstanden gemmes ikke – den **beregnes** hver gang ud fra aktiviteter og 
 | **.FIT** (én eller flere) | sportsgren, starttid, varighed, distance, gns./maks-puls, højdemeter og vandtemperatur (session eller gennemsnit af records). Multisport-filer giver én aktivitet pr. disciplin. |
 | **CSV fra Garmin Connect** | Danske og engelske kolonnenavne ("Aktivitetstype"/"Activity Type", "Dato"/"Date", "Tid"/"Time", "Gns. puls"/"Avg HR", "Maks. puls"/"Max HR", "Samlet stigning"/"Total Ascent" …). Danske (`1.234,5`) og engelske (`1,234.5`) talformater. Svømning i meter, ellers km. |
 
+| **Strava** (automatisk) | Forbind kontoen under *Mere*. Nye aktiviteter hentes, når appen åbnes (højst hvert 15. min.) og med "Hent nu". Første gang hentes ca. et halvt år. Bevægelsestid, distance, puls, højdemeter og temperatur (svøm). Svøm med GPS = åbent vand, uden = bassin. Trainer-flaget giver hometrainer/løbebånd. |
+
 Sportsgrene normaliseres til `swim` (bassin + åbent vand), `bike` (alle cykeltyper), `run` (løb, trail, løbebånd) og `other`.
 **Dubletter:** samme sportsgren, start inden for 60 sek. og næsten samme distance (±5 % eller ±50 m) bliver flettet – den mest komplette version vinder, og huller udfyldes fra den anden.
+
+### Strava-forbindelse
+
+Strava kræver en *client secret* for at udstede login-tokens, og en statisk side kan ikke skjule en hemmelighed. Derfor opretter hver bruger sin egen gratis Strava API-app. Det passer med, at nye Strava-apps alligevel kun må bruges af ejeren, indtil Strava godkender dem til flere brugere.
+
+1. Gå til <https://www.strava.com/settings/api> og opret en app (kategori "Training", hjemmeside = appens adresse).
+2. Sæt **Authorization Callback Domain** til `sebastianbalslev.github.io` (eller `localhost` under udvikling).
+3. I TriQuest: *Mere → Strava*. Indtast Client ID og Client Secret, og tryk "Forbind med Strava".
+
+Client Secret og tokens gemmes kun i browserens IndexedDB på enheden og kommer **ikke** med i JSON-backup. Afbryd forbindelsen under *Mere → Strava*. Du kan vælge at beholde eller fjerne de hentede aktiviteter.
+
+Skal appen senere bruges af mange, kan en lille token-proxy (fx en Cloudflare Worker), der holder hemmeligheden og videresender `code`/`refresh_token` til `https://www.strava.com/oauth/token`, angives under *Avanceret: token-proxy*. Så skal brugerne ikke have deres egen app. Strava-aktiviteter, der også er importeret som FIT/CSV, flettes af dubletfjernelsen.
+
+Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver Stravas webhooks og dermed en backend.
 
 **Ny kilde?** Tilføj et objekt i `src/data/importers/index.js` med `{ id, label, accepts(file), parse(file) }`, der returnerer aktiviteter lavet med `makeActivity()`. En officiel Garmin Connect-integration skal desuden bruge en lille backend til OAuth (se *Fremtid*).
 

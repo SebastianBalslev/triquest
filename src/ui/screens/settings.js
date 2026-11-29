@@ -2,6 +2,54 @@ import { html, h } from '../dom.js';
 import { RACE_DISTANCES } from '../../config/distances.js';
 import { zoneBounds } from '../../game/zones.js';
 import { importers } from '../../data/importers/index.js';
+import { fmtDate, fmtTime } from '../../util/date.js';
+
+function stravaPanel(state) {
+  const c = state.strava;
+  if (c?.tokens) {
+    const n = state.activities.filter((a) => a.source === 'strava').length;
+    const who = c.athlete ? `${c.athlete.firstname ?? ''} ${c.athlete.lastname ?? ''}`.trim() : 'din konto';
+    return h`<section class="panel strava">
+      <div class="panel-head"><h2><span class="strava-mark" aria-hidden="true">▲</span> Strava</h2><span class="pill" style="background:var(--good);color:#052e16">Forbundet</span></div>
+      <p class="small">Forbundet som <b>${who}</b>. TriQuest henter selv nye aktiviteter, når du åbner appen (højst hvert 15. minut).</p>
+      <p class="small muted">${n} aktiviteter fra Strava · ${c.lastSyncAt ? `senest hentet ${fmtDate(c.lastSyncAt)} kl. ${fmtTime(c.lastSyncAt)}` : 'ikke hentet endnu'}</p>
+      <div class="row">
+        <button class="btn btn-strava" id="strava-sync" ${state.stravaSyncing ? 'disabled' : ''}>${state.stravaSyncing ? '⏳ Henter …' : '🔄 Hent nu'}</button>
+        <button class="btn" id="strava-disconnect">Afbryd forbindelse</button>
+      </div>
+      <div id="strava-disconnect-confirm" hidden style="margin-top:10px">
+        <p class="small">Vil du beholde de aktiviteter, der allerede er hentet fra Strava?</p>
+        <div class="row">
+          <button class="btn" id="strava-keep">Afbryd og behold</button>
+          <button class="btn btn-danger" id="strava-remove">Afbryd og fjern ${n}</button>
+        </div>
+      </div>
+    </section>`;
+  }
+  const host = location.hostname || 'localhost';
+  return h`<section class="panel strava">
+    <div class="panel-head"><h2><span class="strava-mark" aria-hidden="true">▲</span> Strava</h2><span class="pill">Ikke forbundet</span></div>
+    <p class="small">Forbind din Strava-konto, så henter TriQuest selv dine træninger, hver gang du åbner appen. Garmin-uret kan synkronisere automatisk til Strava.</p>
+    <details class="strava-steps">
+      <summary>Sådan gør du (første gang, ca. 3 min.)</summary>
+      <ol class="small">
+        <li>Gå til <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> og opret en API-app. Navn: fx "TriQuest", kategori: "Training", hjemmeside: denne sides adresse.</li>
+        <li>Skriv <code>${host}</code> i feltet <b>Authorization Callback Domain</b>.</li>
+        <li>Kopiér <b>Client ID</b> og <b>Client Secret</b> herind, og tryk "Forbind med Strava".</li>
+      </ol>
+      <p class="tiny muted">Hvorfor din egen app? Strava kræver en hemmelig nøgle, og en app uden server kan ikke skjule den for andre. Med din egen app gemmes nøglen kun i denne browser på din enhed og kommer ikke med i backup. Brug det ikke på en delt computer.</p>
+    </details>
+    <form id="strava-form">
+      <div class="field"><label for="strava-id">Client ID</label><input id="strava-id" inputmode="numeric" autocomplete="off" value="${c?.clientId ?? ''}" placeholder="fx 123456"></div>
+      <div class="field"><label for="strava-secret">Client Secret</label><input id="strava-secret" type="password" autocomplete="off" value="${c?.clientSecret ?? ''}" placeholder="40 tegn fra Strava"></div>
+      <details style="margin-bottom:14px"><summary>Avanceret: token-proxy</summary>
+        <div class="field" style="margin-top:8px"><label for="strava-proxy">Proxy-URL (valgfri)</label><input id="strava-proxy" type="url" autocomplete="off" value="${c?.proxyUrl ?? ''}" placeholder="https://din-proxy.example.workers.dev/token">
+        <span class="hint">Hvis du har en server, der holder Client Secret, sendes login-koden dertil i stedet. Så kan Client Secret stå tomt.</span></div>
+      </details>
+      <button class="btn btn-strava btn-block" type="submit">Forbind med Strava</button>
+    </form>
+  </section>`;
+}
 
 const iso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -26,6 +74,8 @@ export function renderSettings(state) {
       </div>
       <p class="tiny muted" style="margin:10px 0 0">Direkte forbindelse til Garmin Connect kommer senere – det kræver godkendelse i Garmins udviklerprogram.</p>
     </section>
+
+    ${stravaPanel(state)}
 
     <form class="panel" id="settings-form">
       <h2>🎯 Mål og puls</h2>
@@ -72,6 +122,19 @@ export function bindSettings(root, actions) {
   ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add('drag'); }));
   ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove('drag'); }));
   zone.addEventListener('drop', (e) => e.dataTransfer.files.length && actions.importFiles([...e.dataTransfer.files]));
+  root.querySelector('#strava-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    actions.stravaConnect({
+      clientId: root.querySelector('#strava-id').value.trim(),
+      clientSecret: root.querySelector('#strava-secret').value.trim(),
+      proxyUrl: root.querySelector('#strava-proxy').value.trim(),
+    });
+  });
+  root.querySelector('#strava-sync')?.addEventListener('click', () => actions.stravaSync());
+  const disc = root.querySelector('#strava-disconnect-confirm');
+  root.querySelector('#strava-disconnect')?.addEventListener('click', () => { disc.hidden = false; });
+  root.querySelector('#strava-keep')?.addEventListener('click', () => actions.stravaDisconnect(false));
+  root.querySelector('#strava-remove')?.addEventListener('click', () => actions.stravaDisconnect(true));
   root.querySelector('#load-sample')?.addEventListener('click', actions.loadSample);
   root.querySelector('#remove-sample')?.addEventListener('click', actions.removeSample);
   root.querySelector('#settings-form').addEventListener('submit', (e) => {
