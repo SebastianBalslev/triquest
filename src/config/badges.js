@@ -54,6 +54,16 @@ function weekStreak(activities, perWeek, goal) {
   return { earned: false, progress: [best, goal] };
 }
 
+/** Badge for et antal udforskede felter. */
+const explorerBadge = (n, name, icon, color) => ({
+  id: `udforsker${n}`, name, icon, color,
+  description: `Udforsk ${n.toLocaleString('da-DK')} felter (ca. 200 × 200 m) med GPS.`,
+  check: ({ explorer }) => {
+    const order = explorer?.order ?? [];
+    return order.length >= n ? { earned: true, at: order[n - 1], progress: [n, n] } : { earned: false, progress: [order.length, n] };
+  },
+});
+
 export const BADGES = [
   {
     id: 'frostrune', name: 'Frostrune', icon: 'ᚠ', color: '#7dd3fc',
@@ -160,6 +170,17 @@ export const BADGES = [
     id: 'legende', name: 'Legendejæger', icon: '🌟', color: '#facc15',
     description: 'Få et legendarisk aktivitetskort.',
     check: ({ cards }) => first(cards, (c) => c.rarity === 'legendary'),
+  },
+  explorerBadge(100, 'Spejder', '🧭', '#10b981'),
+  explorerBadge(500, 'Kortlægger', '🗺️', '#14b8a6'),
+  explorerBadge(1000, 'Opdagelsesrejsende', '🌍', '#06b6d4'),
+  {
+    id: 'nyby', name: 'Ny by', icon: '🏙️', color: '#8b5cf6',
+    description: 'Træn i et nyt område (ca. 10 × 10 km) for første gang.',
+    check: ({ explorer }) => {
+      const first = explorer?.newRegionActivities?.[0];
+      return first ? { earned: true, at: first.at } : { earned: false };
+    },
   },
   {
     id: 'dragedraeber', name: 'Dragedræber', icon: '🗡️', color: '#e11d48',

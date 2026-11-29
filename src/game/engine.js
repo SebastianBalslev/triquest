@@ -22,6 +22,7 @@ import { computeGold } from './economy.js';
 import { computeAttributes } from './character.js';
 import { trialResults, trialAnchor, trialAttributeBonus, lthrAt, isTrialWeek, nextTrialWeek, trialSuggestions } from './trials.js';
 import { TRIALS } from '../config/trials.js';
+import { exploreCells, explorePoints, visibleCells } from './explorer.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null };
 
@@ -55,6 +56,9 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const energyDays = energyTimeline(enriched, { until: now, raceDate, boosts: energyBoosts(player) });
   const energyByDay = new Map(energyDays.map((d) => [d.key, d]));
 
+  // 3a) Udforskeren: nye felter pr. tur.
+  const explorer = exploreCells(enriched);
+
   // 3b) Personlige rekorder (kronologisk, så hvert kort ved, om det satte en ny rekord).
   const records = computeRecords(enriched);
 
@@ -79,13 +83,15 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     if (newRecords.length) bonuses.push({ label: `${RECORD_BONUS.label}: ${newRecords.map((r) => r.def.label).join(', ')}`, pct: RECORD_BONUS.pct, record: true });
     const day = energyByDay.get(dayKey(a.start));
     const energyFactor = day?.factor ?? 1;
-    const points = finalPoints(base, bonuses, energyFactor);
+    const newCells = explorer.newByActivity.get(a.id) ?? 0;
+    const explore = explorePoints(newCells);
+    const points = finalPoints(base, bonuses, energyFactor) + explore;
     cards.push({
       id: a.id, type: 'activity', activity: a, sport: a.sport, start: a.start,
       zone: a.zone, method: a.method, raw: a.raw, base: Math.round(base), bonuses,
       energyFactor, energyLabel: day?.label ?? 'Frisk', points,
       rarity: rarityFor(points, bonuses.length), season: season.id, classId: cls.id, isBrick: a.isBrick,
-      newRecords,
+      newRecords, newCells, explorePoints: explore,
     });
   }
   const cardById = new Map(cards.map((c) => [c.id, c]));
@@ -111,13 +117,14 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
 
   // 8) Badges.
   const allCards = [...cards, ...comboCards].sort((a, b) => a.start - b.start);
-  const badges = evaluateBadges({ activities: enriched, bricks, energyDays, cards: allCards, bossHistory, race, maxHr, settings });
+  const badges = evaluateBadges({ activities: enriched, bricks, energyDays, cards: allCards, bossHistory, race, maxHr, settings, explorer });
 
   // 8b) Guld.
   const newRecordList = [...records.byActivity.values()].flat();
   const gold = computeGold({
     cards: allCards.map((c) => ({ start: c.start, points: c.points, label: c.type === 'combo' ? 'Combo' : c.activity?.name })),
     bossHistory, badges, records: newRecordList, trials,
+    newCells: explorer.cells.size, newCellsAt: explorer.order.at(-1),
   }, player);
 
   // 9) Aktuel status.
@@ -143,6 +150,13 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     player,
     gear: { equipped: equippedAt(player, now), inventory: inventory(player, now), coupon: activeCoupon(player), smelted: smeltedCards(player) },
     attributes: computeAttributes({ load: { current: acwr(daily, now, firstDay) }, records: recordBoard(records.board), aerobic, activities: enriched, trialBonus: trialAttributeBonus(trials) }),
+    explorer: {
+      total: explorer.cells.size,
+      regions: explorer.regions.size,
+      cells: explorer.cells,
+      visible: visibleCells([...explorer.cells.keys()], settings.privacyZone),
+      thisWeek: [...explorer.cells.values()].filter((c) => c.at >= startOfWeek(now)).length,
+    },
     trials: {
       results: trials, anchor,
       isTrialWeek: isTrialWeek(startOfWeek(now), anchor, raceDate),

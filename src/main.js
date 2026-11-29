@@ -1,6 +1,7 @@
 // TriQuest – indgang: router, rendering og handlinger.
 import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, smithCards, shopContext, markActivityTrial, unmarkActivityTrial } from './ui/store.js';
 import { renderTrials } from './ui/screens/trials.js';
+import { renderExplorer, bindExplorer } from './ui/screens/explorer.js';
 import { openModal } from './ui/dom.js';
 import { cardDetail } from './ui/components.js';
 import { TESTS } from './config/trials.js';
@@ -18,12 +19,12 @@ const app = document.getElementById('app');
 const ROUTES = {
   '': 'home', rejsen: 'home', kort: 'cards',
   helt: 'character', karakter: 'character', butik: 'shop', badges: 'badges',
-  eventyr: 'bosses', bosser: 'bosses', proevelser: 'trials',
+  eventyr: 'bosses', bosser: 'bosses', proevelser: 'trials', udforsker: 'explorer',
   statistik: 'stats', indstillinger: 'settings',
 };
-const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', shop: 'Butik', bosses: 'Bosser', trials: 'Prøvelser', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
+const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', shop: 'Butik', bosses: 'Bosser', trials: 'Prøvelser', explorer: 'Udforskeren', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
 /** Hvilken fane i bundmenuen hører skærmen til? */
-const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', shop: 'hero', badges: 'hero', bosses: 'adventure', trials: 'adventure', stats: 'stats' };
+const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', shop: 'hero', badges: 'hero', bosses: 'adventure', trials: 'adventure', explorer: 'adventure', stats: 'stats' };
 
 const route = () => ROUTES[location.hash.replace(/^#\/?/, '').split('/')[0]] ?? 'home';
 let lastRoute = null;
@@ -157,6 +158,10 @@ const actions = {
       }
     }
   },
+  async setPrivacyZone(zone) {
+    await saveSettings({ privacyZone: zone });
+    toast(zone ? `🔒 Privatzone sat (${zone.radius} m)` : 'Privatzone fjernet');
+  },
   async reset() {
     await resetAll();
     location.hash = '#rejsen';
@@ -199,6 +204,9 @@ function render() {
     app.innerHTML = subnav(ADVENTURE_TABS, 'bosser') + renderBosses(g);
   } else if (r === 'trials') {
     app.innerHTML = subnav(ADVENTURE_TABS, 'proevelser') + renderTrials(g);
+  } else if (r === 'explorer') {
+    app.innerHTML = subnav(ADVENTURE_TABS, 'udforsker') + renderExplorer(g);
+    bindExplorer(app, g, actions);
   } else if (r === 'badges') {
     app.innerHTML = subnav(HERO_TABS, 'badges') + renderBadges(g);
   } else if (r === 'stats') {

@@ -16,7 +16,7 @@ export function computeGold(parts, player, rates = ECONOMY) {
   for (const b of (parts.badges ?? []).filter((x) => x.earned)) ledger.push({ at: b.at, amount: rates.badge, kind: 'badge', label: `Badge: ${b.name}` });
   for (const r of parts.records ?? []) ledger.push({ at: r.start, amount: rates.record, kind: 'record', label: `Rekord: ${r.def.label}` });
   for (const t of parts.trials ?? []) ledger.push({ at: t.start, amount: rates.trial, kind: 'trial', label: `Prøvelse: ${t.name}` });
-  if (parts.newCells) ledger.push({ at: parts.newCellsAt ?? 0, amount: parts.newCells * rates.newCell, kind: 'explore', label: `Udforskning: ${parts.newCells} nye felter` });
+  if (parts.newCells) ledger.push({ at: parts.newCellsAt ?? 0, amount: Math.floor(parts.newCells * rates.newCell), kind: 'explore', label: `Udforskning: ${parts.newCells.toLocaleString('da-DK')} felter` });
   const earned = ledger.reduce((s, x) => s + x.amount, 0);
   const spent = normalizePlayer(player).purchases.reduce((s, p) => s + (p.price ?? 0), 0);
   return { earned, spent, balance: earned - spent, ledger: ledger.sort((a, b) => b.at - a.at) };

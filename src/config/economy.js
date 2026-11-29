@@ -5,7 +5,7 @@ export const ECONOMY = {
   badge: 100, // pr. badge
   record: 40, // pr. ny personlig rekord
   trial: 80, // pr. gennemført prøvelse
-  newCell: 1, // pr. nyt udforsket felt (Udforskeren)
+  newCell: 0.25, // pr. nyt udforsket felt (Udforskeren) – 1 guld pr. 4 felter
 };
 
 /** Smedjen: byt almindelige kort til udstyr eller en rabat. */

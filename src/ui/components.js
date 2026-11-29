@@ -59,6 +59,7 @@ export function activityCard(card) {
         <span class="rarity-label">${rarityName(card.rarity)}</span>
         ${card.newRecords?.length ? h`<span class="bonus record">🏆 Ny rekord!</span>` : ''}
         ${card.isBrick ? h`<span class="bonus">🔗 Brick</span>` : ''}
+        ${card.newCells ? h`<span class="bonus explore">🧭 ${card.newCells} nye felter</span>` : ''}
         ${card.bonuses.map((b) => h`<span class="bonus">+${Math.round(b.pct * 100)} % ${b.label}</span>`)}
         ${card.energyFactor < 1 ? h`<span class="bonus neg">${card.energyLabel} ×${fmtNumber(card.energyFactor, 2)}</span>` : ''}
       </div>
@@ -145,6 +146,7 @@ export function cardDetail(card, game) {
       <tr><td>Normaliseret efter dit 4-ugers gennemsnit</td><td>${card.base}</td></tr>
       ${card.bonuses.map((b) => h`<tr><td>Bonus: ${b.label}</td><td>+${Math.round(b.pct * 100)} %</td></tr>`)}
       ${card.energyFactor < 1 ? h`<tr><td>Energi: ${card.energyLabel}</td><td>× ${fmtNumber(card.energyFactor, 2)}</td></tr>` : ''}
+      ${card.explorePoints ? h`<tr><td>Udforskning: ${card.newCells} nye felter</td><td>+${card.explorePoints}</td></tr>` : ''}
       <tr class="total"><td>I alt</td><td>${card.points} point</td></tr>
     </table>
     <p class="small muted">En træning på dit eget gennemsnit giver 100 point. Over gennemsnittet aftager udbyttet, så stabil træning og sund fremgang belønnes mere end rå mængde.</p>`;

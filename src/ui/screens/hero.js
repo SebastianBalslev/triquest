@@ -10,7 +10,7 @@ import { activityTitle } from '../components.js';
 import { trialRow } from './trials.js';
 
 export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['butik', 'butik', 'Butik'], ['badges', 'badges', 'Badges']];
-export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser']];
+export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser'], ['udforsker', 'udforsker', 'Udforsker']];
 
 export function subnav(tabs, current) {
   return html`<nav class="subnav" aria-label="Undermenu">${tabs.map(([hash, id, label]) => h`<a href="#${hash}" ${id === current ? raw('aria-current="page"') : ''}>${label}</a>`)}</nav>`;

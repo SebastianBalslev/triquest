@@ -1,6 +1,6 @@
 // TriQuest service worker: app-skallen caches, så appen virker offline.
 // Fillisten og VERSION genereres af `npm run sw` (scripts/build-sw.js).
-const VERSION = 'triquest-ebeb2fcce4';
+const VERSION = 'triquest-4b215d7c52';
 const ASSETS = [
   './',
   './icons/icon-192.png',
@@ -17,6 +17,7 @@ const ASSETS = [
   './src/config/classes.js',
   './src/config/distances.js',
   './src/config/economy.js',
+  './src/config/explorer.js',
   './src/config/game.js',
   './src/config/gear.js',
   './src/config/load.js',
@@ -46,6 +47,7 @@ const ASSETS = [
   './src/game/economy.js',
   './src/game/energy.js',
   './src/game/engine.js',
+  './src/game/explorer.js',
   './src/game/gear.js',
   './src/game/geo.js',
   './src/game/load.js',
@@ -64,6 +66,7 @@ const ASSETS = [
   './src/ui/screens/bosses.js',
   './src/ui/screens/calendar.js',
   './src/ui/screens/cards.js',
+  './src/ui/screens/explorer.js',
   './src/ui/screens/hero.js',
   './src/ui/screens/home.js',
   './src/ui/screens/settings.js',
@@ -74,6 +77,8 @@ const ASSETS = [
   './src/util/format.js',
   './styles.css',
   './vendor/fit-file-parser.js',
+  './vendor/leaflet/leaflet.css',
+  './vendor/leaflet/leaflet.js',
 ];
 
 self.addEventListener('install', (event) => {

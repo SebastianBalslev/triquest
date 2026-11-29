@@ -39,7 +39,7 @@ Der er intet build-trin – de filer, der ligger i mappen, er appen.
 ./
 ├── index.html, styles.css, manifest.webmanifest, sw.js
 ├── icons/                     App-ikoner (SVG + PNG; `npm run icons` laver PNG'erne igen)
-├── vendor/fit-file-parser.js  fit-file-parser 6.2 (MIT) bundlet som ét ES-modul
+├── vendor/                    fit-file-parser 6.2 (MIT, bundlet som ét ES-modul) og Leaflet 1.9.4 (BSD-2)
 ├── src/
 │   ├── main.js                Router, rendering og handlinger
 │   ├── config/                ⇦ Spilbalance og indhold som data
@@ -135,6 +135,7 @@ Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver
 | **Smedjen** | Byt 3 almindelige aktivitetskort til et stykke udstyr eller 25 % rabat på næste køb. |
 | **Karakter** | Figur med det udstyr, du har på, niveau, XP, klasse, sæson, egenskaber (Udholdenhed, Fart, Kraft, Vandfølelse, Hjerte, Kuldeskjold – bygget af dine data og prøvelser), aktive bonusser og lager. |
 | **Prøvelser** | Hver 6. uge er en prøvelsesuge (ikke i Nedtrapning eller løbsugen; `intervalWeeks` i `src/config/trials.js`). Tests: 5 km på tid eller 30 min fuld fart (→ tærskelpuls), 400 + 200 m (→ CSS) og 20 min fuld indsats (→ FTP = 95 % af watt, eller fart og puls). Spillet foreslår tests ud fra ugens data, og alle ture kan markeres som test fra kortet. Prøvelser giver XP, guld og niveauer i egenskaberne og nye zoner (vist før/efter), som kun gælder for ture efter testen. |
+| **Udforskeren** | Verden er delt i felter på ca. 200 × 200 m; felter med GPS fra dine dataserier lyser op gennem "tågen" på et Leaflet/OpenStreetMap-kort (uden net tegnes felterne på et tomt lærred). Nye felter giver XP (med loft pr. tur) og guld; badges for 100/500/1.000 felter og "Ny by". En **privatzone** (radius om fx hjemmet) skjuler felter på kortet. GPS forlader aldrig enheden – kun kortbillederne hentes fra OpenStreetMap (`src/config/explorer.js`). |
 | **Badges** | 17 i alt, bl.a. Frostrune, Morgenfugl, Bjerggeden, Jernvilje og stribe-badges. Se `src/config/badges.js`. |
 
 ## Fremtid (forberedt, ikke bygget)
@@ -145,4 +146,4 @@ Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver
 
 ## Licens
 
-MIT. `vendor/fit-file-parser.js` er fra [fit-file-parser](https://github.com/jimmykane/fit-parser) (MIT, se `vendor/fit-file-parser.LICENSE`).
+MIT. `vendor/fit-file-parser.js` er fra [fit-file-parser](https://github.com/jimmykane/fit-parser) (MIT, se `vendor/fit-file-parser.LICENSE`). `vendor/leaflet/` er [Leaflet](https://leafletjs.com) (BSD-2, se `vendor/leaflet/leaflet.LICENSE`). Kortdata © [OpenStreetMap](https://www.openstreetmap.org/copyright)-bidragydere.

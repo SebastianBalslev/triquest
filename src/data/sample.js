@@ -43,9 +43,11 @@ function buildStream(r, { duration, segments, avgHr, drift = 0, route = null, as
   let dist = 0;
   // Rute: en sløjfe, der vender hjem igen, eller ud-og-tilbage.
   const totalDist = segments.reduce((s, x) => s + x.sec * x.speed, 0);
-  const radius = route?.shape === 'loop' ? totalDist / (2 * Math.PI) : 0;
-  const heading0 = r() * Math.PI * 2;
-  const wobble = 0.15 + r() * 0.2;
+  // Fast rute: samme sløjfe hver gang (længere ture løber flere omgange).
+  const lap = route?.length ?? totalDist;
+  const radius = route?.shape === 'loop' ? lap / (2 * Math.PI) : 0;
+  const heading0 = route?.heading ?? r() * Math.PI * 2;
+  const wobble = route?.wobble ?? 0.2;
   for (let i = 0; i < n; i++) {
     const sec = i * dt;
     const seg = segAt(sec);
@@ -64,13 +66,14 @@ function buildStream(r, { duration, segments, avgHr, drift = 0, route = null, as
     if (route) {
       let dx; let dy; // meter øst/nord fra start
       if (route.shape === 'loop') {
-        const a = heading0 + (dist / totalDist) * Math.PI * 2;
-        const rr = radius * (1 + wobble * Math.sin((dist / totalDist) * Math.PI * 6));
+        const f = (dist % lap) / lap;
+        const a = heading0 + f * Math.PI * 2;
+        const rr = radius * (1 + wobble * Math.sin(f * Math.PI * 6));
         dx = rr * (Math.cos(a) - Math.cos(heading0));
         dy = rr * (Math.sin(a) - Math.sin(heading0));
       } else {
-        const f = dist / totalDist;
-        const along = (f < 0.5 ? f : 1 - f) * totalDist;
+        const f = (dist % lap) / lap;
+        const along = (f < 0.5 ? f : 1 - f) * lap;
         dx = along * Math.cos(heading0) + Math.sin(along / 150) * 30;
         dy = along * Math.sin(heading0);
       }
@@ -87,6 +90,12 @@ export function generateSampleActivities(now = Date.now(), weeks = 10) {
   const r = rng(2027);
   const between = (a, b) => a + (b - a) * r();
   const out = [];
+  // Hvert sted har 3 faste ruter, som gentages (som rigtige atleter gør).
+  const LAPS = { run: [6000, 9000, 12000], bike: [25000, 40000, 60000], swim: [1500, 1500, 1500] };
+  const routeFor = (place, sport, shape = 'loop') => {
+    const v = Math.floor(r() * 3);
+    return { start: PLACES[place], shape, heading: (v * 2.1 + place.length) % (Math.PI * 2), length: LAPS[sport][v], wobble: 0.12 + v * 0.06 };
+  };
   const at = (day, h, m) => { const d = new Date(day); d.setHours(h, m, 0, 0); return d.getTime(); };
 
   const add = (o, streamSpec) => {
@@ -124,7 +133,7 @@ export function generateSampleActivities(now = Date.now(), weeks = 10) {
     }
     const duration = segments.reduce((s, x) => s + x.sec, 0);
     return add({ sport: 'run', subSport: sub, start, ascent: Math.round(ascent), name, rawType: null },
-      { duration, segments, avgHr: true, drift: drift ?? driftFor(w, duration / 60), route: { start: PLACES[place], shape: 'loop' }, ascent, cadence: 172 });
+      { duration, segments, avgHr: true, drift: drift ?? driftFor(w, duration / 60), route: routeFor(place, 'run'), ascent, cadence: 172 });
   };
 
   const bike = (w, start, min, kind, name, { place = 'by', ascent = 0, sub = 'road' } = {}) => {
@@ -143,7 +152,7 @@ export function generateSampleActivities(now = Date.now(), weeks = 10) {
     }
     const duration = segments.reduce((s, x) => s + x.sec, 0);
     return add({ sport: 'bike', subSport: sub, start, ascent: indoor ? 0 : Math.round(ascent), name },
-      { duration, segments, avgHr: true, drift: driftFor(w, duration / 60) * 0.8, route: indoor ? null : { start: PLACES[place], shape: 'loop' }, ascent: indoor ? 0 : ascent, power: hasPower, cadence: 88 });
+      { duration, segments, avgHr: true, drift: driftFor(w, duration / 60) * 0.8, route: indoor ? null : routeFor(place, 'bike'), ascent: indoor ? 0 : ascent, power: hasPower, cadence: 88 });
   };
 
   const swim = (w, start, meters, name, { open = false, temp = null, withHr = true, kind = 'easy' } = {}) => {
@@ -160,7 +169,7 @@ export function generateSampleActivities(now = Date.now(), weeks = 10) {
     }
     const duration = segments.reduce((s, x) => s + x.sec, 0);
     return add({ sport: 'swim', subSport: open ? 'openwater' : 'pool', start, ascent: null, waterTemp: open ? temp : (withHr ? 27 : null), name },
-      { duration, segments, avgHr: withHr ? true : null, route: open ? { start: PLACES.havn, shape: 'outback' } : null, temp: open ? temp : null });
+      { duration, segments, avgHr: withHr ? true : null, route: open ? routeFor('havn', 'swim', 'outback') : null, temp: open ? temp : null });
   };
 
   const firstWeek = startOfWeek(now) - weeks * 7 * 86400000;

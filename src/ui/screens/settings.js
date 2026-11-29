@@ -152,6 +152,16 @@ export function renderSettings(state) {
     </form>
 
     <section class="panel">
+      <h2>🔒 Privatzone</h2>
+      <p class="small muted">Skjul felterne omkring fx dit hjem på Udforskerens kort. GPS forlader aldrig din enhed.</p>
+      ${s.privacyZone ? h`<p class="small">Aktiv: ${String(s.privacyZone.lat).replace('.', ',')}, ${String(s.privacyZone.lon).replace('.', ',')} · radius ${s.privacyZone.radius} m</p>` : h`<p class="small">Ingen privatzone.</p>`}
+      <div class="row">
+        <a class="btn" href="#udforsker">📍 Vælg på kortet</a>
+        ${s.privacyZone ? h`<button class="btn" id="pz-remove" type="button">Fjern privatzone</button>` : ''}
+      </div>
+    </section>
+
+    <section class="panel">
       <h2>💾 Backup</h2>
       <p class="small muted">Alle data ligger kun i denne browser. Tag en backup som JSON, så du kan flytte dem til en anden enhed.</p>
       <div class="row">
@@ -218,6 +228,7 @@ export function bindSettings(root, actions) {
     });
   });
   root.querySelector('#export').addEventListener('click', actions.exportJson);
+  root.querySelector('#pz-remove')?.addEventListener('click', () => actions.setPrivacyZone(null));
   root.querySelector('#restore-input').addEventListener('change', (e) => e.target.files[0] && actions.restore(e.target.files[0]));
   const confirmBox = root.querySelector('#reset-confirm');
   root.querySelector('#reset').addEventListener('click', () => { confirmBox.hidden = false; });

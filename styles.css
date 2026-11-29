@@ -472,3 +472,13 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 .zone-details { margin-top: 6px; }
 .zone-cmp { margin-top: 6px; }
 .trial-mark { margin-top: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+
+/* Udforskeren */
+.explore-map-wrap { margin-bottom: 14px; }
+.explore-map { height: min(62vh, 520px); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; background: #0b1020; }
+.explore-fallback { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.explore-map .leaflet-control-attribution { background: rgba(11, 16, 32, .8); color: var(--text-2); font-size: 10px; }
+.explore-map .leaflet-control-attribution a { color: #93c5fd; }
+.explore-map .leaflet-bar a { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.pz-select { min-height: 36px; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); }
+.bonus.explore { background: color-mix(in srgb, var(--run) 22%, var(--surface-3)); color: #a7f3d0; }
