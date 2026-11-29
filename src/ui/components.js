@@ -162,3 +162,20 @@ export function energyWidget(game, { compact = false } = {}) {
 export function emptyState(icon, title, text, action = '') {
   return html`<div class="empty"><span class="big" aria-hidden="true">${icon}</span><h2>${title}</h2><p>${text}</p>${raw(action)}</div>`;
 }
+
+/** Venlig besked til funktioner, der kræver dataserier. */
+export function needsStreams(text = 'Denne statistik bygger på data sekund for sekund fra FIT-filer.') {
+  return html`<div class="needs-streams"><b>📈 Kræver FIT-import</b><p class="small muted">${text} Importér FIT-filer, eller forbind Garmin Connect eller Strava.</p></div>`;
+}
+
+/** Note om aktiviteter uden dataserier (fx fra CSV), der skal importeres igen som FIT. */
+export function streamNotice(activities) {
+  const missing = activities.filter((a) => !a.summary);
+  if (!missing.length) return '';
+  const fromApi = missing.filter((a) => (a.garminId != null || a.stravaId != null) && a.streamStatus !== 'none').length;
+  const rest = missing.length - fromApi;
+  return html`<div class="stream-notice small">
+    ${rest ? h`<p>ℹ️ <b>${rest} ${rest === 1 ? 'aktivitet' : 'aktiviteter'}</b> har ingen dataserie (fx fra CSV). Importér dem igen som FIT-filer for at få rekorder, pulsdrift, kalender med belastning og udforskning med. Dubletter flettes automatisk.</p>` : ''}
+    ${fromApi ? h`<p>⏳ Henter dataserier for ${fromApi} ${fromApi === 1 ? 'aktivitet' : 'aktiviteter'} fra Garmin/Strava lidt ad gangen.</p>` : ''}
+  </div>`;
+}

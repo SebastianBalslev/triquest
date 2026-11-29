@@ -13,6 +13,7 @@ const ALLOWED_PATHS = [
   /^\/personalapitoken-service\/personal-api\/personal-api-key\/token$/,
   /^\/activitylist-service\/activities\/search\/activities$/,
   /^\/activity-service\/activity\/[\w-]+$/,
+  /^\/download-service\/files\/activity\/\d+$/,
 ];
 
 export default {

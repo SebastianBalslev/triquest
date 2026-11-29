@@ -64,3 +64,11 @@ test('multisport-data giver én aktivitet pr. session', () => {
   assert.equal(list[1].ascent, 300);
   assert.equal(list[2].waterTemp, null);
 });
+
+test('FIT-import gemmer en nedsamplet dataserie', async () => {
+  const start = new Date(2026, 10, 2, 7, 0, 0).getTime();
+  const [a] = await parseFitFile(encodeSwim(start), 'havsvøm.fit');
+  assert.ok(a.stream, 'aktiviteten har en dataserie');
+  assert.deepEqual(a.stream.temp, [4, 5]);
+  assert.deepEqual(a.stream.t, [60, 120]);
+});

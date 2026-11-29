@@ -5,11 +5,15 @@
 // Hvis Garmins server ikke tillader kald fra en browser (CORS), kan man angive en proxy-URL
 // (se proxy/garmin-proxy.worker.js), som bare videresender kaldene.
 import { makeActivity } from './normalize.js';
+import { unzip, isZip } from '../unzip.js';
+import { parseFitFile } from './fit.js';
 
 export const GARMIN = {
   baseUrl: 'https://personal.connectapi.garmin.com',
   tokenPath: '/personalapitoken-service/personal-api/personal-api-key/token',
   activitiesPath: '/activitylist-service/activities/search/activities',
+  downloadPath: '/download-service/files/activity/',
+  streamsPerSync: 30, // højst så mange FIT-filer pr. hentning – resten tages næste gang
   keyPageUrl: 'https://connect.garmin.com/app/settings/personalApiToken',
   pageSize: 100,
   maxPages: 20,
@@ -148,6 +152,29 @@ export function createGarminClient({ storage, fetch = globalThis.fetch.bind(glob
       if (activities.length) fresh.lastActivityAt = Math.max(fresh.lastActivityAt ?? 0, ...activities.map((a) => a.start));
       await storage.set(fresh);
       return activities;
+    },
+
+    /** Hent aktivitetens FIT-fil (ZIP) og returnér dens nedsamplede dataserie – eller null. */
+    async fetchStream(activity) {
+      if (activity.garminId == null) return null;
+      const conn = await storage.get();
+      const url = `${base(conn)}${GARMIN.downloadPath}${encodeURIComponent(activity.garminId)}`;
+      const headers = (token) => ({ Accept: 'application/zip, application/x-zip-compressed, application/octet-stream', Authorization: `Bearer ${token}` });
+      let res = await call(url, { headers: headers(await validToken()) });
+      if (res.status === 401) res = await call(url, { headers: headers(await validToken({ force: true })) });
+      if (res.status === 404) return null;
+      if (res.status === 429) throw new GarminError('Garmin begrænser antallet af kald. Prøv igen senere.', 429);
+      if (!res.ok) throw new GarminError(`Garmin svarede ${res.status} ved hentning af FIT-fil.`, res.status);
+      let bytes = new Uint8Array(await res.arrayBuffer());
+      if (isZip(bytes)) {
+        const fit = (await unzip(bytes)).find((f) => /\.fit$/i.test(f.name));
+        if (!fit) return null;
+        bytes = fit.data;
+      }
+      const acts = await parseFitFile(bytes, `${activity.garminId}.fit`);
+      // En multisport-fil har flere sessioner – vælg den, der starter tættest på aktiviteten.
+      const match = acts.filter((a) => a.stream).sort((x, y) => Math.abs(x.start - activity.start) - Math.abs(y.start - activity.start))[0];
+      return match?.stream ?? null;
     },
 
     async disconnect() {

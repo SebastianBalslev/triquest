@@ -18,7 +18,8 @@ export function isDuplicate(a, b) {
 /** Antal udfyldte felter – den "rigeste" version vinder. */
 function richness(a) {
   return ['avgHr', 'maxHr', 'ascent', 'waterTemp', 'name', 'distance', 'duration'].filter((k) => a[k] != null && a[k] !== 0).length
-    + (a.source === 'fit' ? 0.5 : 0);
+    + (a.source === 'fit' ? 0.5 : 0)
+    + (a.stream || a.summary ? 3 : 0);
 }
 
 /** Flet to dubletter: behold den rigeste og udfyld huller fra den anden. */

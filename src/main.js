@@ -57,8 +57,8 @@ const actions = {
     await saveSettings(patch);
     toast('Gemt');
   },
-  exportJson() {
-    const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], { type: 'application/json' });
+  async exportJson() {
+    const blob = new Blob([JSON.stringify(await exportBackup())], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `triquest-backup-${new Date().toISOString().slice(0, 10)}.json`;

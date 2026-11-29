@@ -1,6 +1,6 @@
 import { html, h, raw } from '../dom.js';
 import { stackedBars, lineChart, attachTooltip, lineYs } from '../charts.js';
-import { emptyState } from '../components.js';
+import { emptyState, streamNotice } from '../components.js';
 import { SPORTS } from '../../config/distances.js';
 import { fmtNumber, fmtDistance } from '../../util/format.js';
 import { isoWeek, fmtShortDate } from '../../util/date.js';
@@ -21,6 +21,7 @@ export function renderStats(game) {
 
   return html`
     <h1>Statistik</h1>
+    ${raw(streamNotice(game.activities))}
     <section class="panel"><div class="stat-tiles">
       <div class="tile"><div class="v">${fmtNumber(avgHours, 1)} t</div><div class="k">gns. pr. uge (4 uger)</div></div>
       <div class="tile"><div class="v">${fmtNumber(avgPoints)}</div><div class="k">gns. point pr. uge</div></div>

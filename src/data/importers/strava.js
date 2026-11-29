@@ -5,6 +5,7 @@
 // lokalt på enheden. Alternativt kan man angive en token-proxy (fx en lille Cloudflare Worker),
 // der holder hemmeligheden – så sendes kun "code"/"refresh_token" til proxyen.
 import { makeActivity } from './normalize.js';
+import { downsample, recordsFromStrava } from '../../game/streams.js';
 
 export const STRAVA = {
   authorizeUrl: 'https://www.strava.com/oauth/authorize',
@@ -16,6 +17,8 @@ export const STRAVA = {
   maxPages: 10,
   initialDays: 182, // første synkronisering henter ca. et halvt år
   autoSyncMinutes: 15,
+  streamsPerSync: 20, // Strava tillader 100 kald pr. 15 min – hent højst 20 dataserier pr. gang
+  streamKeys: 'time,latlng,distance,altitude,velocity_smooth,heartrate,cadence,watts,temp',
 };
 
 /** Omdan én Strava-aktivitet (SummaryActivity) til TriQuests format. */
@@ -128,6 +131,20 @@ export function createStravaClient({ storage, fetch = globalThis.fetch.bind(glob
       if (activities.length) fresh.lastActivityAt = Math.max(fresh.lastActivityAt ?? 0, ...activities.map((a) => a.start));
       await storage.set(fresh);
       return activities;
+    },
+
+    /** Hent aktivitetens dataserie fra Stravas streams-API – eller null. */
+    async fetchStream(activity) {
+      if (activity.stravaId == null) return null;
+      let data;
+      try {
+        data = await api(`/activities/${activity.stravaId}/streams`, { keys: STRAVA.streamKeys, key_by_type: 'true' });
+      } catch (e) {
+        if (e.status === 404) return null;
+        throw e;
+      }
+      const recs = recordsFromStrava(data, activity.start);
+      return recs.length > 1 ? downsample(recs, activity.start) : null;
     },
 
     /** Afbryd forbindelsen hos Strava (bedste forsøg) og glem tokens. */

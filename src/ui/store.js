@@ -5,6 +5,8 @@ import { importFiles, dedupe } from '../data/importers/index.js';
 import { generateSampleActivities, sampleSettings } from '../data/sample.js';
 import { createStravaClient, authorizeUrl, STRAVA } from '../data/importers/strava.js';
 import { createGarminClient, GARMIN } from '../data/importers/garmin.js';
+import { summarizeStream } from '../game/streams.js';
+import { STREAMS } from '../config/streams.js';
 
 const listeners = new Set();
 export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {} };
@@ -35,10 +37,40 @@ export async function saveSettings(patch) {
   recompute();
 }
 
+/**
+ * Gem hele aktivitetslisten. Dataserier (a.stream) flyttes til deres eget store, og aktiviteten får et resumé.
+ * Serier for aktiviteter, der ikke længere findes, slettes.
+ */
 async function replaceActivities(list) {
+  const streams = [];
+  for (const a of list) {
+    if (a.stream) {
+      a.stream.id = a.id;
+      a.summary = summarizeStream(a.stream, a);
+      a.streamStatus = 'ok';
+      streams.push(a.stream);
+      delete a.stream;
+    }
+  }
+  const keep = new Set(list.map((a) => a.id));
+  const stale = (await db.getStreamIds()).filter((id) => !keep.has(id));
   await db.clearActivities();
   await db.putActivities(list);
+  if (streams.length) await db.putStreams(streams);
+  if (stale.length) await db.deleteStreams(stale);
   state.activities = list;
+}
+
+/** Genberegn resuméer, hvis beregningen er ændret siden de blev gemt (STREAMS.summaryVersion). */
+async function refreshSummaries() {
+  const old = state.activities.filter((a) => a.summary && a.summary.v !== STREAMS.summaryVersion);
+  if (!old.length) return false;
+  for (const a of old) {
+    const stream = await db.getStream(a.id);
+    if (stream) a.summary = summarizeStream(stream, a);
+  }
+  await db.putActivities(old);
+  return true;
 }
 
 export async function importUserFiles(files) {
@@ -65,16 +97,22 @@ export async function removeSampleData() {
   return keep.length;
 }
 
-export function exportBackup() {
+export async function exportBackup() {
   return {
-    app: 'TriQuest', version: 1, exportedAt: new Date().toISOString(),
-    settings: state.settings, activities: state.activities,
+    app: 'TriQuest', version: 2, exportedAt: new Date().toISOString(),
+    settings: state.settings, activities: state.activities, streams: await db.getAllStreams(),
+    player: (await db.get('player')) ?? null,
   };
 }
 
 export async function restoreBackup(json) {
   if (json?.app !== 'TriQuest' || !Array.isArray(json.activities)) throw new Error('Filen er ikke en TriQuest-backup.');
-  await replaceActivities(json.activities);
+  // Version 1 havde ingen dataserier; version 2 har dem i "streams".
+  const byId = new Map((json.streams ?? []).map((st) => [st.id, st]));
+  const list = json.activities.map((a) => (byId.has(a.id) ? { ...a, stream: byId.get(a.id) } : a));
+  await db.clearStreams();
+  await replaceActivities(list);
+  if (json.player) await db.set('player', json.player);
   state.settings = { ...DEFAULT_SETTINGS, ...(json.settings ?? {}) };
   await db.set('settings', state.settings);
   recompute();
@@ -99,8 +137,8 @@ const stravaStorage = storageFor('strava');
 const garminStorage = storageFor('garmin');
 
 export const SOURCES = {
-  strava: { name: 'Strava', client: createStravaClient({ storage: stravaStorage }), connected: (c) => Boolean(c?.tokens), autoMin: STRAVA.autoSyncMinutes },
-  garmin: { name: 'Garmin Connect', client: createGarminClient({ storage: garminStorage }), connected: (c) => Boolean(c?.apiKey && c?.connectedAt), autoMin: GARMIN.autoSyncMinutes },
+  strava: { name: 'Strava', client: createStravaClient({ storage: stravaStorage }), connected: (c) => Boolean(c?.tokens), autoMin: STRAVA.autoSyncMinutes, streamsPerSync: STRAVA.streamsPerSync },
+  garmin: { name: 'Garmin Connect', client: createGarminClient({ storage: garminStorage }), connected: (c) => Boolean(c?.apiKey && c?.connectedAt), autoMin: GARMIN.autoSyncMinutes, streamsPerSync: GARMIN.streamsPerSync },
 };
 
 export const sourceConnected = (id) => SOURCES[id].connected(state[id]);
@@ -117,11 +155,48 @@ export async function syncSource(id) {
     const before = state.activities.length;
     const { activities, duplicates } = dedupe(incoming, state.activities);
     await replaceActivities(activities);
-    return { fetched: incoming.length, added: activities.length - before, duplicates };
+    recompute();
+    const streams = await fetchMissingStreams(id);
+    return { fetched: incoming.length, added: activities.length - before, duplicates, streams };
   } finally {
     state.syncing[id] = false;
     recompute();
   }
+}
+
+/**
+ * Hent dataserier for aktiviteter fra en kilde, der endnu ikke har én (nyeste først, begrænset pr. gang).
+ * Aktiviteter, kilden ikke har en serie for (fx manuelle), markeres, så de ikke prøves igen.
+ */
+export async function fetchMissingStreams(id, limit = SOURCES[id].streamsPerSync) {
+  const client = SOURCES[id].client;
+  const idKey = id === 'garmin' ? 'garminId' : 'stravaId';
+  const todo = state.activities
+    .filter((a) => a[idKey] != null && !a.summary && a.streamStatus !== 'none' && (a.streamTries ?? 0) < 3)
+    .sort((a, b) => b.start - a.start)
+    .slice(0, limit);
+  let fetched = 0;
+  for (const a of todo) {
+    try {
+      const stream = await client.fetchStream(a);
+      if (stream) {
+        stream.id = a.id;
+        a.summary = summarizeStream(stream, a);
+        a.streamStatus = 'ok';
+        await db.putStreams([stream]);
+        fetched++;
+      } else {
+        a.streamStatus = 'none';
+      }
+    } catch (e) {
+      a.streamTries = (a.streamTries ?? 0) + 1;
+      await db.putActivities([a]);
+      if (e.status === 429 || e.status === 401 || e.code === 'network') break;
+      continue;
+    }
+    await db.putActivities([a]);
+  }
+  return { fetched, remaining: Math.max(0, state.activities.filter((a) => a[idKey] != null && !a.summary && a.streamStatus !== 'none').length) };
 }
 
 /** Kilder, der skal synkroniseres automatisk (mere end 15 min. siden sidst). */

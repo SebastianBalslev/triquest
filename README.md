@@ -50,7 +50,8 @@ Der er intet build-trin – de filer, der ligger i mappen, er appen.
 │   │   ├── classes.js         Klasser
 │   │   └── distances.js       Måldistancer og sportsgrene
 │   ├── data/
-│   │   ├── db.js              IndexedDB
+│   │   ├── db.js, schema.js   IndexedDB og migreringer (v2: streams)
+│   │   ├── unzip.js           ZIP-læser (Garmins FIT-download)
 │   │   ├── sample.js          Eksempeldata
 │   │   └── importers/         ⇦ Al import: fit.js, csv.js, garmin.js, strava.js, normalize.js, dedupe.js, index.js
 │   ├── game/                  Ren spillogik (ingen DOM): engine.js samler alt
@@ -72,6 +73,12 @@ Spiltilstanden gemmes ikke – den **beregnes** hver gang ud fra aktiviteter og 
 
 | **Garmin Connect** (automatisk) | Personlig API-nøgle fra Garmin Connect. Nye aktiviteter hentes, når appen åbnes (højst hvert 15. min.) og med "Hent nu". Første gang hentes ca. et halvt år. Varighed, distance, puls, højdemeter og vandtemperatur. |
 | **Strava** (automatisk) | Forbind kontoen under *Mere*. Nye aktiviteter hentes, når appen åbnes (højst hvert 15. min.) og med "Hent nu". Første gang hentes ca. et halvt år. Bevægelsestid, distance, puls, højdemeter og temperatur (svøm). Svøm med GPS = åbent vand, uden = bassin. Trainer-flaget giver hometrainer/løbebånd. |
+
+### Dataserier
+
+FIT-filer, Garmin Connect (FIT-filen hentes via proxyen) og Strava (streams-API'et) giver også **dataserier** sekund for sekund: tid, puls, fart, distance, watt, kadence, højde, temperatur og GPS. De nedsamples til højst ét punkt pr. 5 sek. og gemmes i IndexedDB-storet `streams` (nøgle = aktivitets-id), adskilt fra aktivitetsoversigten. Ved gemning beregnes et kompakt **resumé** på aktiviteten (pulshistogram, bedste præstationer, pulsdrift, GPS-celler …), så spilmotoren ikke skal læse de rå serier. Ændres beregningen, hæves `STREAMS.summaryVersion` i `src/config/streams.js`, og resuméerne genberegnes automatisk. Garmin og Strava henter højst 30/20 serier pr. hentning (Strava tillader 100 kald pr. 15 min.); resten kommer de næste gange.
+
+CSV har ingen dataserier. Funktioner, der kræver dem, viser "Kræver FIT-import", og statistiksiden fortæller, hvor mange aktiviteter der skal importeres igen som FIT. Dataserier kommer med i JSON-backup (version 2; backups fra version 1 kan stadig gendannes).
 
 Sportsgrene normaliseres til `swim` (bassin + åbent vand), `bike` (alle cykeltyper), `run` (løb, trail, løbebånd) og `other`.
 **Dubletter:** samme sportsgren, start inden for 60 sek. og næsten samme distance (±5 % eller ±50 m) bliver flettet – den mest komplette version vinder, og huller udfyldes fra den anden.

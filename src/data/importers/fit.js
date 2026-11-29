@@ -1,6 +1,7 @@
 // FIT-import via fit-file-parser (vendor/). En multisport-fil (triatlon) giver én aktivitet pr. session.
 import FitParser from '../../../vendor/fit-file-parser.js';
 import { makeActivity } from './normalize.js';
+import { downsample, recordsFromFit } from '../../game/streams.js';
 
 const parser = () => new FitParser({ force: true, speedUnit: 'm/s', lengthUnit: 'm', temperatureUnit: 'celsius', mode: 'list' });
 
@@ -35,6 +36,12 @@ export function activitiesFromFitData(data, fileName = '') {
       a.waterTemp = t == null ? null : Math.round(t * 10) / 10;
     }
     a.rawType = rawSubType && rawSubType !== 'generic' ? `${rawType}/${rawSubType}` : rawType;
+    // Dataserie (sekund for sekund), nedsamplet. Gemmes i sit eget store af importen.
+    const recs = recordsFromFit(records, start - 1000, end + 1000);
+    if (recs.length > 1) {
+      a.stream = downsample(recs, start);
+      a.stream.id = a.id;
+    }
     out.push(a);
   }
   return out;
