@@ -23,7 +23,7 @@ const RARITY_COLOR = { common: 'var(--common)', rare: 'var(--rare)', epic: 'var(
 /** Enkel figur: hoved, krop og fødder farves efter sjældenheden på det udstyr, der sidder på. */
 function figure(game) {
   const eq = game.gear.equipped;
-  const suit = game.style.color ?? '#3b4a7a';
+  const suit = game.style.color ?? game.settings.avatarColor ?? '#3b4a7a';
   const col = (slot, fallback = 'var(--surface-3)') => (eq[slot] ? RARITY_COLOR[eq[slot].gear.rarity] : fallback);
   return `<svg class="hero-figure" viewBox="0 0 120 170" role="img" aria-label="Din figur med ${Object.keys(eq).length} stykker udstyr">
     <defs><linearGradient id="nordlys" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs>
@@ -37,7 +37,7 @@ function figure(game) {
     <rect x="63" y="108" width="15" height="42" rx="7" fill="#26304f"/>
     <rect x="36" y="146" width="24" height="10" rx="5" fill="${col('feet', '#555')}"/>
     <rect x="60" y="146" width="24" height="10" rx="5" fill="${col('feet', '#555')}"/>
-    <text x="60" y="92" text-anchor="middle" font-size="22">${game.class.icon}</text>
+    <text x="60" y="92" text-anchor="middle" font-size="22">${game.settings.avatar || game.class.icon}</text>
     ${game.style.hat ? `<text x="60" y="22" text-anchor="middle" font-size="30">${game.style.hat}</text>` : ''}
   </svg>`;
 }

@@ -104,7 +104,7 @@ export function renderHome(game, { finaleSkipped = false } = {}) {
   return html`
   <section class="panel">
     <div class="hero">
-      <div class="avatar" aria-hidden="true">${cls.icon}</div>
+      <div class="avatar" aria-hidden="true" style="${game.settings.avatarColor ? `background:radial-gradient(circle at 30% 30%, ${game.settings.avatarColor}, var(--surface-2))` : ''}">${game.settings.avatar || cls.icon}</div>
       <div>
         <div class="level">Niveau <b>${points.level}</b> · ${fmtNumber(points.total)} point i alt</div>
         <h1 style="margin:2px 0">${game.settings.playerName || cls.name}</h1>
@@ -174,45 +174,3 @@ export function renderHome(game, { finaleSkipped = false } = {}) {
       : raw(emptyState('🃏', 'Ingen kort endnu', 'Importér dine træninger fra Garmin, eller prøv med eksempeldata.', '<a class="btn btn-primary" href="#indstillinger">Importér træning</a>'))}
   </section>`;
 }
-
-export function renderOnboarding(settings, { onSubmit, onSample }) {
-  const today = new Date();
-  const def = new Date(today.getFullYear(), today.getMonth() + 6, today.getDate());
-  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return html`<div class="onboard">
-    <div class="onboard-hero"><div class="big" aria-hidden="true">⚔️</div><h1>Velkommen til TriQuest</h1>
-      <p class="muted">Din træning er dit eventyr. Hver svømmetur, cykeltur og løbetur bliver til point, kort, sejre over bosser og badges – på vej mod løbsdagen.</p></div>
-    <form class="panel" id="setup-form">
-      <div class="field"><span class="label">Hvilken distance træner du mod?</span>
-        <div class="choice-grid" role="group" aria-label="Måldistance">
-          ${[['sprint', 'Sprint', '750 m · 20 km · 5 km'], ['olympic', 'Olympisk', '1,5 km · 40 km · 10 km'], ['half', '70.3', '1,9 km · 90 km · 21,1 km'], ['full', 'Ironman', '3,8 km · 180 km · 42,2 km']]
-            .map(([id, name, d]) => h`<button type="button" class="choice" data-distance="${id}" aria-pressed="${settings.raceDistance === id}"><b>${name}</b><small>${d}</small></button>`)}
-        </div></div>
-      <div class="field"><label for="race-date">Løbsdato</label><input id="race-date" type="date" required min="${iso(today)}" value="${iso(def)}"></div>
-      <div class="field"><label for="max-hr">Maks-puls (valgfri)</label><input id="max-hr" type="number" inputmode="numeric" min="120" max="230" placeholder="fx 188">
-        <span class="hint">Bruges til pulszonerne. Lad feltet stå tomt, så bruger vi den højeste puls i dine data.</span></div>
-      <div class="field"><label for="player-name">Dit heltenavn (valgfrit)</label><input id="player-name" type="text" maxlength="30" placeholder="fx Jernhesten"></div>
-      <button class="btn btn-primary btn-block" type="submit">Start rejsen</button>
-    </form>
-    <div class="panel"><h2>Bare nysgerrig?</h2><p class="muted small">Prøv appen med 10 ugers realistisk eksempeltræning for en 70.3-atlet. Du kan fjerne eksempeldata igen under Mere.</p>
-      <button class="btn btn-block" id="sample-btn" type="button">🎲 Prøv med eksempeldata</button></div>
-    <p class="small muted" style="text-align:center">Når du har valgt dit mål, kan du forbinde Garmin Connect eller Strava under <b>Mere</b>, så hentes din træning automatisk.</p>
-  </div>`;
-}
-
-export function bindOnboarding(root, { onSubmit, onSample }) {
-  let distance = 'olympic';
-  root.querySelectorAll('[data-distance]').forEach((b) => b.addEventListener('click', () => {
-    distance = b.dataset.distance;
-    root.querySelectorAll('[data-distance]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  }));
-  root.querySelector(`[data-distance="${distance}"]`)?.setAttribute('aria-pressed', 'true');
-  root.querySelector('#setup-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const [y, m, d] = root.querySelector('#race-date').value.split('-').map(Number);
-    const maxHr = Number(root.querySelector('#max-hr').value) || null;
-    onSubmit({ raceDistance: distance, raceDate: new Date(y, m - 1, d, 8).getTime(), maxHr, playerName: root.querySelector('#player-name').value.trim() });
-  });
-  root.querySelector('#sample-btn').addEventListener('click', onSample);
-}
-

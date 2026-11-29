@@ -29,7 +29,7 @@ import { earnedChests, chestGold, resolveStyle, ownedCosmetics } from './chests.
 import { chapters, mentorMessages } from './story.js';
 import { prognosisFromGame, prepFromGame, finaleState } from './finale.js';
 
-export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null, sound: false, vibrate: true };
+export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null, sound: false, vibrate: true, avatar: null, avatarColor: null };
 
 export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), extras = {}) {
   const player = normalizePlayer(extras.player);

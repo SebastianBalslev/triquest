@@ -20,7 +20,7 @@ npm test           # enhedstests (node --test, ingen pakker skal installeres)
 
 Alle statiske servere virker også, fx `python3 -m http.server 5173`. Åbn ikke `index.html` direkte som fil – ES-moduler og service worker kræver http(s).
 
-Tryk **"Prøv med eksempeldata"** på velkomstskærmen for at se appen med 10 ugers realistisk træning (en 70.3-atlet i base-fasen med morgenintervaller, vinterbadning, bricks, en bakket langtur og en overbelastet uge). Til at prøve importen ligger der to små Garmin-CSV-filer i `tests/fixtures/`.
+Gå gennem introens 3 trin og vælg **"Prøv med eksempeldata"** for at se appen med 10 ugers realistisk træning (en 70.3-atlet i base-fasen med morgenintervaller, vinterbadning, bricks, en bakket langtur og en overbelastet uge). Til at prøve importen ligger der to små Garmin-CSV-filer i `tests/fixtures/`.
 
 ## Deploy til GitHub Pages
 
@@ -141,6 +141,7 @@ Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver
 | **Kister og kosmetik** | Kister fra bosser, prøvelser og nogle kontrakter med tilfældigt indhold (guld, udstyr eller kosmetik) og åbningsanimation. Sandsynlighederne vises åbent i appen (`src/config/chests.js`, summer til 100 %); indholdet trækkes deterministisk ud fra kisten og gemmes ved åbning, og dubletter bliver til guld. Kosmetik (dragtfarver, hatte, kortrammer, titler og farvetemaer) påvirker aldrig point og kan også købes i butikken (`src/config/cosmetics.js`). |
 | **Historie og træner** | Hver sæson er et kapitel med en indledning, der låses op, når sæsonen starter (finalen på løbsdagen). "Træneren" skriver korte beskeder på forsiden efter prioritet: rød skaderisiko ("Tag det roligt i dag – også helte hviler"), løbsdag, nye rekorder og prøvelser, sæsonskift, fravær, valg af kontrakt/boss og daglige tips. Tekster i `src/config/story.js`. |
 | **Løbsdag og Ny sæson+** | På løbsdagen (og op til 14 dage efter) bliver forsiden en finale: spillets prognose (svøm fra CSS, cykel fra fart, løb via Riegels formel + træthedstillæg, skift efter distance), indtast sluttid og evt. deltider, og få karakter S/A/B/C for løbet og forberedelsen med en stor afslutningssekvens. Løbet gemmes i Hall of Fame på karakterfanen. Derefter Ny sæson+: nyt mål og dato; niveau, kosmetik og titler beholdes, og en prestige-stjerne ✦ giver bosserne +10 % HP (`src/config/finale.js`). |
+| **Intro** | Første gang: 3 trin – navn og avatar, måldistance og løbsdato, importér træning (eller prøv eksempeldata) – mens Træneren forklarer, hvordan man tjener point (`src/config/intro.js`). |
 | **Badges** | 17 i alt, bl.a. Frostrune, Morgenfugl, Bjerggeden, Jernvilje og stribe-badges. Se `src/config/badges.js`. |
 
 ## Fremtid (forberedt, ikke bygget)

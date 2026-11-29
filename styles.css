@@ -648,3 +648,17 @@ body[data-frame="stjerne"] .tq-card { background: linear-gradient(145deg, #a78bf
 .grade-box .grade { min-width: 5rem; height: 5rem; font-size: 3rem; border-radius: 20px; }
 .grade-box em { font-size: .85rem; color: var(--text-2); }
 .prestige { color: #e9d5ff; font-size: .9rem; letter-spacing: .1em; vertical-align: middle; }
+
+/* Intro */
+.intro-steps { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.intro-steps span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .85rem; background: var(--surface-3); color: var(--text-2); }
+.intro-steps span.on { background: var(--accent); color: var(--accent-ink); }
+.intro-steps span.done { background: var(--good); color: #052e16; }
+.avatar-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.avatar-opt { width: 48px; height: 48px; border-radius: 14px; font-size: 1.6rem; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; }
+.color-opt { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--border); background: var(--c); cursor: pointer; }
+.avatar-opt[aria-pressed="true"], .color-opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.intro-preview { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; background: radial-gradient(circle at 15% 50%, color-mix(in srgb, var(--c) 60%, transparent), var(--surface-2) 60%); }
+.intro-preview span { font-size: 2.2rem; }
+.intro-nav { margin-top: 4px; }
+.intro-mentor { margin-bottom: 12px; }

@@ -1,6 +1,7 @@
 // TriQuest – indgang: router, rendering og handlinger.
 import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss, finishRace, startNewSeason } from './ui/store.js';
 import { bindFinale, playFinale } from './ui/screens/finale.js';
+import { renderIntro, bindIntro } from './ui/screens/intro.js';
 import { renderChests, playChestOpening } from './ui/screens/chests.js';
 import { cosmeticById } from './config/cosmetics.js';
 import { bindContracts } from './ui/screens/contracts.js';
@@ -15,7 +16,7 @@ import { TESTS } from './config/trials.js';
 import { renderCharacter, renderShop, bindHero, subnav, HERO_TABS, ADVENTURE_TABS } from './ui/screens/hero.js';
 import { gearById } from './config/gear.js';
 import { toast, html } from './ui/dom.js';
-import { renderHome, renderOnboarding, bindOnboarding } from './ui/screens/home.js';
+import { renderHome } from './ui/screens/home.js';
 import { renderCards, bindCards, bindCardClicks } from './ui/screens/cards.js';
 import { renderBosses, bindBosses } from './ui/screens/bosses.js';
 import { renderBadges } from './ui/screens/badges.js';
@@ -114,6 +115,12 @@ const actions = {
       const el = document.getElementById('race-error');
       if (el) { el.textContent = e.message; el.hidden = false; } else toast(e.message);
     }
+  },
+  async finishIntro(settings, then) {
+    await saveSettings(settings);
+    if (then === 'sample') await actions.loadSample();
+    else if (then === 'import') location.hash = '#indstillinger';
+    else { location.hash = '#rejsen'; toast(`Velkommen, ${settings.playerName || 'helt'}! Din rejse begynder nu.`); }
   },
   skipRace() { finaleSkipped = true; render(); },
   newSeason: (goal) => playerAction(async () => { await startNewSeason(goal); finaleSkipped = false; window.scrollTo(0, 0); }, '✦ Ny sæson+ er i gang – god fornøjelse!'),
@@ -247,11 +254,8 @@ function render() {
 
   if (!isSetUp() && r !== 'settings') {
     document.title = 'TriQuest';
-    app.innerHTML = renderOnboarding(state.settings, {});
-    bindOnboarding(app, {
-      onSubmit: (s) => actions.save(s),
-      onSample: actions.loadSample,
-    });
+    app.innerHTML = renderIntro();
+    bindIntro(app, actions, render);
   } else if (r === 'home') {
     app.innerHTML = renderHome(g, { finaleSkipped });
     bindCardClicks(app, g);
