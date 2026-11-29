@@ -1,9 +1,28 @@
 import { html, h, raw } from '../dom.js';
 import { stackedBars, lineChart, attachTooltip, lineYs } from '../charts.js';
-import { emptyState, streamNotice, loadIndicator } from '../components.js';
+import { emptyState, streamNotice, loadIndicator, needsStreams } from '../components.js';
 import { LOAD, ACWR_STATUS } from '../../config/load.js';
 import { fmtDate } from '../../util/date.js';
 import { renderCalendar, bindCalendar } from './calendar.js';
+import { fmtRecord } from '../../util/format.js';
+import { openModal } from '../dom.js';
+import { cardDetail } from '../components.js';
+
+const recView = { sport: 'run' };
+
+function recordsSection(game) {
+  const rows = game.records.board.filter((r) => r.def.sport === recView.sport);
+  const any = game.records.board.some((r) => r.entry);
+  return html`<section class="panel" id="rekorder">
+    <div class="panel-head"><h2>🏆 Personlige rekorder</h2></div>
+    <div class="chips" role="group" aria-label="Sportsgren">${['run', 'swim', 'bike'].map((sp) => h`<button class="chip" data-rec-sport="${sp}" aria-pressed="${recView.sport === sp}">${SPORTS[sp].icon} ${SPORTS[sp].short}</button>`)}</div>
+    ${any ? h`<table class="record-table"><tbody>${rows.map(({ def, entry }) => entry
+      ? h`<tr data-card="${entry.activityId}" tabindex="0"><td>${def.label}</td><td class="v">${entry.precise ? '' : '≈ '}${fmtRecord(entry)}</td><td class="d">${fmtDate(entry.start)} ›</td></tr>`
+      : h`<tr><td>${def.label}</td><td class="v muted">–</td><td class="d">ingen endnu</td></tr>`)}</tbody></table>
+      <p class="tiny muted" style="margin:8px 0 0">Findes automatisk som det hurtigste stykke i dine dataserier (glidende vindue). ≈ = groft skøn ud fra hele turens tid, fordi turen ikke har en dataserie. Tryk på en rekord for at se turen.</p>`
+      : raw(needsStreams('Rekorder findes som det hurtigste stykke i dine dataserier.'))}
+  </section>`;
+}
 import { SPORTS } from '../../config/distances.js';
 import { fmtNumber, fmtDistance } from '../../util/format.js';
 import { isoWeek, fmtShortDate } from '../../util/date.js';
@@ -46,6 +65,8 @@ export function renderStats(game) {
     </div></section>
 
     ${raw(renderCalendar(game))}
+
+    ${raw(recordsSection(game))}
 
     <section class="panel">
       <div class="panel-head"><h2>Timer pr. uge</h2><span class="muted small">sidste ${weeks.length} uger</span></div>
@@ -91,6 +112,12 @@ function acwrPoints(game) {
 
 export function bindStats(root, game, rerender) {
   bindCalendar(root, game, rerender);
+  root.querySelectorAll('[data-rec-sport]').forEach((b) => b.addEventListener('click', () => { recView.sport = b.dataset.recSport; rerender(); }));
+  root.querySelectorAll('.record-table tr[data-card]').forEach((el) => {
+    const open = () => { const card = game.cards.find((c) => c.id === el.dataset.card); if (card) openModal(cardDetail(card, game)); };
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+  });
   const ac = root.querySelector('#acwr-chart')?.parentElement;
   if (ac) {
     const pts = acwrPoints(game);

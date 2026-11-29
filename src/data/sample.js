@@ -104,11 +104,12 @@ export function generateSampleActivities(now = Date.now(), weeks = 10) {
   };
 
   // Formen forbedres gradvist: hurtigere ved samme puls og mindre pulsdrift.
-  const form = (w) => 1 + w * 0.012;
+  // Dagsformen svinger (søvn, vejr, træthed) – testene køres udhvilet uden udsving.
+  const form = (w, test = false) => (1 + w * 0.008) * (test ? 1 : 0.95 + r() * 0.06);
   const driftFor = (w, min) => (min >= 60 ? Math.max(2, 9 - w * 0.6) : 2);
 
   const run = (w, start, min, kind, name, { place = 'by', ascent = between(20, 90), sub = 'road', drift } = {}) => {
-    const f = form(w);
+    const f = form(w, kind === 'test5k');
     let segments;
     if (kind === 'interval') {
       segments = [{ sec: 600, hrPct: 0.68, speed: 2.9 * f }];
@@ -127,7 +128,7 @@ export function generateSampleActivities(now = Date.now(), weeks = 10) {
   };
 
   const bike = (w, start, min, kind, name, { place = 'by', ascent = 0, sub = 'road' } = {}) => {
-    const f = form(w);
+    const f = form(w, kind === 'ftp');
     const indoor = sub === 'indoor';
     const hasPower = indoor || w >= 4; // wattmåler på landevejscyklen fra uge 4
     let segments;
@@ -146,7 +147,7 @@ export function generateSampleActivities(now = Date.now(), weeks = 10) {
   };
 
   const swim = (w, start, meters, name, { open = false, temp = null, withHr = true, kind = 'easy' } = {}) => {
-    const f = form(w) ** 0.6;
+    const f = form(w, kind === 'css') ** 0.6;
     let segments;
     if (kind === 'css') {
       // 300 m opvarmning, 400 m test, 3 min pause, 200 m test, 200 m nedsvømning

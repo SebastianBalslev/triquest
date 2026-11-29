@@ -1,7 +1,7 @@
 // Genbrugelige UI-stykker: aktivitetskort, energibar, klasse og sæson.
 import { html, h, raw } from './dom.js';
 import { SPORTS } from '../config/distances.js';
-import { fmtDuration, fmtDistance, fmtNumber } from '../util/format.js';
+import { fmtDuration, fmtDistance, fmtNumber, fmtRecord, recordGain } from '../util/format.js';
 import { fmtDate, fmtTime } from '../util/date.js';
 import { rarityName } from '../game/cards.js';
 import { ZONES } from '../config/game.js';
@@ -56,6 +56,7 @@ export function activityCard(card) {
       <dl class="tq-stats">${statCells(a, card).map(([k, v]) => h`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
       <div class="tq-foot">
         <span class="rarity-label">${rarityName(card.rarity)}</span>
+        ${card.newRecords?.length ? h`<span class="bonus record">🏆 Ny rekord!</span>` : ''}
         ${card.isBrick ? h`<span class="bonus">🔗 Brick</span>` : ''}
         ${card.bonuses.map((b) => h`<span class="bonus">+${Math.round(b.pct * 100)} % ${b.label}</span>`)}
         ${card.energyFactor < 1 ? h`<span class="bonus neg">${card.energyLabel} ×${fmtNumber(card.energyFactor, 2)}</span>` : ''}
@@ -87,6 +88,7 @@ export function miniCard(card) {
         <div class="sport-badge" aria-hidden="true">${icon}</div>
         <div class="mini-points"><b>${card.points}</b><span>point</span></div>
       </div>
+      ${!isCombo && card.newRecords?.length ? h`<span class="mini-record" title="Ny rekord">🏆 Ny rekord!</span>` : ''}
       <b class="mini-title">${title}</b>
       <span class="mini-date">${fmtDate(a.start)}</span>
       <div class="mini-main">${main}</div>
@@ -131,6 +133,8 @@ export function cardDetail(card, game) {
   return html`<h2>${SPORTS[a.sport].icon} ${activityTitle(a)}</h2>
     <p class="muted small">${fmtDate(a.start, true)} kl. ${fmtTime(a.start)} · kilde: ${a.source}${a.rawType ? ' · ' + a.rawType : ''}</p>
     ${raw(activityCard(card))}
+    ${card.newRecords?.length ? h`<div class="record-box"><b>🏆 Ny rekord!</b>
+      <ul>${card.newRecords.map((r) => h`<li>${r.def.label}: <b>${fmtRecord(r)}</b>${r.previous ? h` <span class="muted">(før ${fmtRecord({ ...r, value: r.previous.value })}, ${fmtNumber(recordGain(r) * 100, 1)} % bedre)</span>` : ''}${r.precise ? '' : h` <span class="muted">≈ groft skøn</span>`}</li>`)}</ul></div>` : ''}
     <h3 style="margin-top:16px">Sådan blev pointene regnet ud</h3>
     <table class="breakdown">
       <tr><td>Varighed</td><td>${fmtNumber(a.duration / 60, 0)} min</td></tr>

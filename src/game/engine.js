@@ -14,6 +14,8 @@ import { bossWeeks } from './bosses.js';
 import { evaluateBadges } from './badges.js';
 import { activityTrimp, dailyLoad, acwr, acwrSeries } from './load.js';
 import { LOAD } from '../config/load.js';
+import { computeRecords, recordBoard } from './records.js';
+import { RECORD_BONUS } from '../config/records.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null };
 
@@ -42,6 +44,9 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
   const energyDays = energyTimeline(enriched, { until: now, raceDate });
   const energyByDay = new Map(energyDays.map((d) => [d.key, d]));
 
+  // 3b) Personlige rekorder (kronologisk, så hvert kort ved, om det satte en ny rekord).
+  const records = computeRecords(enriched);
+
   // 4) Aktivitetskort.
   const cards = [];
   let lo = 0;
@@ -57,6 +62,8 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
     if (season.bonus.test(a, { maxHr })) bonuses.push({ label: season.bonus.label, pct: season.bonus.pct });
     if (progressBonus(a, history)) bonuses.push({ label: 'Sund fremgang', pct: BONUS.progress });
     if (stabilityBonus(a, history)) bonuses.push({ label: 'Stabilitet', pct: BONUS.stability });
+    const newRecords = records.byActivity.get(a.id) ?? [];
+    if (newRecords.length) bonuses.push({ label: `${RECORD_BONUS.label}: ${newRecords.map((r) => r.def.label).join(', ')}`, pct: RECORD_BONUS.pct, record: true });
     const day = energyByDay.get(dayKey(a.start));
     const energyFactor = day?.factor ?? 1;
     const points = finalPoints(base, bonuses, energyFactor);
@@ -65,6 +72,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
       zone: a.zone, method: a.method, raw: a.raw, base: Math.round(base), bonuses,
       energyFactor, energyLabel: day?.label ?? 'Frisk', points,
       rarity: rarityFor(points, bonuses.length), season: season.id, classId: cls.id, isBrick: a.isBrick,
+      newRecords,
     });
   }
   const cardById = new Map(cards.map((c) => [c.id, c]));
@@ -108,6 +116,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
     badges,
     points: { total: totalPoints, cards: cardPoints, combos: comboPoints, bosses: bossPoints, ...levelFor(totalPoints) },
     weekly: weeklyStats(enriched, allCards, now),
+    records: { board: recordBoard(records.board), all: records.board },
     load: { current: acwr(daily, now, firstDay), series: acwrSeries(daily, now, firstDay), daily, restHr },
     journey: journey(allCards, settings, raceDate, now, enriched),
   };
