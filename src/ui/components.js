@@ -171,7 +171,7 @@ export function needsStreams(text = 'Denne statistik bygger på data sekund for 
 
 /** Note om aktiviteter uden dataserier (fx fra CSV), der skal importeres igen som FIT. */
 export function streamNotice(activities) {
-  const missing = activities.filter((a) => !a.summary);
+  const missing = activities.filter((a) => !a.summary && a.source !== 'eksempel');
   if (!missing.length) return '';
   const fromApi = missing.filter((a) => (a.garminId != null || a.stravaId != null) && a.streamStatus !== 'none').length;
   const rest = missing.length - fromApi;

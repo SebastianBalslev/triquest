@@ -3,6 +3,7 @@ import { stackedBars, lineChart, attachTooltip, lineYs } from '../charts.js';
 import { emptyState, streamNotice, loadIndicator } from '../components.js';
 import { LOAD, ACWR_STATUS } from '../../config/load.js';
 import { fmtDate } from '../../util/date.js';
+import { renderCalendar, bindCalendar } from './calendar.js';
 import { SPORTS } from '../../config/distances.js';
 import { fmtNumber, fmtDistance } from '../../util/format.js';
 import { isoWeek, fmtShortDate } from '../../util/date.js';
@@ -43,6 +44,8 @@ export function renderStats(game) {
       <div class="tile"><div class="v">${fmtNumber(avgPoints)}</div><div class="k">gns. point pr. uge</div></div>
       <div class="tile"><div class="v">${game.activities.length}</div><div class="k">aktiviteter i alt</div></div>
     </div></section>
+
+    ${raw(renderCalendar(game))}
 
     <section class="panel">
       <div class="panel-head"><h2>Timer pr. uge</h2><span class="muted small">sidste ${weeks.length} uger</span></div>
@@ -86,7 +89,8 @@ function acwrPoints(game) {
   return game.load.series.filter((_, i, arr) => (arr.length - 1 - i) % 3 === 0).map((d) => ({ label: fmtShortDate(d.t), value: d.ratio, t: d.t, d }));
 }
 
-export function bindStats(root, game) {
+export function bindStats(root, game, rerender) {
+  bindCalendar(root, game, rerender);
   const ac = root.querySelector('#acwr-chart')?.parentElement;
   if (ac) {
     const pts = acwrPoints(game);

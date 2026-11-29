@@ -160,7 +160,7 @@ function render() {
     app.innerHTML = renderBadges(g);
   } else if (r === 'stats') {
     app.innerHTML = renderStats(g);
-    bindStats(app, g);
+    bindStats(app, g, render);
   } else if (r === 'settings') {
     app.innerHTML = renderSettings(state);
     bindSettings(app, actions);
