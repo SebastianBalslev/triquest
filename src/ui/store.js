@@ -8,9 +8,10 @@ import { createGarminClient, GARMIN } from '../data/importers/garmin.js';
 import { summarizeStream } from '../game/streams.js';
 import { STREAMS } from '../config/streams.js';
 import { buy, equip, unequip, useConsumable, normalizePlayer, markTrial, unmarkTrial } from '../game/gear.js';
+import { makeSnapshot, diffEvents, summary } from '../game/events.js';
 
 const listeners = new Set();
-export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null };
+export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null, snapshot: undefined };
 
 function recompute() {
   state.game = computeGame(state.activities, state.settings, Date.now(), { player: state.player });
@@ -20,7 +21,8 @@ function recompute() {
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 export async function load() {
-  const [activities, settings, strava, garmin, player] = await Promise.all([db.getAllActivities(), db.get('settings'), db.get('strava'), db.get('garmin'), db.get('player')]);
+  const [activities, settings, strava, garmin, player, snapshot] = await Promise.all([db.getAllActivities(), db.get('settings'), db.get('strava'), db.get('garmin'), db.get('player'), db.get('snapshot')]);
+  state.snapshot = snapshot ?? null;
   state.player = normalizePlayer(player);
   state.activities = activities ?? [];
   state.strava = strava ?? null;
@@ -135,6 +137,7 @@ export async function resetAll() {
   state.strava = null;
   state.garmin = null;
   state.player = normalizePlayer(null);
+  state.snapshot = null;
   state.settings = { ...DEFAULT_SETTINGS };
   recompute();
 }
@@ -282,3 +285,15 @@ export const unequipSlot = (slot) => savePlayer(unequip(state.player, slot, Date
 export const useItem = (uid) => savePlayer(useConsumable(state.player, uid, Date.now()));
 export const markActivityTrial = (activityId, testId) => savePlayer(markTrial(state.player, activityId, testId, Date.now()));
 export const unmarkActivityTrial = (activityId) => savePlayer(unmarkTrial(state.player, activityId));
+
+// ---- "Siden sidst" ----
+/** Hændelser siden spilleren sidst så spillet (tom liste, hvis der ikke er et snapshot endnu). */
+export const pendingEvents = () => diffEvents(state.snapshot, state.game);
+export const hasSnapshot = () => Boolean(state.snapshot);
+export const gameSummary = () => summary(state.game);
+
+/** Gem, at spilleren har set den nuværende tilstand. */
+export async function markSeen() {
+  state.snapshot = makeSnapshot(state.game, Date.now());
+  await db.set('snapshot', state.snapshot);
+}

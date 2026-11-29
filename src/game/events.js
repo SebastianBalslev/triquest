@@ -1,0 +1,82 @@
+// "Siden sidst": sammenlign et gemt snapshot af spiltilstanden med den nye og lav en liste af hændelser. Ren JS.
+import { EVENTS } from '../config/events.js';
+
+const RARITY_ORDER = { legendary: 4, epic: 3, rare: 2, common: 1 };
+
+/** Lille snapshot af det, spilleren sidst så. */
+export function makeSnapshot(game, at = game.now) {
+  const bosses = {};
+  for (const b of game.bosses.history) bosses[`${b.key}:${b.boss.id}`] = { damage: b.damage, defeated: b.defeated };
+  const records = {};
+  for (const [key, r] of game.records.all) records[key] = r.value;
+  return {
+    v: EVENTS.snapshotVersion,
+    at,
+    cardIds: game.cards.map((c) => c.id),
+    level: game.points.level,
+    xp: game.points.total,
+    gold: game.gold.balance,
+    bosses,
+    badges: game.badges.filter((b) => b.earned).map((b) => b.id),
+    records,
+    trials: game.trials.results.map((r) => r.activityId),
+    cells: game.explorer.total,
+  };
+}
+
+/**
+ * Hændelser siden snapshottet, i den rækkefølge de afspilles:
+ * kort → rekorder → prøvelser → bosser (slag/besejret) → badges → XP/niveau op → guld → nye felter.
+ */
+export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = {}) {
+  if (!snap) return [];
+  const events = [];
+  const seen = new Set(snap.cardIds);
+  const newCards = game.cards.filter((c) => !seen.has(c.id)).sort((a, b) => a.start - b.start);
+  // De sjældneste (og nyeste) kort vendes enkeltvis; resten samles.
+  const flipped = [...newCards].sort((a, b) => (RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]) || (b.start - a.start)).slice(0, maxCardFlips);
+  const flipSet = new Set(flipped.map((c) => c.id));
+  for (const c of newCards) if (flipSet.has(c.id)) events.push({ type: 'card', card: c });
+  if (newCards.length > flipped.length) {
+    const rest = newCards.filter((c) => !flipSet.has(c.id));
+    events.push({ type: 'moreCards', count: rest.length, points: rest.reduce((s, c) => s + c.points, 0) });
+  }
+
+  for (const [key, r] of game.records.all) {
+    const before = snap.records?.[key];
+    if (before == null || before !== r.value) {
+      if (before == null && !r.previous) continue; // første værdi er et udgangspunkt, ikke en rekord
+      events.push({ type: 'record', record: r, before: before ?? r.previous?.value ?? null });
+    }
+  }
+
+  const knownTrials = new Set(snap.trials ?? []);
+  for (const t of game.trials.results) if (!knownTrials.has(t.activityId)) events.push({ type: 'trial', trial: t });
+
+  for (const b of game.bosses.history) {
+    const key = `${b.key}:${b.boss.id}`;
+    const before = snap.bosses?.[key];
+    if (b.counts === false) continue; // en boss, spilleren ikke valgte, giver ingen hændelser
+    if (b.defeated && !before?.defeated) events.push({ type: 'bossDefeated', boss: b, fromDamage: before?.damage ?? 0 });
+    else if (!b.defeated && b.damage > (before?.damage ?? 0) && b.current) events.push({ type: 'bossHit', boss: b, fromDamage: before?.damage ?? 0 });
+  }
+
+  const knownBadges = new Set(snap.badges ?? []);
+  for (const b of game.badges) if (b.earned && !knownBadges.has(b.id)) events.push({ type: 'badge', badge: b });
+
+  if (game.points.total > snap.xp) events.push({ type: 'xp', from: snap.xp, to: game.points.total, fromLevel: snap.level, toLevel: game.points.level });
+  if (game.points.level > snap.level) events.push({ type: 'levelUp', from: snap.level, to: game.points.level });
+  if (game.gold.balance > snap.gold) events.push({ type: 'gold', from: snap.gold, to: game.gold.balance });
+  if (game.explorer.total > snap.cells) events.push({ type: 'cells', from: snap.cells, to: game.explorer.total });
+  return events;
+}
+
+/** Kort resumé (første gang eller efter eksempeldata). */
+export function summary(game) {
+  const rarities = {};
+  for (const c of game.cards) rarities[c.rarity] = (rarities[c.rarity] ?? 0) + 1;
+  return {
+    cards: game.cards.length, rarities, level: game.points.level, xp: game.points.total, gold: game.gold.balance,
+    badges: game.badges.filter((b) => b.earned).length, bosses: game.bosses.history.filter((b) => b.defeated).length,
+  };
+}

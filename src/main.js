@@ -1,5 +1,6 @@
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen } from './ui/store.js';
+import { playSequence, playSummary, sequenceActive } from './ui/reveal.js';
 import { renderTrials } from './ui/screens/trials.js';
 import { renderExplorer, bindExplorer } from './ui/screens/explorer.js';
 import { openModal } from './ui/dom.js';
@@ -49,6 +50,27 @@ function checkProxyUrl(url) {
 
 const fmtGold = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('da-DK'));
 
+/**
+ * Vis "Siden sidst", hvis der er nyt. Første gang (intet snapshot) eller med eksempeldata vises kun et resumé.
+ * Kaldes efter import, synkronisering og ved opstart.
+ */
+async function showProgress({ summaryOnly = false } = {}) {
+  if (!state.ready || !isSetUp() || sequenceActive()) return;
+  const g = state.game;
+  if (!hasSnapshot() || summaryOnly) {
+    if (g.cards.length) await playSummary(gameSummary(), effects);
+    await markSeen();
+    return;
+  }
+  const events = pendingEvents();
+  if (!events.length) return;
+  await playSequence(events, g, effects);
+  await markSeen();
+}
+
+/** Lyd og vibration (trin 2). */
+const effects = { onEffect: () => {} };
+
 /** Kør en spillerhandling og vis fejl som besked. */
 async function playerAction(fn, okMsg) {
   try {
@@ -68,6 +90,7 @@ const actions = {
     const box = document.getElementById('import-result');
     if (box) box.innerHTML = '<div class="import-result">Importerer …</div>';
     const res = await importUserFiles(files);
+    if (res.added) showProgress();
     const msg = `${res.parsed} aktiviteter læst · ${res.added} nye · ${res.duplicates} dubletter fjernet`;
     toast(res.added ? `✅ ${res.added} nye aktiviteter` : 'Ingen nye aktiviteter');
     const el = document.getElementById('import-result');
@@ -75,6 +98,7 @@ const actions = {
   },
   async loadSample() {
     const r = await loadSampleData();
+    showProgress({ summaryOnly: true });
     toast(`🎲 ${r.added} eksempelaktiviteter indlæst`);
   },
   async removeSample() {
@@ -97,6 +121,7 @@ const actions = {
     try {
       await restoreBackup(JSON.parse(await file.text()));
       toast('Backup gendannet');
+      showProgress({ summaryOnly: true });
     } catch (e) {
       toast(`Kunne ikke gendanne: ${e.message}`);
     }
@@ -111,7 +136,7 @@ const actions = {
     try {
       const r = await syncSource(id);
       if (!r) return;
-      if (r.added) toast(`🔄 ${r.added} ${r.added === 1 ? 'ny aktivitet' : 'nye aktiviteter'} fra ${name}`);
+      if (r.added) { toast(`🔄 ${r.added} ${r.added === 1 ? 'ny aktivitet' : 'nye aktiviteter'} fra ${name}`); showProgress(); }
       else if (!silent) toast(`Ingen nye aktiviteter fra ${name}`);
     } catch (e) {
       if (!silent || e.status === 401) toast(`${name}: ${e.message}`);
@@ -248,6 +273,7 @@ async function start() {
     return;
   }
   for (const id of sourcesDue()) await actions.sync(id, { silent: true });
+  showProgress();
 }
 start().catch((e) => {
   app.innerHTML = `<div class="empty"><h2>Kunne ikke åbne databasen</h2><p>${e?.message ?? e}</p><p class="small">Privat browsing kan blokere IndexedDB.</p></div>`;
@@ -258,6 +284,7 @@ document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !state.ready) return;
   await load();
   for (const id of sourcesDue()) await actions.sync(id, { silent: true });
+  showProgress();
 });
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
