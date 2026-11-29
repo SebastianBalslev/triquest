@@ -1,6 +1,8 @@
 import { html, h, raw } from '../dom.js';
 import { stackedBars, lineChart, attachTooltip, lineYs } from '../charts.js';
-import { emptyState, streamNotice } from '../components.js';
+import { emptyState, streamNotice, loadIndicator } from '../components.js';
+import { LOAD, ACWR_STATUS } from '../../config/load.js';
+import { fmtDate } from '../../util/date.js';
 import { SPORTS } from '../../config/distances.js';
 import { fmtNumber, fmtDistance } from '../../util/format.js';
 import { isoWeek, fmtShortDate } from '../../util/date.js';
@@ -22,6 +24,20 @@ export function renderStats(game) {
   return html`
     <h1>Statistik</h1>
     ${raw(streamNotice(game.activities))}
+    <section class="panel" id="skaderisiko">
+      <div class="panel-head"><h2>Skaderisiko</h2><span class="muted small">akut/kronisk-ratio</span></div>
+      ${raw(loadIndicator(game.load, { title: false }))}
+      <div class="row small muted" style="margin:10px 0 6px;gap:14px">
+        <span>Sidste 7 dage: <b style="color:var(--text)">${fmtNumber(game.load.current.acute)}</b> TRIMP</span>
+        <span>Gns. uge (28 dage): <b style="color:var(--text)">${fmtNumber(game.load.current.chronicWeekly)}</b> TRIMP</span>
+      </div>
+      ${raw(lineChart({ id: 'acwr-chart', points: acwrPoints(game), fmt: (v) => fmtNumber(v, 1), labelFmt: (v) => fmtNumber(v, 2), band: { from: LOAD.acwr.greenMin, to: LOAD.acwr.greenMax }, minMax: 1.6, color: 'var(--text-2)', fill: false }))}
+      <div class="legend" style="margin-top:6px"><span><i style="background:color-mix(in srgb,var(--good) 40%,transparent)"></i>Grøn zone ${fmtNumber(LOAD.acwr.greenMin, 1)}–${fmtNumber(LOAD.acwr.greenMax, 1)}</span><span>Gul ${fmtNumber(LOAD.acwr.greenMax, 1)}–${fmtNumber(LOAD.acwr.yellowMax, 1)} eller under ${fmtNumber(LOAD.acwr.greenMin, 1)}</span><span>Rød over ${fmtNumber(LOAD.acwr.yellowMax, 1)}</span></div>
+      <details><summary>Hvordan regnes det?</summary>
+        <p class="small muted">Belastningen for hver træning er TRIMP (Banister): minutter vægtet efter, hvor højt pulsen ligger mellem hvilepuls (${game.load.restHr}) og maks-puls (${game.maxHr}). Har turen en dataserie, bruges pulsen sekund for sekund; ellers gennemsnitspulsen; uden puls varigheden × en faktor for sportsgrenen. Ratioen er belastningen de sidste 7 dage delt med den gennemsnitlige ugentlige belastning de sidste 28 dage.</p>
+      </details>
+    </section>
+
     <section class="panel"><div class="stat-tiles">
       <div class="tile"><div class="v">${fmtNumber(avgHours, 1)} t</div><div class="k">gns. pr. uge (4 uger)</div></div>
       <div class="tile"><div class="v">${fmtNumber(avgPoints)}</div><div class="k">gns. point pr. uge</div></div>
@@ -66,7 +82,20 @@ export function renderStats(game) {
     </section>`;
 }
 
+function acwrPoints(game) {
+  return game.load.series.filter((_, i, arr) => (arr.length - 1 - i) % 3 === 0).map((d) => ({ label: fmtShortDate(d.t), value: d.ratio, t: d.t, d }));
+}
+
 export function bindStats(root, game) {
+  const ac = root.querySelector('#acwr-chart')?.parentElement;
+  if (ac) {
+    const pts = acwrPoints(game);
+    attachTooltip(ac, (i) => {
+      const p = pts[i];
+      const st = ACWR_STATUS[p.d.status];
+      return `<b>${fmtDate(p.t)}</b><div class="t-row"><span>Ratio</span><b>${p.value == null ? '–' : fmtNumber(p.value, 2)} ${st.icon}</b></div><div class="t-row"><span>7 dage</span><span>${fmtNumber(p.d.acute)}</span></div><div class="t-row"><span>Gns. uge</span><span>${fmtNumber(p.d.chronicWeekly)}</span></div>`;
+    }, { line: true, points: lineYs(pts, { band: { to: LOAD.acwr.greenMax }, minMax: 1.6 }) });
+  }
   const weeks = game.weekly.slice(-12);
   const hours = root.querySelector('#hours-chart')?.parentElement;
   if (hours) {

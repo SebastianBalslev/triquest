@@ -127,6 +127,7 @@ Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver
 | **Brick/combo** | Løb, der starter højst 30 min efter en cykeltur → combo-kort med 30 % af de to korts point (mindst 40). |
 | **Energi** | Hvile +30 (nedtrapning +40), let dag +10, moderat −3, hård −10, 3. hårde dag i træk og frem −25. Energien ved dagens start giver point ×1,0 (≥50), ×0,85 (træt, ≥25) eller ×0,6 (overtrænet). |
 | **Bosser** | 3 pr. uge, valgt deterministisk ud fra ugenummer og måned. HP skaleres efter måldistancen. Se `src/config/bosses.js` – en ny boss er ét objekt. |
+| **Skaderisiko** | Belastning pr. tur = TRIMP (Banister) ud fra pulsen sekund for sekund, ellers gennemsnitspuls, ellers varighed × sportsfaktor (kræver hvilepuls under *Mere*). Akut/kronisk-ratio = sidste 7 dage / gns. uge de sidste 28 dage: grøn 0,8–1,3, gul 1,3–1,5 eller under 0,8, rød over 1,5 (`src/config/load.js`). |
 | **Badges** | 17 i alt, bl.a. Frostrune, Morgenfugl, Bjerggeden, Jernvilje og stribe-badges. Se `src/config/badges.js`. |
 
 ## Fremtid (forberedt, ikke bygget)

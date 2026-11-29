@@ -1,5 +1,5 @@
 import { html, h, raw } from '../dom.js';
-import { activityCard, energyWidget, emptyState } from '../components.js';
+import { activityCard, energyWidget, emptyState, loadIndicator } from '../components.js';
 import { SEASONS } from '../../config/seasons.js';
 import { SPORTS } from '../../config/distances.js';
 import { fmtDate, fmtShortDate } from '../../util/date.js';
@@ -96,6 +96,8 @@ export function renderHome(game, { go }) {
   </section>
 
   <section class="panel">${raw(energyWidget(game))}</section>
+
+  <a class="panel panel-link" href="#statistik">${raw(loadIndicator(game.load, { compact: true }))}</a>
 
   <section class="status-cards">
     <div class="status-card">

@@ -12,8 +12,10 @@ import { energyTimeline, energyLevel } from './energy.js';
 import { rarityFor } from './cards.js';
 import { bossWeeks } from './bosses.js';
 import { evaluateBadges } from './badges.js';
+import { activityTrimp, dailyLoad, acwr, acwrSeries } from './load.js';
+import { LOAD } from '../config/load.js';
 
-export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, playerName: '', createdAt: null };
+export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null };
 
 export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
   const settings = { ...DEFAULT_SETTINGS, ...settingsIn };
@@ -23,7 +25,13 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
   const maxHr = effectiveMaxHr(settings, activities);
 
   // 1) Berig aktiviteter med zone og råpoint.
-  const enriched = activities.map((a) => ({ ...a, ...rawPoints(a, maxHr) }));
+  const restHr = settings.restHr || LOAD.defaultRestHr;
+  const enriched = activities.map((a) => {
+    const t = activityTrimp(a, { maxHr, restHr });
+    return { ...a, ...rawPoints(a, maxHr), trimp: t.trimp, trimpMethod: t.method };
+  });
+  const daily = dailyLoad(enriched);
+  const firstDay = enriched[0]?.start ?? null;
 
   // 2) Brick/combo.
   const bricks = findBricks(enriched);
@@ -100,6 +108,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
     badges,
     points: { total: totalPoints, cards: cardPoints, combos: comboPoints, bosses: bossPoints, ...levelFor(totalPoints) },
     weekly: weeklyStats(enriched, allCards, now),
+    load: { current: acwr(daily, now, firstDay), series: acwrSeries(daily, now, firstDay), daily, restHr },
     journey: journey(allCards, settings, raceDate, now, enriched),
   };
 }
@@ -112,7 +121,7 @@ export function weeklyStats(activities, cards, now, maxWeeks = 26) {
   for (let w = first; w <= startOfWeek(now); w += WEEK) {
     const ws = startOfWeek(w + 3 * DAY);
     const we = ws + WEEK;
-    const row = { weekStart: ws, points: 0, duration: 0, count: 0, sports: {} };
+    const row = { weekStart: ws, points: 0, duration: 0, count: 0, trimp: 0, sports: {} };
     for (const s of [...TRI_SPORTS, 'other']) row.sports[s] = { duration: 0, distance: 0, count: 0 };
     for (const a of activities) {
       if (a.start < ws || a.start >= we) continue;
@@ -120,6 +129,7 @@ export function weeklyStats(activities, cards, now, maxWeeks = 26) {
       row.sports[a.sport].distance += a.distance;
       row.sports[a.sport].count++;
       row.duration += a.duration;
+      row.trimp += a.trimp ?? 0;
       row.count++;
     }
     row.points = cards.filter((c) => c.start >= ws && c.start < we).reduce((s, c) => s + c.points, 0);

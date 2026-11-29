@@ -6,6 +6,7 @@ import { fmtDate, fmtTime } from '../util/date.js';
 import { rarityName } from '../game/cards.js';
 import { ZONES } from '../config/game.js';
 import { SEASONS } from '../config/seasons.js';
+import { ACWR_STATUS } from '../config/load.js';
 
 const sportName = (a) => {
   if (a.sport === 'swim') return a.subSport === 'openwater' ? 'Åbent vand' : 'Bassin';
@@ -177,5 +178,19 @@ export function streamNotice(activities) {
   return html`<div class="stream-notice small">
     ${rest ? h`<p>ℹ️ <b>${rest} ${rest === 1 ? 'aktivitet' : 'aktiviteter'}</b> har ingen dataserie (fx fra CSV). Importér dem igen som FIT-filer for at få rekorder, pulsdrift, kalender med belastning og udforskning med. Dubletter flettes automatisk.</p>` : ''}
     ${fromApi ? h`<p>⏳ Henter dataserier for ${fromApi} ${fromApi === 1 ? 'aktivitet' : 'aktiviteter'} fra Garmin/Strava lidt ad gangen.</p>` : ''}
+  </div>`;
+}
+
+/** Skaderisiko (akut/kronisk-ratio) som lille indikator. */
+export function loadIndicator(load, { compact = false, title = true } = {}) {
+  const c = load.current;
+  const st = ACWR_STATUS[c.status];
+  return html`<div class="load-ind" style="--st:${st.color}">
+    <div class="load-top">
+      ${title ? h`<b>🩺 Skaderisiko</b>` : ''}
+      <span class="load-pill"><span aria-hidden="true">${st.icon}</span> ${c.ratio != null ? fmtNumber(c.ratio, 2) : '–'} · ${st.label}</span>
+    </div>
+    <p class="small" style="margin:6px 0 0">${c.text} ${compact ? '' : st.hint}</p>
+    ${compact ? h`<p class="tiny muted" style="margin:4px 0 0">${st.hint}</p>` : ''}
   </div>`;
 }

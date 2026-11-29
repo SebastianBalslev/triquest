@@ -360,3 +360,11 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 .stream-notice { background: color-mix(in srgb, var(--swim) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--swim) 35%, var(--border)); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
 .stream-notice p { margin: 0; }
 .stream-notice p + p { margin-top: 6px; }
+
+/* Skaderisiko */
+.load-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.load-pill { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: .85rem; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--st) 18%, var(--surface-3)); border: 1px solid color-mix(in srgb, var(--st) 55%, transparent); }
+.big-ratio { font-size: 2.4rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.panel-link { display: block; text-decoration: none; color: inherit; }
+.panel-link:hover { border-color: var(--surface-3); }

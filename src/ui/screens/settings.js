@@ -142,6 +142,8 @@ export function renderSettings(state) {
       <div class="field"><label for="s-date">Løbsdato</label><input id="s-date" type="date" value="${s.raceDate ? iso(s.raceDate) : ''}" required></div>
       <div class="field"><label for="s-hr">Maks-puls</label><input id="s-hr" type="number" inputmode="numeric" min="120" max="230" value="${s.maxHr ?? ''}" placeholder="${g.maxHr} (fra dine data)">
         <span class="hint">${s.maxHr ? 'Du har selv indtastet maks-pulsen.' : `Lige nu bruges ${g.maxHr} – den højeste puls i dine data (eller 190).`}</span></div>
+      <div class="field"><label for="s-rest">Hvilepuls</label><input id="s-rest" type="number" inputmode="numeric" min="30" max="100" value="${s.restHr ?? ''}" placeholder="50">
+        <span class="hint">Bruges til træningsbelastning (TRIMP) og skaderisiko. Mål den om morgenen, før du står op.</span></div>
       <details style="margin-bottom:14px"><summary>Se dine pulszoner</summary>
         <table class="data"><thead><tr><th>Zone</th><th>Puls</th><th>Faktor</th></tr></thead>
         <tbody>${zoneBounds(g.maxHr).map((z) => h`<tr><td>${z.name}</td><td>${z.from}–${z.to}</td><td>×${String(z.factor).replace('.', ',')}</td></tr>`)}</tbody></table></details>
@@ -211,6 +213,7 @@ export function bindSettings(root, actions) {
       raceDistance: root.querySelector('#s-distance').value,
       raceDate: new Date(y, m - 1, d, 8).getTime(),
       maxHr: Number(root.querySelector('#s-hr').value) || null,
+      restHr: Number(root.querySelector('#s-rest').value) || null,
       playerName: root.querySelector('#s-name').value.trim(),
     });
   });
