@@ -24,6 +24,17 @@ function setTopbar() {
   el.innerHTML = html`<span title="Niveau">⭐ <b>${g.points.level}</b></span><span title="Energi">⚡ <b>${Math.round(g.energy.value)}</b></span><span title="Klasse">${g.class.icon}</span>`;
 }
 
+/** Fang de typiske fejl, når man indsætter proxy-adressen. */
+function checkProxyUrl(url) {
+  if (!url) return null;
+  let u;
+  try { u = new URL(url); } catch { return 'Proxy-adressen skal være en hel adresse, der starter med https://'; }
+  if (u.hostname === 'dash.cloudflare.com') return 'Det er adressen på Cloudflares dashboard. Brug adressen på selve workeren – den slutter på .workers.dev, fx https://triquest-garmin.dit-navn.workers.dev. Du finder den på workerens side under "Domains & Routes" eller ved at trykke "Visit".';
+  if (/(^|\.)github\.com$/.test(u.hostname) || u.hostname === 'deploy.workers.cloudflare.com') return 'Det er ikke proxyens adresse. Brug adressen på din worker hos Cloudflare – den slutter på .workers.dev.';
+  if (u.protocol !== 'https:' && u.hostname !== 'localhost') return 'Proxy-adressen skal starte med https://';
+  return null;
+}
+
 const actions = {
   async importFiles(files) {
     const box = document.getElementById('import-result');
@@ -84,6 +95,13 @@ const actions = {
   },
   async garminConnect(cfg) {
     if (!cfg.apiKey) { toast('Indsæt din API-nøgle fra Garmin Connect'); return; }
+    const proxyProblem = checkProxyUrl(cfg.proxyUrl);
+    if (proxyProblem) {
+      const el = document.getElementById('garmin-error');
+      if (el) { el.textContent = proxyProblem; el.hidden = false; }
+      toast('Tjek proxy-adressen');
+      return;
+    }
     for (const id of ['garmin-error', 'garmin-proxy-help']) { const el = document.getElementById(id); if (el) el.hidden = true; }
     toast('Forbinder til Garmin …');
     try {
