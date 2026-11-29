@@ -7,19 +7,21 @@ import { createStravaClient, authorizeUrl, STRAVA } from '../data/importers/stra
 import { createGarminClient, GARMIN } from '../data/importers/garmin.js';
 import { summarizeStream } from '../game/streams.js';
 import { STREAMS } from '../config/streams.js';
+import { buy, equip, unequip, useConsumable, smith, normalizePlayer } from '../game/gear.js';
 
 const listeners = new Set();
-export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {} };
+export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null };
 
 function recompute() {
-  state.game = computeGame(state.activities, state.settings, Date.now());
+  state.game = computeGame(state.activities, state.settings, Date.now(), { player: state.player });
   listeners.forEach((fn) => fn(state));
 }
 
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 export async function load() {
-  const [activities, settings, strava, garmin] = await Promise.all([db.getAllActivities(), db.get('settings'), db.get('strava'), db.get('garmin')]);
+  const [activities, settings, strava, garmin, player] = await Promise.all([db.getAllActivities(), db.get('settings'), db.get('strava'), db.get('garmin'), db.get('player')]);
+  state.player = normalizePlayer(player);
   state.activities = activities ?? [];
   state.strava = strava ?? null;
   state.garmin = garmin ?? null;
@@ -112,7 +114,7 @@ export async function restoreBackup(json) {
   const list = json.activities.map((a) => (byId.has(a.id) ? { ...a, stream: byId.get(a.id) } : a));
   await db.clearStreams();
   await replaceActivities(list);
-  if (json.player) await db.set('player', json.player);
+  if (json.player) { await db.set('player', json.player); state.player = normalizePlayer(json.player); }
   state.settings = { ...DEFAULT_SETTINGS, ...(json.settings ?? {}) };
   await db.set('settings', state.settings);
   recompute();
@@ -123,6 +125,7 @@ export async function resetAll() {
   state.activities = [];
   state.strava = null;
   state.garmin = null;
+  state.player = normalizePlayer(null);
   state.settings = { ...DEFAULT_SETTINGS };
   recompute();
 }
@@ -245,3 +248,27 @@ export async function connectGarmin({ apiKey, proxyUrl }) {
     recompute();
   }
 }
+
+// ---- Spiller: udstyr, butik og smedje ----
+async function savePlayer(next) {
+  state.player = next;
+  await db.set('player', next);
+  recompute();
+}
+
+/** Det, butikken skal vide om spilleren lige nu (guld, niveau, klasse, badges). */
+export function shopContext() {
+  const g = state.game;
+  return {
+    gold: g.gold.balance, level: g.points.level, classId: g.class.id,
+    badges: new Set(g.badges.filter((b) => b.earned).map((b) => b.id)),
+    badgeNames: Object.fromEntries(g.badges.map((b) => [b.id, b.name])),
+    player: state.player,
+  };
+}
+
+export const buyGear = (gearId) => savePlayer(buy(state.player, gearId, Date.now(), shopContext()));
+export const equipItem = (uid) => savePlayer(equip(state.player, uid, Date.now()));
+export const unequipSlot = (slot) => savePlayer(unequip(state.player, slot, Date.now()));
+export const useItem = (uid) => savePlayer(useConsumable(state.player, uid, Date.now()));
+export const smithCards = (cardIds, choice) => savePlayer(smith(state.player, cardIds, choice, Date.now(), { cards: state.game.cards }));

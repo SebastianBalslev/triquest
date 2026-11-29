@@ -1,0 +1,10 @@
+// Figurens egenskaber (0–99). Bygges af træningsdata; prøvelser giver ekstra niveauer.
+export const ATTRIBUTES = [
+  { id: 'endurance', name: 'Udholdenhed', icon: '🫁', text: 'Din gennemsnitlige ugentlige belastning og din længste tur.' },
+  { id: 'speed', name: 'Fart', icon: '⚡', text: 'Din bedste 5 km på løb.' },
+  { id: 'power', name: 'Kraft', icon: '🚴', text: 'Din bedste 20 min på cykel (watt eller fart).' },
+  { id: 'water', name: 'Vandfølelse', icon: '🌊', text: 'Din bedste 400 m svømning.' },
+  { id: 'heart', name: 'Hjerte', icon: '❤️', text: 'Lav pulsdrift og stigende aerob effektivitet.' },
+  { id: 'cold', name: 'Kuldeskjold', icon: '❄️', text: 'Minutter i vand under 10 °C.' },
+];
+export const ATTRIBUTE_MAX = 99;

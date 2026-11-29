@@ -1,5 +1,7 @@
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, smithCards, shopContext } from './ui/store.js';
+import { renderCharacter, renderShop, bindHero, subnav, HERO_TABS, ADVENTURE_TABS } from './ui/screens/hero.js';
+import { gearById } from './config/gear.js';
 import { toast, html } from './ui/dom.js';
 import { renderHome, renderOnboarding, bindOnboarding } from './ui/screens/home.js';
 import { renderCards, bindCards, bindCardClicks } from './ui/screens/cards.js';
@@ -10,9 +12,14 @@ import { renderSettings, bindSettings } from './ui/screens/settings.js';
 
 const app = document.getElementById('app');
 const ROUTES = {
-  '': 'home', rejsen: 'home', kort: 'cards', bosser: 'bosses', badges: 'badges', statistik: 'stats', indstillinger: 'settings',
+  '': 'home', rejsen: 'home', kort: 'cards',
+  helt: 'character', karakter: 'character', butik: 'shop', badges: 'badges',
+  eventyr: 'bosses', bosser: 'bosses',
+  statistik: 'stats', indstillinger: 'settings',
 };
-const TITLES = { home: 'Rejsen', cards: 'Kortsamling', bosses: 'Bosser', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
+const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', shop: 'Butik', bosses: 'Bosser', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
+/** Hvilken fane i bundmenuen hører skærmen til? */
+const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', shop: 'hero', badges: 'hero', bosses: 'adventure', stats: 'stats' };
 
 const route = () => ROUTES[location.hash.replace(/^#\/?/, '').split('/')[0]] ?? 'home';
 let lastRoute = null;
@@ -21,7 +28,7 @@ function setTopbar() {
   const g = state.game;
   const el = document.getElementById('topbar-status');
   if (!g || !isSetUp()) { el.innerHTML = ''; return; }
-  el.innerHTML = html`<span title="Niveau">⭐ <b>${g.points.level}</b></span><span title="Energi">⚡ <b>${Math.round(g.energy.value)}</b></span><span title="Klasse">${g.class.icon}</span>`;
+  el.innerHTML = html`<span title="Niveau">⭐ <b>${g.points.level}</b></span><span title="Energi">⚡ <b>${Math.round(g.energy.value)}</b></span><a href="#butik" class="topbar-gold" title="Guld">🪙 <b>${fmtGold(g.gold.balance)}</b></a>`;
 }
 
 /** Fang de typiske fejl, når man indsætter proxy-adressen. */
@@ -35,7 +42,29 @@ function checkProxyUrl(url) {
   return null;
 }
 
+const fmtGold = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('da-DK'));
+
+/** Kør en spillerhandling og vis fejl som besked. */
+async function playerAction(fn, okMsg) {
+  try {
+    await fn();
+    if (okMsg) toast(okMsg);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
 const actions = {
+  buy: (id) => playerAction(() => buyGear(id), `🛍️ ${gearById(id)?.name} købt – find den i dit lager under Karakter`),
+  equip: (uid) => playerAction(() => equipItem(uid), '✅ Taget på – virker fra din næste tur'),
+  unequip: (slot) => playerAction(() => unequipSlot(slot), 'Taget af'),
+  use: (uid) => playerAction(() => useItem(uid), '⚡ Energien er fyldt op'),
+  smith: (ids, choice) => playerAction(async () => {
+    const before = state.player.purchases.length;
+    await smithCards(ids, choice);
+    const got = state.player.purchases.length > before ? gearById(state.player.purchases.at(-1).gearId) : null;
+    toast(got ? `⚒️ Du smedede: ${got.icon} ${got.name}` : '🎟️ Rabatkupon på 25 % – bruges på dit næste køb');
+  }),
   async importFiles(files) {
     const box = document.getElementById('import-result');
     if (box) box.innerHTML = '<div class="import-result">Importerer …</div>';
@@ -136,8 +165,10 @@ function render() {
   setTopbar();
   const r = route();
   document.querySelectorAll('.tabbar a').forEach((a) => {
-    if (a.dataset.route === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (a.dataset.tab === TAB_OF[r]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  const gear = document.querySelector('.topbar-gear');
+  if (r === 'settings') gear.setAttribute('aria-current', 'page'); else gear.removeAttribute('aria-current');
   const g = state.game;
   const scrollTop = r === lastRoute ? window.scrollY : 0;
 
@@ -154,10 +185,16 @@ function render() {
   } else if (r === 'cards') {
     app.innerHTML = renderCards(g);
     bindCards(app, g, render);
+  } else if (r === 'character') {
+    app.innerHTML = renderCharacter(g);
+    bindHero(app, actions, render);
+  } else if (r === 'shop') {
+    app.innerHTML = renderShop(g, shopContext());
+    bindHero(app, actions, render);
   } else if (r === 'bosses') {
-    app.innerHTML = renderBosses(g);
+    app.innerHTML = subnav(ADVENTURE_TABS, 'bosser') + renderBosses(g);
   } else if (r === 'badges') {
-    app.innerHTML = renderBadges(g);
+    app.innerHTML = subnav(HERO_TABS, 'badges') + renderBadges(g);
   } else if (r === 'stats') {
     app.innerHTML = renderStats(g);
     bindStats(app, g, render);

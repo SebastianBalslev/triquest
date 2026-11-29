@@ -63,13 +63,13 @@ main { padding: 16px 16px calc(var(--tabbar-h) + var(--safe-b) + 24px); max-widt
 .loading { color: var(--text-2); text-align: center; padding: 3rem 0; }
 
 .tabbar {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: grid; grid-template-columns: repeat(6, 1fr);
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
   height: calc(var(--tabbar-h) + var(--safe-b)); padding-bottom: var(--safe-b);
   background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--border);
 }
 .tabbar a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  text-decoration: none; font-size: .68rem; color: var(--text-2); min-width: 0;
+  text-decoration: none; font-size: .72rem; color: var(--text-2); min-width: 0;
 }
 .tabbar a span { font-size: 1.3rem; line-height: 1; filter: grayscale(.6); opacity: .8; }
 .tabbar a[aria-current="page"] { color: var(--accent); font-weight: 700; }
@@ -407,3 +407,53 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 .drift-bar span { position: absolute; bottom: -16px; font-size: .58rem; color: var(--text-3); white-space: nowrap; }
 .drift-line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--text-3); pointer-events: none; }
 .drift-line span { position: absolute; right: 0; top: -14px; font-size: .62rem; color: var(--text-3); }
+
+/* Topbjælke og undermenu */
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.topbar-gear { text-decoration: none; font-size: 1.2rem; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; }
+.topbar-gear[aria-current="page"] { background: var(--surface-3); }
+.subnav { display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 14px; }
+.subnav a { flex: 1; text-align: center; text-decoration: none; padding: 9px 6px; border-radius: 10px; font-weight: 600; font-size: .9rem; color: var(--text-2); white-space: nowrap; }
+.subnav a[aria-current="page"] { background: var(--surface-3); color: var(--text); }
+
+/* Karakter */
+.btn-sm { min-height: 36px; padding: 6px 12px; font-size: .85rem; border-radius: 10px; }
+.paperdoll { display: grid; grid-template-columns: 1fr minmax(96px, 120px) 1fr; gap: 8px; align-items: center; }
+.slot-col { display: grid; gap: 8px; }
+.slot-tile { border: 2px solid var(--r); border-radius: 12px; padding: 6px 8px; background: var(--surface-2); display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; min-width: 0; }
+.slot-tile:not(.filled) { border-style: dashed; opacity: .75; }
+.slot-icon { grid-row: span 2; font-size: 1.3rem; }
+.slot-name { font-size: .62rem; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; }
+.slot-item { font-size: .78rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.figure-wrap { display: grid; place-items: center; }
+.hero-figure { width: 100%; max-width: 120px; height: auto; }
+.hero-meta { margin-top: 12px; }
+.gold { color: #fde68a; font-weight: 700; }
+.attr { margin-bottom: 12px; }
+.attr-top { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: .9rem; }
+.attr-bonus { color: #fde68a; font-size: .75rem; font-weight: 600; }
+.gear-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cond-list { margin: 10px 0 0; padding-left: 18px; }
+.inv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.inv-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border-left: 4px solid var(--r); }
+.inv-icon { font-size: 1.4rem; }
+.inv-text { display: grid; min-width: 0; }
+.inv-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Butik */
+.shop-head { display: flex; justify-content: space-between; align-items: center; }
+.gold-big { font-size: 1.8rem; font-weight: 900; color: #fde68a; font-variant-numeric: tabular-nums; }
+.coupon { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1px dashed var(--accent); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: .9rem; }
+.shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+@media (min-width: 560px) { .shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.shop-item { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 2px solid color-mix(in srgb, var(--r) 70%, transparent); min-width: 0; }
+.shop-item.locked { opacity: .65; }
+.shop-item .rarity-label { font-size: .6rem; }
+.shop-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.shop-icon { font-size: 1.8rem; }
+.smith-list { display: grid; gap: 6px; max-height: 320px; overflow-y: auto; }
+.smith-card { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; }
+.smith-card.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
+.smith-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: .88rem; }
+.topbar-gold { text-decoration: none; color: #fde68a; }
+.topbar-gold b { color: #fde68a; }

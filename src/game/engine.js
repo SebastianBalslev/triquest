@@ -17,10 +17,14 @@ import { LOAD } from '../config/load.js';
 import { computeRecords, recordBoard } from './records.js';
 import { RECORD_BONUS } from '../config/records.js';
 import { aerobicStats } from './aerobic.js';
+import { gearBonuses, energyBoosts, equippedAt, inventory, activeCoupon, smeltedCards, normalizePlayer } from './gear.js';
+import { computeGold } from './economy.js';
+import { computeAttributes } from './character.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null };
 
-export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
+export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), extras = {}) {
+  const player = normalizePlayer(extras.player);
   const settings = { ...DEFAULT_SETTINGS, ...settingsIn };
   const race = RACE_DISTANCES[settings.raceDistance] ?? RACE_DISTANCES.olympic;
   const raceDate = settings.raceDate ? new Date(settings.raceDate).getTime() : null;
@@ -42,7 +46,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
   enriched.forEach((a) => { a.isBrick = brickIds.has(a.id); });
 
   // 3) Energi dag for dag.
-  const energyDays = energyTimeline(enriched, { until: now, raceDate });
+  const energyDays = energyTimeline(enriched, { until: now, raceDate, boosts: energyBoosts(player) });
   const energyByDay = new Map(energyDays.map((d) => [d.key, d]));
 
   // 3b) Personlige rekorder (kronologisk, så hvert kort ved, om det satte en ny rekord).
@@ -63,6 +67,8 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
     if (season.bonus.test(a, { maxHr })) bonuses.push({ label: season.bonus.label, pct: season.bonus.pct });
     if (progressBonus(a, history)) bonuses.push({ label: 'Sund fremgang', pct: BONUS.progress });
     if (stabilityBonus(a, history)) bonuses.push({ label: 'Stabilitet', pct: BONUS.stability });
+    // Udstyr virker kun, hvis det var taget på, før turen startede (ingen point bagud).
+    bonuses.push(...gearBonuses(a, player).filter((b) => b.pct > 0));
     const newRecords = records.byActivity.get(a.id) ?? [];
     if (newRecords.length) bonuses.push({ label: `${RECORD_BONUS.label}: ${newRecords.map((r) => r.def.label).join(', ')}`, pct: RECORD_BONUS.pct, record: true });
     const day = energyByDay.get(dayKey(a.start));
@@ -100,7 +106,15 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
   const allCards = [...cards, ...comboCards].sort((a, b) => a.start - b.start);
   const badges = evaluateBadges({ activities: enriched, bricks, energyDays, cards: allCards, bossHistory, race, maxHr, settings });
 
+  // 8b) Guld.
+  const newRecordList = [...records.byActivity.values()].flat();
+  const gold = computeGold({
+    cards: allCards.map((c) => ({ start: c.start, points: c.points, label: c.type === 'combo' ? 'Combo' : c.activity?.name })),
+    bossHistory, badges, records: newRecordList,
+  }, player);
+
   // 9) Aktuel status.
+  const aerobic = aerobicStats(enriched, { now, maxHr });
   const recent = enriched.filter((a) => a.start > now - HISTORY_DAYS * DAY);
   const currentClass = classFor(recent);
   const currentSeason = seasonFor(now, raceDate);
@@ -117,7 +131,11 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
     badges,
     points: { total: totalPoints, cards: cardPoints, combos: comboPoints, bosses: bossPoints, ...levelFor(totalPoints) },
     weekly: weeklyStats(enriched, allCards, now),
-    aerobic: aerobicStats(enriched, { now, maxHr }),
+    aerobic,
+    gold,
+    player,
+    gear: { equipped: equippedAt(player, now), inventory: inventory(player, now), coupon: activeCoupon(player), smelted: smeltedCards(player) },
+    attributes: computeAttributes({ load: { current: acwr(daily, now, firstDay) }, records: recordBoard(records.board), aerobic, activities: enriched }),
     records: { board: recordBoard(records.board), all: records.board },
     load: { current: acwr(daily, now, firstDay), series: acwrSeries(daily, now, firstDay), daily, restHr },
     journey: journey(allCards, settings, raceDate, now, enriched),

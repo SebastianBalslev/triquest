@@ -17,16 +17,18 @@
 <body>
   <header class="topbar">
     <a href="#rejsen" class="brand" aria-label="TriQuest – forside"><span class="brand-mark" aria-hidden="true">⚔️</span> TriQuest</a>
-    <div id="topbar-status" class="topbar-status"></div>
+    <div class="topbar-right">
+      <div id="topbar-status" class="topbar-status"></div>
+      <a href="#indstillinger" class="topbar-gear" aria-label="Indstillinger" title="Indstillinger">⚙️</a>
+    </div>
   </header>
   <main id="app" tabindex="-1"><p class="loading">Indlæser …</p></main>
   <nav class="tabbar" aria-label="Hovedmenu">
-    <a href="#rejsen" data-route="home"><span aria-hidden="true">🗺️</span>Rejsen</a>
-    <a href="#kort" data-route="cards"><span aria-hidden="true">🃏</span>Kort</a>
-    <a href="#bosser" data-route="bosses"><span aria-hidden="true">🐉</span>Bosser</a>
-    <a href="#badges" data-route="badges"><span aria-hidden="true">🏅</span>Badges</a>
-    <a href="#statistik" data-route="stats"><span aria-hidden="true">📊</span>Statistik</a>
-    <a href="#indstillinger" data-route="settings"><span aria-hidden="true">⚙️</span>Mere</a>
+    <a href="#rejsen" data-tab="home"><span aria-hidden="true">🗺️</span>Rejsen</a>
+    <a href="#kort" data-tab="cards"><span aria-hidden="true">🃏</span>Kort</a>
+    <a href="#helt" data-tab="hero"><span aria-hidden="true">🛡️</span>Helt</a>
+    <a href="#eventyr" data-tab="adventure"><span aria-hidden="true">🐉</span>Eventyr</a>
+    <a href="#statistik" data-tab="stats"><span aria-hidden="true">📊</span>Statistik</a>
   </nav>
   <div id="modal-root"></div>
   <div id="toast" role="status" aria-live="polite"></div>

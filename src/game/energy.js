@@ -22,7 +22,7 @@ export function energyLevel(e) {
  * Simulér energien dag for dag fra første aktivitet til `until`.
  * Returnerer liste af { key, t, type, start, end, hardStreak, factor }.
  */
-export function energyTimeline(activities, { until = Date.now(), raceDate = null } = {}) {
+export function energyTimeline(activities, { until = Date.now(), raceDate = null, boosts = null } = {}) {
   if (!activities.length) return [];
   const byDay = new Map();
   for (const a of activities) {
@@ -45,7 +45,7 @@ export function energyTimeline(activities, { until = Date.now(), raceDate = null
     else if (type === 'easy') delta = ENERGY.easy;
     else if (type === 'moderate') delta = ENERGY.moderate;
     else delta = hardStreak >= ENERGY.hardStreakLength ? ENERGY.hardStreak : ENERGY.hard;
-    e = Math.max(0, Math.min(ENERGY.max, e + delta));
+    e = Math.max(0, Math.min(ENERGY.max, e + delta + (boosts?.get(key) ?? 0)));
     const lvl = energyLevel(start);
     days.push({ key, t, type, start, end: e, delta, hardStreak, factor: lvl.factor, label: lvl.label });
   }

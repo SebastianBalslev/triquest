@@ -1,6 +1,6 @@
 // TriQuest service worker: app-skallen caches, så appen virker offline.
 // Fillisten og VERSION genereres af `npm run sw` (scripts/build-sw.js).
-const VERSION = 'triquest-8ac123ce0d';
+const VERSION = 'triquest-5bcdb38b12';
 const ASSETS = [
   './',
   './icons/icon-192.png',
@@ -10,12 +10,15 @@ const ASSETS = [
   './index.html',
   './manifest.webmanifest',
   './src/config/aerobic.js',
+  './src/config/attributes.js',
   './src/config/badges.js',
   './src/config/bosses.js',
   './src/config/calendar.js',
   './src/config/classes.js',
   './src/config/distances.js',
+  './src/config/economy.js',
   './src/config/game.js',
+  './src/config/gear.js',
   './src/config/load.js',
   './src/config/records.js',
   './src/config/seasons.js',
@@ -36,10 +39,13 @@ const ASSETS = [
   './src/game/bosses.js',
   './src/game/calendar.js',
   './src/game/cards.js',
+  './src/game/character.js',
   './src/game/classes.js',
   './src/game/combos.js',
+  './src/game/economy.js',
   './src/game/energy.js',
   './src/game/engine.js',
+  './src/game/gear.js',
   './src/game/geo.js',
   './src/game/load.js',
   './src/game/points.js',
@@ -56,6 +62,7 @@ const ASSETS = [
   './src/ui/screens/bosses.js',
   './src/ui/screens/calendar.js',
   './src/ui/screens/cards.js',
+  './src/ui/screens/hero.js',
   './src/ui/screens/home.js',
   './src/ui/screens/settings.js',
   './src/ui/screens/stats.js',

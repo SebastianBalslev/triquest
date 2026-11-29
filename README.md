@@ -55,7 +55,7 @@ Der er intet build-trin – de filer, der ligger i mappen, er appen.
 │   │   ├── sample.js          Eksempeldata
 │   │   └── importers/         ⇦ Al import: fit.js, csv.js, garmin.js, strava.js, normalize.js, dedupe.js, index.js
 │   ├── game/                  Ren spillogik (ingen DOM): engine.js samler alt
-│   ├── ui/                    Skærme, komponenter, grafer, store
+│   ├── ui/                    Skærme, komponenter, grafer, store (navigation: Rejsen · Kort · Helt · Eventyr · Statistik, ⚙️ i topbjælken)
 │   └── util/                  Dato- og talformatering
 ├── proxy/                     Valgfri Cloudflare Worker-proxy til Garmin (kun hvis CORS blokerer)
 ├── tests/                     Enhedstests + CSV-fixtures
@@ -131,6 +131,9 @@ Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver
 | **Kalender** | Heatmap over de sidste 52 uger farvet efter belastning eller timer; farvetrinene følger dine egne percentiler. Tryk på en dag for dagens kort. Viser hvilke ugedage der oftest falder ud, og længste/nuværende stribe (`src/game/calendar.js`). |
 | **Rekorder** | Hurtigste 1 km/5 km/10 km/halvmaraton (løb), 100/400/1.500 m (svøm), bedste 5 og 20 min (watt eller fart) og 40 km (cykel), fundet med glidende vindue i dataserierne. Uden serie bruges hele turens tid som groft skøn (≈). En ny rekord (mindst 0,5 % bedre) giver +15 % og "Ny rekord!" på kortet (`src/config/records.js`). |
 | **Aerob udvikling** | Løb: tempo i zone 2 pr. uge og aerob effektivitet (fart pr. pulsslag). Cykel: gennemsnitsfart, watt (med wattmåler) og effektivitet. Svøm: tempo pr. 100 m. Pulsdrift for ture over 60 min (fart/puls i første vs. anden halvdel; under 5 % = god grundform) (`src/config/aerobic.js`). |
+| **Guld og butik** | Guld = 10 % af pointene + guld for bosser, badges, rekorder, prøvelser og udforskning (`src/config/economy.js`). Butikken sælger udstyr til seks pladser (Hoved, Krop, Fødder, Cykel, Svøm, Tilbehør) i fire sjældenheder; noget kræver niveau, klasse eller badge. Engangsudstyr giver energi. Alt udstyr er data i `src/config/gear.js`, og den samlede udstyrsbonus pr. tur er højst +30 %. Udstyr virker kun på ture **efter**, det er taget på, så køb ikke ændrer gamle kort. |
+| **Smedjen** | Byt 3 almindelige aktivitetskort til et stykke udstyr eller 25 % rabat på næste køb. |
+| **Karakter** | Figur med det udstyr, du har på, niveau, XP, klasse, sæson, egenskaber (Udholdenhed, Fart, Kraft, Vandfølelse, Hjerte, Kuldeskjold – bygget af dine data og prøvelser), aktive bonusser og lager. |
 | **Badges** | 17 i alt, bl.a. Frostrune, Morgenfugl, Bjerggeden, Jernvilje og stribe-badges. Se `src/config/badges.js`. |
 
 ## Fremtid (forberedt, ikke bygget)
