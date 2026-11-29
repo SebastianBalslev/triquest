@@ -1,6 +1,7 @@
 import { html, h, raw } from '../dom.js';
 import { activityCard, energyWidget, emptyState, loadIndicator } from '../components.js';
 import { renderContracts } from './contracts.js';
+import { MENTOR } from '../../config/story.js';
 import { SEASONS } from '../../config/seasons.js';
 import { SPORTS } from '../../config/distances.js';
 import { fmtDate, fmtShortDate } from '../../util/date.js';
@@ -66,6 +67,18 @@ function journeyMap(journey, classIcon) {
     ${nodes}</svg></div>`;
 }
 
+function chapterCard(game) {
+  const cur = game.chapters.find((c) => c.current) ?? game.chapters.find((c) => c.unlocked);
+  if (!cur) return '';
+  return html`<section class="panel chapter">
+    <div class="panel-head"><h2>📖 ${cur.title}</h2><span class="muted small">${game.chapters.filter((c) => c.unlocked).length}/${game.chapters.length} kapitler</span></div>
+    <p class="small chapter-text">${cur.text}</p>
+    <details><summary>Alle kapitler</summary>
+      <ul class="chapter-list">${game.chapters.map((c) => h`<li class="${c.unlocked ? '' : 'locked'}"><b>${c.unlocked ? '📖' : '🔒'} ${c.title}</b>${c.unlocked ? h`<p class="small muted">${c.text}</p>` : h`<p class="tiny muted">Låses op, når sæsonen starter.</p>`}</li>`)}</ul>
+    </details>
+  </section>`;
+}
+
 function homeBoss(game) {
   const w = game.bosses.currentWeek;
   if (!w) return '';
@@ -99,6 +112,13 @@ export function renderHome(game, { go }) {
       </div>
     </div>
   </section>
+
+  <section class="mentor" aria-label="${MENTOR.name}">
+    <span class="mentor-face" aria-hidden="true">${MENTOR.icon}</span>
+    <div class="mentor-bubble"><b>${MENTOR.name}</b>${game.mentor.slice(0, 2).map((m) => h`<p>${m.text}</p>`)}</div>
+  </section>
+
+  ${raw(chapterCard(game))}
 
   ${game.chests.unopened.length ? h`<a class="panel panel-link chest-banner" href="#kister"><span class="chest-icon pop" aria-hidden="true">🎁</span><span><b>Du har ${game.chests.unopened.length} ${game.chests.unopened.length === 1 ? 'uåbnet kiste' : 'uåbnede kister'}</b><br><span class="small muted">Tryk for at åbne</span></span></a>` : ''}
 

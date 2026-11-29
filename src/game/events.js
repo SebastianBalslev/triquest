@@ -23,6 +23,7 @@ export function makeSnapshot(game, at = game.now) {
     cells: game.explorer.total,
     contracts: (game.contracts?.completed ?? []).map((c) => c.weekKey),
     chests: (game.chests?.list ?? []).map((c) => c.id),
+    chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id),
   };
 }
 
@@ -71,6 +72,11 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
 
   const knownBadges = new Set(snap.badges ?? []);
   for (const b of game.badges) if (b.earned && !knownBadges.has(b.id)) events.push({ type: 'badge', badge: b });
+
+  if (snap.chapters) {
+    const known = new Set(snap.chapters);
+    for (const c of game.chapters ?? []) if (c.unlocked && !known.has(c.id)) events.push({ type: 'chapter', chapter: c });
+  }
 
   if (game.points.total > snap.xp) events.push({ type: 'xp', from: snap.xp, to: game.points.total, fromLevel: snap.level, toLevel: game.points.level });
   if (game.points.level > snap.level) events.push({ type: 'levelUp', from: snap.level, to: game.points.level });

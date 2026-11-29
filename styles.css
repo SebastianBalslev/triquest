@@ -618,3 +618,15 @@ body[data-frame="stjerne"] .tq-card { background: linear-gradient(145deg, #a78bf
 .boss-choice .boss-icon { width: 54px; height: 54px; font-size: 1.9rem; }
 .boss-choice.confirm { border-color: var(--accent); }
 .boss-choice .boss-quote { margin: 0; }
+
+/* Træneren og kapitler */
+.mentor { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 14px; }
+.mentor-face { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 1.6rem; background: var(--surface-3); border: 2px solid var(--accent); }
+.mentor-bubble { position: relative; flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 4px 16px 16px 16px; padding: 10px 12px; }
+.mentor-bubble b { font-size: .75rem; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; }
+.mentor-bubble p { margin: 4px 0 0; font-size: .92rem; }
+.chapter-text { font-style: italic; }
+.chapter-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.chapter-list li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.chapter-list li.locked b { color: var(--text-3); }
+.chapter-list p { margin: 4px 0 0; }

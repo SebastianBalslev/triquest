@@ -26,6 +26,7 @@ import { exploreCells, explorePoints, visibleCells } from './explorer.js';
 import { drawContracts, contractProgress, contractById } from './contracts.js';
 import { weekKey } from '../util/date.js';
 import { earnedChests, chestGold, resolveStyle, ownedCosmetics } from './chests.js';
+import { chapters, mentorMessages } from './story.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null, sound: false, vibrate: true };
 
@@ -159,7 +160,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const energy = today ? today.end : 80;
   const lastHard = today?.hardStreak ?? 0;
 
-  return {
+  const game = {
     settings, race, raceDate, maxHr, now,
     activities: enriched, cards: allCards, activityCards: cards, comboCards, bricks,
     energy: { value: energy, level: energyLevel(energy), hardStreak: lastHard, days: energyDays },
@@ -198,6 +199,10 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     load: { current: acwr(daily, now, firstDay), series: acwrSeries(daily, now, firstDay), daily, restHr },
     journey: journey(allCards, settings, raceDate, now, enriched),
   };
+  // Historie og træner bygger på den færdige tilstand.
+  game.chapters = chapters(game);
+  game.mentor = mentorMessages(game);
+  return game;
 }
 
 /** Ugestatistik (op til 26 uger tilbage). */
