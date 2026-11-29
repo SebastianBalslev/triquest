@@ -4,6 +4,7 @@ import { emptyState, streamNotice, loadIndicator, needsStreams } from '../compon
 import { LOAD, ACWR_STATUS } from '../../config/load.js';
 import { fmtDate } from '../../util/date.js';
 import { renderCalendar, bindCalendar } from './calendar.js';
+import { renderAerobic, bindAerobic } from './aerobic.js';
 import { fmtRecord } from '../../util/format.js';
 import { openModal } from '../dom.js';
 import { cardDetail } from '../components.js';
@@ -68,6 +69,8 @@ export function renderStats(game) {
 
     ${raw(recordsSection(game))}
 
+    ${raw(renderAerobic(game))}
+
     <section class="panel">
       <div class="panel-head"><h2>Timer pr. uge</h2><span class="muted small">sidste ${weeks.length} uger</span></div>
       <div class="legend" style="margin-bottom:8px">${SERIES.map((s) => h`<span><i style="background:${s.color}"></i>${s.name}</span>`)}</div>
@@ -112,6 +115,7 @@ function acwrPoints(game) {
 
 export function bindStats(root, game, rerender) {
   bindCalendar(root, game, rerender);
+  bindAerobic(root, game, rerender);
   root.querySelectorAll('[data-rec-sport]').forEach((b) => b.addEventListener('click', () => { recView.sport = b.dataset.recSport; rerender(); }));
   root.querySelectorAll('.record-table tr[data-card]').forEach((el) => {
     const open = () => { const card = game.cards.find((c) => c.id === el.dataset.card); if (card) openModal(cardDetail(card, game)); };

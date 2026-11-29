@@ -11,11 +11,24 @@ function niceMax(v) {
   return [1, 2, 2.5, 5, 10].map((m) => m * p).find((m) => m >= v);
 }
 
-function yAxis(max, fmt) {
-  const ticks = [0, max / 2, max];
+function yAxis(max, fmt, min = 0) {
+  const ticks = [min, (min + max) / 2, max];
   const ih = H - PAD.t - PAD.b;
-  return `<g class="grid">${ticks.map((t) => `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${PAD.t + ih - (t / max) * ih}" y2="${PAD.t + ih - (t / max) * ih}"/>`).join('')}</g>
-    <g class="axis">${ticks.map((t) => `<text x="${PAD.l - 6}" y="${PAD.t + ih - (t / max) * ih + 4}" text-anchor="end">${escapeHtml(fmt(t))}</text>`).join('')}</g>`;
+  const y = (t) => PAD.t + ih - ((t - min) / (max - min)) * ih;
+  return `<g class="grid">${ticks.map((t) => `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${y(t)}" y2="${y(t)}"/>`).join('')}</g>
+    <g class="axis">${ticks.map((t) => `<text x="${PAD.l - 6}" y="${y(t) + 4}" text-anchor="end">${escapeHtml(fmt(t))}</text>`).join('')}</g>`;
+}
+
+/** Y-domæne. auto = tæt om dataene (fx tempo), ellers fra 0. */
+function domain(vals, { auto = false, band = null, minMax = 0 } = {}) {
+  const hi = Math.max(...vals, band?.to ?? 0, minMax);
+  if (!auto || !vals.length) return { min: 0, max: niceMax(hi) };
+  const lo = Math.min(...vals);
+  const pad = Math.max((hi - lo) * 0.25, Math.abs(hi) * 0.02, 1e-6);
+  const step = niceMax((hi - lo + 2 * pad) / 2) / 5;
+  const min = Math.max(0, Math.floor((lo - pad) / step) * step);
+  const max = Math.ceil((hi + pad) / step) * step;
+  return { min, max: max > min ? max : min + step };
 }
 
 /** Path for en søjle med 4px runde hjørner i toppen og flad bund. */
@@ -61,13 +74,14 @@ export function stackedBars({ id, rows, series, fmt = (v) => v, tooltip }) {
 }
 
 /** Linjediagram med én serie. points: [{ label, value }] */
-export function lineChart({ id, points, color = 'var(--accent)', fmt = (v) => v, band = null, minMax = 0, labelFmt = null, fill = true }) {
+export function lineChart({ id, points, color = 'var(--accent)', fmt = (v) => v, band = null, minMax = 0, labelFmt = null, fill = true, auto = false }) {
   const vals = points.map((p) => p.value).filter((v) => v != null);
-  const max = niceMax(Math.max(...vals, band?.to ?? 0, minMax));
+  const { min, max } = domain(vals, { auto, band, minMax });
+  const yOf = (v) => PAD.t + (H - PAD.t - PAD.b) - ((v - min) / (max - min)) * (H - PAD.t - PAD.b);
   const iw = W - PAD.l - PAD.r;
   const ih = H - PAD.t - PAD.b;
   const step = points.length > 1 ? iw / (points.length - 1) : 0;
-  const xy = points.map((p, i) => [PAD.l + i * step, p.value == null ? null : PAD.t + ih - (p.value / max) * ih]);
+  const xy = points.map((p, i) => [PAD.l + i * step, p.value == null ? null : yOf(p.value)]);
   let d = '';
   let pen = false;
   xy.forEach(([x, y]) => { if (y == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)} `; pen = true; });
@@ -77,13 +91,13 @@ export function lineChart({ id, points, color = 'var(--accent)', fmt = (v) => v,
     ? `${d} L${xy[lastIdx][0]},${PAD.t + ih} L${xy[firstIdx][0]},${PAD.t + ih} Z` : '';
   const last = firstIdx >= 0 ? xy[lastIdx] : null;
   const lastPoint = firstIdx >= 0 ? points[lastIdx] : null;
-  const bandRect = band ? `<rect x="${PAD.l}" width="${W - PAD.l - PAD.r}" y="${PAD.t + ih - (band.to / max) * ih}" height="${((band.to - band.from) / max) * ih}" fill="${band.color ?? 'var(--good)'}" opacity=".12"/>` : '';
+  const bandRect = band ? `<rect x="${PAD.l}" width="${W - PAD.l - PAD.r}" y="${yOf(band.to)}" height="${yOf(band.from) - yOf(band.to)}" fill="${band.color ?? 'var(--good)'}" opacity=".12"/>` : '';
   const every = Math.ceil(points.length / 6);
   const labels = points.map((p, i) => ((points.length - 1 - i) % every === 0)
     ? `<text x="${xy[i][0]}" y="${H - 6}" text-anchor="middle">${escapeHtml(p.label)}</text>` : '').join('');
   const hits = points.map((p, i) => `<rect class="hit" data-i="${i}" x="${xy[i][0] - step / 2}" y="${PAD.t}" width="${Math.max(step, 10)}" height="${ih}"/>`).join('');
   return `<div class="chart" id="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linjediagram">
-    ${yAxis(max, fmt)}
+    ${yAxis(max, fmt, min)}
     ${bandRect}
     ${area ? `<path d="${area}" fill="${color}" opacity=".12"/>` : ''}
     <path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -131,8 +145,8 @@ export function attachTooltip(container, tooltip, { line = false, points = [] } 
 }
 
 /** y-koordinater for linjediagrammets punkter (til markøren). */
-export function lineYs(points, { band = null, minMax = 0 } = {}) {
-  const max = niceMax(Math.max(...points.map((p) => p.value).filter((v) => v != null), band?.to ?? 0, minMax));
+export function lineYs(points, { band = null, minMax = 0, auto = false } = {}) {
+  const { min, max } = domain(points.map((p) => p.value).filter((v) => v != null), { auto, band, minMax });
   const ih = H - PAD.t - PAD.b;
-  return points.map((p) => (p.value == null ? -100 : PAD.t + ih - (p.value / max) * ih));
+  return points.map((p) => (p.value == null ? -100 : PAD.t + ih - ((p.value - min) / (max - min)) * ih));
 }

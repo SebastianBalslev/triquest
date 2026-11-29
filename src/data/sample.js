@@ -106,7 +106,7 @@ export function generateSampleActivities(now = Date.now(), weeks = 10) {
   // Formen forbedres gradvist: hurtigere ved samme puls og mindre pulsdrift.
   // Dagsformen svinger (søvn, vejr, træthed) – testene køres udhvilet uden udsving.
   const form = (w, test = false) => (1 + w * 0.008) * (test ? 1 : 0.95 + r() * 0.06);
-  const driftFor = (w, min) => (min >= 60 ? Math.max(2, 9 - w * 0.6) : 2);
+  const driftFor = (w, min) => (min >= 60 ? Math.max(3, 15 - w * 1.2) : 2); // pulsstigning (slag/min) over turen
 
   const run = (w, start, min, kind, name, { place = 'by', ascent = between(20, 90), sub = 'road', drift } = {}) => {
     const f = form(w, kind === 'test5k');

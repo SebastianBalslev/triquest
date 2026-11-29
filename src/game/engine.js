@@ -16,6 +16,7 @@ import { activityTrimp, dailyLoad, acwr, acwrSeries } from './load.js';
 import { LOAD } from '../config/load.js';
 import { computeRecords, recordBoard } from './records.js';
 import { RECORD_BONUS } from '../config/records.js';
+import { aerobicStats } from './aerobic.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null };
 
@@ -116,6 +117,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
     badges,
     points: { total: totalPoints, cards: cardPoints, combos: comboPoints, bosses: bossPoints, ...levelFor(totalPoints) },
     weekly: weeklyStats(enriched, allCards, now),
+    aerobic: aerobicStats(enriched, { now, maxHr }),
     records: { board: recordBoard(records.board), all: records.board },
     load: { current: acwr(daily, now, firstDay), series: acwrSeries(daily, now, firstDay), daily, restHr },
     journey: journey(allCards, settings, raceDate, now, enriched),

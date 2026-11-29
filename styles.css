@@ -395,3 +395,15 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 .record-table td.d { color: var(--text-2); font-size: .8rem; text-align: right; }
 .record-table tr[data-card] { cursor: pointer; }
 .record-table tr[data-card]:hover td { background: var(--surface-2); }
+
+/* Aerob udvikling */
+.ae-chart { margin-bottom: 14px; }
+.ae-chart h3 { margin: 6px 0 4px; font-size: .95rem; }
+.drift { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px; }
+.drift-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.drift-bars { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; height: 110px; align-items: end; padding-bottom: 18px; }
+.drift-bar { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.drift-bar i { display: block; width: 70%; max-width: 22px; border-radius: 4px 4px 0 0; }
+.drift-bar span { position: absolute; bottom: -16px; font-size: .58rem; color: var(--text-3); white-space: nowrap; }
+.drift-line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--text-3); pointer-events: none; }
+.drift-line span { position: absolute; right: 0; top: -14px; font-size: .62rem; color: var(--text-3); }

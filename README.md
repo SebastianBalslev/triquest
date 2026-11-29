@@ -130,6 +130,7 @@ Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver
 | **Skaderisiko** | Belastning pr. tur = TRIMP (Banister) ud fra pulsen sekund for sekund, ellers gennemsnitspuls, ellers varighed × sportsfaktor (kræver hvilepuls under *Mere*). Akut/kronisk-ratio = sidste 7 dage / gns. uge de sidste 28 dage: grøn 0,8–1,3, gul 1,3–1,5 eller under 0,8, rød over 1,5 (`src/config/load.js`). |
 | **Kalender** | Heatmap over de sidste 52 uger farvet efter belastning eller timer; farvetrinene følger dine egne percentiler. Tryk på en dag for dagens kort. Viser hvilke ugedage der oftest falder ud, og længste/nuværende stribe (`src/game/calendar.js`). |
 | **Rekorder** | Hurtigste 1 km/5 km/10 km/halvmaraton (løb), 100/400/1.500 m (svøm), bedste 5 og 20 min (watt eller fart) og 40 km (cykel), fundet med glidende vindue i dataserierne. Uden serie bruges hele turens tid som groft skøn (≈). En ny rekord (mindst 0,5 % bedre) giver +15 % og "Ny rekord!" på kortet (`src/config/records.js`). |
+| **Aerob udvikling** | Løb: tempo i zone 2 pr. uge og aerob effektivitet (fart pr. pulsslag). Cykel: gennemsnitsfart, watt (med wattmåler) og effektivitet. Svøm: tempo pr. 100 m. Pulsdrift for ture over 60 min (fart/puls i første vs. anden halvdel; under 5 % = god grundform) (`src/config/aerobic.js`). |
 | **Badges** | 17 i alt, bl.a. Frostrune, Morgenfugl, Bjerggeden, Jernvilje og stribe-badges. Se `src/config/badges.js`. |
 
 ## Fremtid (forberedt, ikke bygget)
