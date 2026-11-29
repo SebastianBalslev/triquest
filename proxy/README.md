@@ -13,6 +13,10 @@ Proxyen gemmer og logger intet. Din API-nøgle går fra din browser gennem proxy
 3. Kopiér adressen på den færdige worker, fx `https://triquest-garmin.<dit-navn>.workers.dev`.
 4. I TriQuest: *Mere → Garmin Connect → Avanceret: proxy*. Indsæt adressen og tryk "Forbind med Garmin Connect".
 
+## Hvis Cloudflare er forbundet til hele repoet
+
+Har du forbundet hele `triquest`-repoet til en Worker (i stedet for kun `proxy/`), bruger Cloudflare `wrangler.jsonc` i roden. Den deployer proxyen som workeren **triquest**, så adressen bliver `https://triquest.<dit-navn>.workers.dev`. Selve spillet hostes stadig på GitHub Pages.
+
 ## Manuelt (hvis knappen ikke virker)
 
 1. Gå til <https://dash.cloudflare.com> → **Workers & Pages** → **Create** → **Create Worker** (Start with Hello World). Kald den `triquest-garmin`, og tryk **Deploy**.

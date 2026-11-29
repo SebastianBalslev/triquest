@@ -1,0 +1,10 @@
+{
+  // Cloudflare Worker "triquest": Garmin-proxyen (se proxy/README.md).
+  // Bruges, når Cloudflare er forbundet til hele repoet. Selve spillet hostes på GitHub Pages, ikke her.
+  "name": "triquest",
+  "main": "proxy/garmin-proxy.worker.js",
+  "compatibility_date": "2026-10-01",
+  "vars": {
+    "ALLOWED_ORIGIN": "https://sebastianbalslev.github.io"
+  }
+}
