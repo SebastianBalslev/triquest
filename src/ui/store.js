@@ -11,6 +11,7 @@ import { buy, equip, unequip, useConsumable, normalizePlayer, markTrial, unmarkT
 import { makeSnapshot, diffEvents, summary } from '../game/events.js';
 import { openChest, buyCosmetic, setStyle } from '../game/chests.js';
 import { chooseBoss } from '../game/bosses.js';
+import { recordRace, newSeasonPlus, parseClock } from '../game/finale.js';
 
 const listeners = new Set();
 export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null, snapshot: undefined };
@@ -324,4 +325,21 @@ export function chooseWeeklyBoss(bossId) {
   const w = state.game.bosses.currentWeek;
   const choices = chooseBoss(state.player.bossChoice ?? {}, { key: w.key, offeredIds: w.results.map((r) => r.boss.id) }, bossId, Date.now());
   return savePlayer({ ...state.player, bossChoice: choices });
+}
+
+// ---- Løbsdag og Ny sæson+ ----
+export async function finishRace({ total, splits }) {
+  const g = state.game;
+  const finish = parseClock(total);
+  const sp = Object.fromEntries(Object.entries(splits ?? {}).map(([k, v]) => [k, parseClock(v)]).filter(([, v]) => v));
+  const { player, race } = recordRace(state.player, { raceDate: g.raceDate, distance: g.race.id, finish, splits: sp, prognosis: g.finale.prognosis, prep: g.finale.prep }, Date.now());
+  await savePlayer(player);
+  return race;
+}
+
+export async function startNewSeason(goal) {
+  const next = newSeasonPlus(state.player, state.settings, goal, Date.now());
+  state.player = next.player;
+  await db.set('player', next.player);
+  await saveSettings({ raceDistance: next.settings.raceDistance, raceDate: next.settings.raceDate });
 }

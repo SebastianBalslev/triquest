@@ -2,6 +2,7 @@ import { html, h, raw } from '../dom.js';
 import { activityCard, energyWidget, emptyState, loadIndicator } from '../components.js';
 import { renderContracts } from './contracts.js';
 import { MENTOR } from '../../config/story.js';
+import { renderFinale, renderNewSeason } from './finale.js';
 import { SEASONS } from '../../config/seasons.js';
 import { SPORTS } from '../../config/distances.js';
 import { fmtDate, fmtShortDate } from '../../util/date.js';
@@ -90,7 +91,7 @@ function homeBoss(game) {
       <div class="bar" style="height:8px;margin-top:4px;background:color-mix(in srgb,var(--bad) 15%,var(--surface-3))"><i style="width:${(1 - b.pct) * 100}%;background:var(--bad)"></i></div></div></div>`)}`;
 }
 
-export function renderHome(game, { go }) {
+export function renderHome(game, { finaleSkipped = false } = {}) {
   const { journey, season, points } = game;
   const cls = game.class;
   const thisWeek = game.weekly.at(-1);
@@ -112,6 +113,9 @@ export function renderHome(game, { go }) {
       </div>
     </div>
   </section>
+
+  ${game.finale.active && !finaleSkipped ? raw(renderFinale(game)) : ''}
+  ${(game.finale.active && finaleSkipped) || game.finale.awaitingNewSeason || (game.raceDate && game.journey.daysToRace < 0 && !game.finale.active) ? raw(renderNewSeason(game, { skipped: finaleSkipped })) : ''}
 
   <section class="mentor" aria-label="${MENTOR.name}">
     <span class="mentor-face" aria-hidden="true">${MENTOR.icon}</span>

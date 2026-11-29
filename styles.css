@@ -630,3 +630,21 @@ body[data-frame="stjerne"] .tq-card { background: linear-gradient(145deg, #a78bf
 .chapter-list li { padding: 8px 0; border-bottom: 1px solid var(--border); }
 .chapter-list li.locked b { color: var(--text-3); }
 .chapter-list p { margin: 4px 0 0; }
+
+/* Løbsdag og Hall of Fame */
+.finale { border-color: var(--accent); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface) 60%); }
+.finale-hero { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.finale-flag { font-size: 3rem; }
+.new-season { border-color: var(--epic); }
+.grade { display: inline-grid; place-items: center; min-width: 2.2rem; height: 2.2rem; border-radius: 10px; font-weight: 900; font-size: 1.2rem; background: var(--surface-3); color: var(--text); }
+.grade-S { background: linear-gradient(135deg, #fde68a, #f59e0b); color: #2a1d00; }
+.grade-A { background: var(--good); color: #052e16; }
+.grade-B { background: var(--rare); color: #fff; }
+.grade-C { background: var(--surface-3); }
+.finale-time { font-size: 2.6rem; font-variant-numeric: tabular-nums; }
+.finale-grades { display: flex; gap: 18px; justify-content: center; margin-top: 8px; }
+.grade-box { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.grade-box span { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--text-2); }
+.grade-box .grade { min-width: 5rem; height: 5rem; font-size: 3rem; border-radius: 20px; }
+.grade-box em { font-size: .85rem; color: var(--text-2); }
+.prestige { color: #e9d5ff; font-size: .9rem; letter-spacing: .1em; vertical-align: middle; }

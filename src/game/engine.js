@@ -27,6 +27,7 @@ import { drawContracts, contractProgress, contractById } from './contracts.js';
 import { weekKey } from '../util/date.js';
 import { earnedChests, chestGold, resolveStyle, ownedCosmetics } from './chests.js';
 import { chapters, mentorMessages } from './story.js';
+import { prognosisFromGame, prepFromGame, finaleState } from './finale.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null, sound: false, vibrate: true };
 
@@ -200,6 +201,9 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     journey: journey(allCards, settings, raceDate, now, enriched),
   };
   // Historie og træner bygger på den færdige tilstand.
+  game.prestige = player.prestige ?? 0;
+  game.races = player.races ?? [];
+  game.finale = { ...finaleState(game, player), prognosis: raceDate ? prognosisFromGame(game) : null, prep: prepFromGame(game) };
   game.chapters = chapters(game);
   game.mentor = mentorMessages(game);
   return game;

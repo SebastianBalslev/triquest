@@ -1,5 +1,6 @@
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss, finishRace, startNewSeason } from './ui/store.js';
+import { bindFinale, playFinale } from './ui/screens/finale.js';
 import { renderChests, playChestOpening } from './ui/screens/chests.js';
 import { cosmeticById } from './config/cosmetics.js';
 import { bindContracts } from './ui/screens/contracts.js';
@@ -60,6 +61,7 @@ function checkProxyUrl(url) {
   return null;
 }
 
+let finaleSkipped = false;
 const fmtGold = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleString('da-DK'));
 
 /**
@@ -103,6 +105,18 @@ const actions = {
   },
   buyCosmetic: (id) => playerAction(() => buyCosmeticById(id), `✨ ${cosmeticById(id)?.name} købt – tag den på under Karakter`),
   setStyle: (kind, id) => playerAction(() => setStyleItem(kind, id)),
+  async finishRace(data) {
+    try {
+      const race = await finishRace(data);
+      await playFinale(race, effects);
+      render();
+    } catch (e) {
+      const el = document.getElementById('race-error');
+      if (el) { el.textContent = e.message; el.hidden = false; } else toast(e.message);
+    }
+  },
+  skipRace() { finaleSkipped = true; render(); },
+  newSeason: (goal) => playerAction(async () => { await startNewSeason(goal); finaleSkipped = false; window.scrollTo(0, 0); }, '✦ Ny sæson+ er i gang – god fornøjelse!'),
   chooseBoss: (id) => playerAction(() => chooseWeeklyBoss(id), '⚔️ Kampen er i gang!'),
   chooseContract: (id) => playerAction(() => chooseWeeklyContract(id), '📜 Kontrakt valgt – held og lykke!'),
   buy: (id) => playerAction(() => buyGear(id), `🛍️ ${gearById(id)?.name} købt – find den i dit lager under Karakter`),
@@ -239,8 +253,9 @@ function render() {
       onSample: actions.loadSample,
     });
   } else if (r === 'home') {
-    app.innerHTML = renderHome(g, {});
+    app.innerHTML = renderHome(g, { finaleSkipped });
     bindCardClicks(app, g);
+    bindFinale(app, actions);
     bindContracts(app, g, actions, render);
   } else if (r === 'cards') {
     app.innerHTML = renderCards(g);

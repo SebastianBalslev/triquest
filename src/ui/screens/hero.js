@@ -9,6 +9,7 @@ import { activityTitle } from '../components.js';
 import { trialRow } from './trials.js';
 import { COSMETICS, COSMETIC_KINDS, cosmeticPrice } from '../../config/cosmetics.js';
 import { cosmeticLock } from '../../game/chests.js';
+import { renderHallOfFame } from './finale.js';
 
 export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges']];
 export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser'], ['udforsker', 'udforsker', 'Udforsker']];
@@ -79,7 +80,7 @@ export function renderCharacter(game) {
         <div class="slot-col">${SLOTS.slice(3).map((s) => slotTile(game, s))}</div>
       </div>
       <div class="hero-meta">
-        <h1 style="margin:0">${game.settings.playerName || game.class.name}</h1>
+        <h1 style="margin:0">${game.settings.playerName || game.class.name}${game.prestige ? h` <span class="prestige" title="Prestige ${game.prestige}">${'✦'.repeat(Math.min(game.prestige, 5))}${game.prestige > 5 ? game.prestige : ''}</span>` : ''}</h1>
         ${game.style.title ? h`<div class="hero-title">« ${game.style.title} »</div>` : ''}
         <div class="level">Niveau <b>${p.level}</b> · ${fmtNumber(p.total)} point · <span class="gold">🪙 ${fmtNumber(game.gold.balance)}</span></div>
         <div class="bar xpbar" role="meter" aria-label="Fremgang mod næste niveau" aria-valuenow="${Math.round((p.current / p.needed) * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${(p.current / p.needed) * 100}%"></i></div>
@@ -132,6 +133,7 @@ export function renderCharacter(game) {
         </li>`)}
       </ul>
     </section>
+    ${raw(renderHallOfFame(game))}
     <section class="panel">
       <div class="panel-head"><h2>Seneste prøvelser</h2><a href="#proevelser">Alle →</a></div>
       ${game.trials.results.length ? h`<ul class="trial-list">${[...game.trials.results].reverse().slice(0, 3).map((r) => trialRow(r, game, { compact: true }))}</ul>`
