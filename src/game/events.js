@@ -24,18 +24,22 @@ export function makeSnapshot(game, at = game.now) {
     contracts: (game.contracts?.completed ?? []).map((c) => c.weekKey),
     chests: (game.chests?.list ?? []).map((c) => c.id),
     chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id),
+    startPack: Boolean(game.startPack),
   };
 }
 
 /**
  * Hændelser siden snapshottet, i den rækkefølge de afspilles:
- * kort → rekorder → prøvelser → bosser (slag/besejret) → kontrakter → kister → badges → XP/niveau op → guld → nye felter.
+ * startpakke → kort → rekorder → prøvelser → bosser (slag/besejret) → kontrakter → kister → badges → XP/niveau op → guld → nye felter.
  */
 export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = {}) {
   if (!snap) return [];
   const events = [];
+  // Startpakke ved første import: vises i stedet for hundredvis af gamle kort.
+  if (game.startPack && !snap.startPack) events.push({ type: 'startPack', pack: game.startPack, prehistory: game.prehistory });
   const seen = new Set(snap.cardIds);
-  const newCards = game.cards.filter((c) => !seen.has(c.id)).sort((a, b) => a.start - b.start);
+  // Arkivkort (forhistorie) giver ingen point og vises ikke i sekvensen.
+  const newCards = game.cards.filter((c) => !seen.has(c.id) && !c.archived).sort((a, b) => a.start - b.start);
   // De sjældneste (og nyeste) kort vendes enkeltvis; resten samles.
   const flipped = [...newCards].sort((a, b) => (RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]) || (b.start - a.start)).slice(0, maxCardFlips);
   const flipSet = new Set(flipped.map((c) => c.id));
@@ -45,7 +49,9 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
     events.push({ type: 'moreCards', count: rest.length, points: rest.reduce((s, c) => s + c.points, 0) });
   }
 
+  const gameStart = game.prehistory?.gameStart ?? -Infinity;
   for (const [key, r] of game.records.all) {
+    if (r.start < gameStart) continue; // rekorder i forhistorien er udgangspunktet
     const before = snap.records?.[key];
     if (before == null || before !== r.value) {
       if (before == null && !r.previous) continue; // første værdi er et udgangspunkt, ikke en rekord
@@ -54,7 +60,7 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
   }
 
   const knownTrials = new Set(snap.trials ?? []);
-  for (const t of game.trials.results) if (!knownTrials.has(t.activityId)) events.push({ type: 'trial', trial: t });
+  for (const t of game.trials.results) if (!knownTrials.has(t.activityId) && !(t.start < gameStart)) events.push({ type: 'trial', trial: t });
 
   for (const b of game.bosses.history) {
     const key = `${b.key}:${b.boss.id}`;
@@ -92,5 +98,13 @@ export function summary(game) {
   return {
     cards: game.cards.length, rarities, level: game.points.level, xp: game.points.total, gold: game.gold.balance,
     badges: game.badges.filter((b) => b.earned).length, bosses: game.bosses.history.filter((b) => b.defeated).length,
+  };
+}
+
+/** Et tomt udgangspunkt (første gang): bruges, så første import viser startpakken frem for alle gamle kort. */
+export function emptySnapshot(game) {
+  return {
+    v: EVENTS.snapshotVersion, at: 0, cardIds: [], level: 1, xp: 0, gold: 0, bosses: {}, badges: [], records: {}, trials: [], cells: 0,
+    contracts: [], chests: [], chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id), startPack: false,
   };
 }

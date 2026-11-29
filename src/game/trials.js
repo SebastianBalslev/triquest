@@ -17,8 +17,8 @@ export const ftpFrom20 = (watt) => (watt ? Math.round(watt * 0.95) : null);
 
 /** Første uge i spillet (journey-start): oprettelsesdato eller første aktivitet. */
 export function trialAnchor(settings, firstActivityStart) {
-  const c = [settings.createdAt, firstActivityStart].filter(Boolean);
-  return c.length ? startOfWeek(Math.min(...c)) : null;
+  const t = settings.createdAt || firstActivityStart;
+  return t ? startOfWeek(t) : null;
 }
 
 /** Er ugen (mandag ws) en prøvelsesuge? Hver N. uge fra start – men ikke i Nedtrapning eller løbsugen. */

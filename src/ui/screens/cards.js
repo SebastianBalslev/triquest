@@ -33,8 +33,8 @@ const COLUMNS = [
   ['hr', 'Puls', (c) => c.activity?.avgHr ?? 0, (c) => c.activity?.avgHr ?? '–'],
   ['ascent', '↑ m', (c) => c.activity?.ascent ?? 0, (c) => (c.activity?.ascent ? fmtNumber(c.activity.ascent) : '–')],
   ['trimp', 'TRIMP', (c) => c.activity?.trimp ?? 0, (c) => (c.activity?.trimp != null ? fmtNumber(c.activity.trimp) : '–')],
-  ['points', 'Point', (c) => c.points, (c) => c.points],
-  ['rarity', 'Grad', (c) => RARITY_RANK[c.rarity], (c) => rarityName(c.rarity)],
+  ['points', 'Point', (c) => c.points, (c) => (c.archived ? '–' : c.points)],
+  ['rarity', 'Grad', (c) => (c.archived ? 0 : RARITY_RANK[c.rarity]), (c) => (c.archived ? 'Arkiv' : rarityName(c.rarity))],
 ];
 
 function listTable(list) {
@@ -45,7 +45,7 @@ function listTable(list) {
   });
   return h`<div class="table-scroll card-table-wrap"><table class="data card-table">
     <thead><tr>${COLUMNS.map(([key, label]) => h`<th><button class="sort-btn" data-sort="${key}" aria-sort="${view.sort === key ? (view.dir > 0 ? 'ascending' : 'descending') : 'none'}">${label}${view.sort === key ? (view.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`)}</tr></thead>
-    <tbody>${sorted.slice(0, view.limit).map((c) => h`<tr data-card="${c.id}" tabindex="0" class="r-${c.rarity}">${COLUMNS.map(([, , , show]) => h`<td>${show(c)}</td>`)}</tr>`)}</tbody>
+    <tbody>${sorted.slice(0, view.limit).map((c) => h`<tr data-card="${c.id}" tabindex="0" class="r-${c.archived ? 'archive' : c.rarity}">${COLUMNS.map(([, , , show]) => h`<td>${show(c)}</td>`)}</tr>`)}</tbody>
   </table></div>`;
 }
 
@@ -53,8 +53,11 @@ export function renderCards(game) {
   if (!game.cards.length) {
     return emptyState('🃏', 'Ingen kort endnu', 'Hver træning bliver til et samlekort. Importér dine træninger for at komme i gang.', '<a class="btn btn-primary" href="#indstillinger">Importér træning</a>');
   }
-  const list = [...game.cards].reverse().filter((c) => (view.sport === 'all' || c.sport === view.sport) && (view.rarity === 'all' || c.rarity === view.rarity));
-  const counts = Object.fromEntries(RARITY.map((r) => [r.id, game.cards.filter((c) => c.rarity === r.id).length]));
+  const rarityOk = (c) => (view.rarity === 'all' ? true : view.rarity === 'archive' ? c.archived : !c.archived && c.rarity === view.rarity);
+  const list = [...game.cards].reverse().filter((c) => (view.sport === 'all' || c.sport === view.sport) && rarityOk(c));
+  const live = game.cards.filter((c) => !c.archived);
+  const archivedCount = game.cards.length - live.length;
+  const counts = Object.fromEntries(RARITY.map((r) => [r.id, live.filter((c) => c.rarity === r.id).length]));
   const totals = list.reduce((s, c) => ({ sec: s.sec + (c.activity?.duration ?? 0), dist: s.dist + (c.activity?.distance ?? 0), pts: s.pts + c.points }), { sec: 0, dist: 0, pts: 0 });
   return html`
     <div class="row" style="justify-content:space-between;align-items:baseline">
@@ -64,11 +67,14 @@ export function renderCards(game) {
         <button class="chip" data-mode="list" aria-pressed="${view.mode === 'list'}">☰ Liste</button>
       </div>
     </div>
-    <p class="muted small" style="margin-top:6px">${game.cards.length} kort · ${RARITY.slice().reverse().map((r) => `${counts[r.id]} ${r.name.toLowerCase()}`).join(' · ')}</p>
+    <p class="muted small" style="margin-top:6px">${live.length} kort · ${RARITY.slice().reverse().map((r) => `${counts[r.id]} ${r.name.toLowerCase()}`).join(' · ')}${archivedCount ? ` · ${archivedCount} arkivkort` : ''}</p>
+    ${archivedCount ? h`<details class="archive-note"><summary>🗄️ ${archivedCount} arkivkort fra før din startdato${game.prehistory?.gameStart ? ` (${fmtShortDate(game.prehistory.gameStart)})` : ''}</summary>
+      <p class="small" style="margin:6px 0 0">Ture fra før du startede spillet er din forhistorie. De bruges til dine zoner, din klasse, skaderisiko, statistik, egenskaber og rekorder – men giver ingen point, guld, boss-skade, badges eller udforskning. Sådan kan gamle filer ikke give et kæmpe forspring. Til gengæld gav din forhistorie en startpakke${game.startPack ? h` (+${fmtNumber(game.startPack.xp)} XP${game.startPack.veteran ? ', titlen «Veteran»' : ''} og en kiste)` : ''}.</p></details>` : ''}
     <div class="chips" role="group" aria-label="Filtrér på sportsgren">${FILTERS.map(([id, label]) => h`<button class="chip" data-sport="${id}" aria-pressed="${view.sport === id}">${label}</button>`)}</div>
     <div class="chips" role="group" aria-label="Filtrér på sjældenhed">
       <button class="chip" data-rarity="all" aria-pressed="${view.rarity === 'all'}">Alle grader</button>
       ${RARITY.slice().reverse().map((r) => h`<button class="chip" data-rarity="${r.id}" aria-pressed="${view.rarity === r.id}">${r.name}</button>`)}
+      ${archivedCount ? h`<button class="chip" data-rarity="archive" aria-pressed="${view.rarity === 'archive'}">🗄️ Arkiv</button>` : ''}
     </div>
     ${list.length ? h`<p class="small muted" style="margin:-4px 0 10px">${list.length} vist · ${fmtDuration(totals.sec)} · ${fmtNumber(totals.dist / 1000)} km · ${fmtNumber(totals.pts)} point</p>` : ''}
     ${!list.length ? raw(emptyState('🔍', 'Ingen kort her', 'Prøv et andet filter.'))

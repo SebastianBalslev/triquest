@@ -186,7 +186,7 @@ function gearShop(game, ctx, items) {
 }
 
 function cosmeticShop(game, ctx) {
-  const list = COSMETICS.filter((c) => shopView.kind === 'all' || c.kind === shopView.kind);
+  const list = COSMETICS.filter((c) => !c.starter && (shopView.kind === 'all' || c.kind === shopView.kind));
   return html`
     <div class="chips" role="group" aria-label="Type">
       <button class="chip" data-kind="all" aria-pressed="${shopView.kind === 'all'}">Alle</button>

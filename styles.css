@@ -694,3 +694,12 @@ body[data-frame="stjerne"] .tq-card { background: linear-gradient(145deg, #a78bf
 .card-table tr.r-rare td:last-child { color: var(--rare); } .card-table tr.r-epic td:last-child { color: var(--epic); } .card-table tr.r-legendary td:last-child { color: var(--legendary); font-weight: 800; }
 .sort-btn { background: none; border: 0; padding: 0; color: var(--text-2); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .sort-btn[aria-sort="ascending"], .sort-btn[aria-sort="descending"] { color: var(--text); }
+
+/* Arkivkort (forhistorie) */
+.tq-card.archived { --r: #4b5563 !important; filter: grayscale(.85); opacity: .78; animation: none !important; box-shadow: none; }
+body[data-frame] .tq-card.archived { background: linear-gradient(145deg, #4b5563, #1f2937 45%, #4b5563); }
+.tq-card.archived .rarity-label { color: var(--text-3); }
+.arch-pts { font-size: 1.1rem !important; }
+.archive-note { background: var(--surface-2); border: 1px dashed var(--border); border-radius: 12px; padding: 10px 12px; margin: 10px 0 14px; font-size: .88rem; }
+.archive-note summary { cursor: pointer; color: var(--text); }
+.card-table tr.r-archive td { color: var(--text-3); }

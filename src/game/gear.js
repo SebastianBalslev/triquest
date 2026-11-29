@@ -15,11 +15,13 @@
 //   bossRulesFrom: tidspunkt                      // uger før dette følger de gamle bosregler (alle 3 tæller)
 //   prestige:  antal Ny sæson+-stjerner
 //   races:     [{ raceDate, distance, finish, splits, prognosis, grade, prepGrade, ... }]  // Hall of Fame
+//   startPack: { xp, veteran, months, chest, at }  // startpakke ved første import (gemt én gang)
+//   carry:     { xp, goldEarned, badges, chests, at } // overført fra tidligere sæsoner (Ny sæson+)
 // }
 import { GEAR, GEAR_CAP, gearById, gearPrice } from '../config/gear.js';
 import { dayKey } from '../util/date.js';
 
-export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0, races: [] };
+export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0, races: [], startPack: null, carry: null };
 export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}), style: { ...(p?.style ?? {}) } });
 
 /** Hvad har spilleren på til tidspunktet t? slot → { uid, gear } */

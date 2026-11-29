@@ -108,15 +108,31 @@ export function recordRace(player, { raceDate, distance, finish, splits = {}, pr
 }
 
 /**
- * Ny sæson+: nyt mål og ny dato. Niveau, kosmetik, titler og alt andet beholdes; en prestige-stjerne lægges til
- * (bosserne får +10 % HP pr. stjerne).
+ * Det, der overføres til næste sæson: samlet XP, optjent guld (uden kisteguld, som altid regnes fra spilleren),
+ * optjente badges og uåbnede kister. Ved Ny sæson+ nulstilles startdatoen, så alle gamle ture bliver forhistorie –
+ * derfor gemmes resultaterne her, så niveau, guld og badges beholdes.
  */
-export function newSeasonPlus(player, settings, { raceDistance, raceDate }, now) {
+export function carryFromGame(game, now) {
+  const chestGoldSum = (game.gold.ledger ?? []).filter((l) => l.kind === 'chest').reduce((s, l) => s + l.amount, 0);
+  return {
+    xp: game.points.total,
+    goldEarned: game.gold.earned - chestGoldSum,
+    badges: game.badges.filter((b) => b.earned).map((b) => ({ id: b.id, at: b.at })),
+    chests: game.chests.unopened.map(({ opened, ...c }) => c),
+    at: now,
+  };
+}
+
+/**
+ * Ny sæson+: nyt mål og ny dato. Niveau, guld, badges, kosmetik og titler beholdes (via carry), startdatoen
+ * nulstilles til i dag, og en prestige-stjerne lægges til (bosserne får +10 % HP pr. stjerne).
+ */
+export function newSeasonPlus(player, settings, { raceDistance, raceDate }, now, carry = null) {
   const p = normalizePlayer(player);
   if (!RACE_DISTANCES[raceDistance]) throw new Error('Vælg en distance');
   if (!raceDate || startOfDay(raceDate) <= startOfDay(now)) throw new Error('Løbsdatoen skal ligge i fremtiden');
   return {
-    player: { ...p, prestige: (p.prestige ?? 0) + 1 },
-    settings: { ...settings, raceDistance, raceDate },
+    player: { ...p, prestige: (p.prestige ?? 0) + 1, carry: carry ?? p.carry },
+    settings: { ...settings, raceDistance, raceDate, createdAt: now },
   };
 }

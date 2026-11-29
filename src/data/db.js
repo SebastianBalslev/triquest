@@ -21,7 +21,8 @@ function tx(store, mode, fn) {
     const t = db.transaction(store, mode);
     const s = t.objectStore(store);
     const result = fn(s);
-    t.oncomplete = () => resolve(result?.result ?? result);
+    // fn returnerer enten en IDBRequest (læsning – giv dens resultat, også når det er undefined) eller en almindelig værdi.
+    t.oncomplete = () => resolve(typeof IDBRequest !== 'undefined' && result instanceof IDBRequest ? result.result : result);
     t.onerror = () => reject(t.error);
     t.onabort = () => reject(t.error);
   }));

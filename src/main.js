@@ -73,7 +73,7 @@ const fmtGold = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n.toLocaleStri
 async function showProgress({ summaryOnly = false } = {}) {
   if (!state.ready || !isSetUp() || sequenceActive()) return;
   const g = state.game;
-  if (!hasSnapshot() || summaryOnly) {
+  if ((!hasSnapshot() && !g.startPack) || summaryOnly) {
     if (g.cards.length) await playSummary(gameSummary(), effects);
     await markSeen();
     return;

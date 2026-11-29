@@ -8,10 +8,11 @@ import { createGarminClient, GARMIN } from '../data/importers/garmin.js';
 import { summarizeStream } from '../game/streams.js';
 import { STREAMS } from '../config/streams.js';
 import { buy, equip, unequip, useConsumable, normalizePlayer, markTrial, unmarkTrial, chooseContract } from '../game/gear.js';
-import { makeSnapshot, diffEvents, summary } from '../game/events.js';
+import { makeSnapshot, diffEvents, summary, emptySnapshot } from '../game/events.js';
 import { openChest, buyCosmetic, setStyle } from '../game/chests.js';
 import { chooseBoss } from '../game/bosses.js';
-import { recordRace, newSeasonPlus, parseClock } from '../game/finale.js';
+import { recordRace, newSeasonPlus, parseClock, carryFromGame } from '../game/finale.js';
+import { computeStartPack } from '../game/startpack.js';
 
 const listeners = new Set();
 export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null, snapshot: undefined };
@@ -36,6 +37,14 @@ export async function load() {
   state.strava = strava ?? null;
   state.garmin = garmin ?? null;
   state.settings = { ...DEFAULT_SETTINGS, ...(settings ?? {}) };
+  // Engangsmigrering: før startdatoen blev indført, blev createdAt sat ved introen. For nuværende spillere flyttes
+  // den til før deres første aktivitet, så ingen mister point eller guld.
+  if (state.settings.createdAt && !state.settings.startDateV) {
+    const first = state.activities.length ? Math.min(...state.activities.map((a) => a.start)) : null;
+    if (first != null && first < state.settings.createdAt) state.settings.createdAt = first - 86400000;
+    state.settings.startDateV = 1;
+    await db.set('settings', state.settings);
+  }
   state.ready = true;
   recompute();
 }
@@ -44,7 +53,6 @@ export const isSetUp = () => Boolean(state.settings.raceDate);
 
 export async function saveSettings(patch) {
   state.settings = { ...state.settings, ...patch };
-  if (!state.settings.createdAt) state.settings.createdAt = Date.now();
   await db.set('settings', state.settings);
   recompute();
 }
@@ -85,10 +93,32 @@ async function refreshSummaries() {
   return true;
 }
 
+/** Sæt spillets startdato ved første import/forbindelse, hvis den mangler. */
+async function ensureGameStart(now = Date.now()) {
+  if (state.settings.createdAt) return false;
+  state.settings = { ...state.settings, createdAt: now, startDateV: 1 };
+  await db.set('settings', state.settings);
+  return true;
+}
+
+/** Startpakke ud fra forhistorien – beregnes og gemmes én gang (senere importer ændrer den ikke). */
+async function grantStartPackIfDue() {
+  const p = normalizePlayer(state.player);
+  if (p.startPack || p.carry || !state.game?.prehistory?.count) return null;
+  const pack = computeStartPack(state.game.prehistory, Date.now());
+  if (!pack) return null;
+  state.player = { ...p, startPack: pack };
+  await db.set('player', state.player);
+  recompute();
+  return pack;
+}
+
 export async function importUserFiles(files) {
   const res = await importFiles(files, state.activities);
+  if (res.added) await ensureGameStart();
   await replaceActivities(res.activities);
   recompute();
+  res.startPack = await grantStartPackIfDue();
   return res;
 }
 
@@ -102,8 +132,10 @@ export async function loadSampleData() {
   const known = new Set(p.trials.map((t) => t.activityId));
   state.player = { ...p, trials: [...p.trials, ...marks.filter((m) => !known.has(m.activityId))] };
   await db.set('player', state.player);
-  if (!state.settings.raceDate) await saveSettings({ ...sampleSettings(now), createdAt: sample[0]?.start ?? now });
-  else recompute();
+  // Eksempeldata giver point: startdatoen sættes før eksempeldataene.
+  const sampleStart = (sample[0]?.start ?? now) - 86400000;
+  if (!state.settings.raceDate) await saveSettings({ ...sampleSettings(now), createdAt: sampleStart, startDateV: 1 });
+  else await saveSettings({ createdAt: Math.min(state.settings.createdAt ?? sampleStart, sampleStart), startDateV: 1 });
   return { added: sample.length - duplicates };
 }
 
@@ -174,13 +206,15 @@ export async function syncSource(id) {
   state.syncing[id] = true;
   listeners.forEach((fn) => fn(state));
   try {
+    await ensureGameStart();
     const incoming = await SOURCES[id].client.fetchNewActivities();
     const before = state.activities.length;
     const { activities, duplicates } = dedupe(incoming, state.activities);
     await replaceActivities(activities);
     recompute();
     const streams = await fetchMissingStreams(id);
-    return { fetched: incoming.length, added: activities.length - before, duplicates, streams };
+    const startPack = await grantStartPackIfDue();
+    return { fetched: incoming.length, added: activities.length - before, duplicates, streams, startPack };
   } finally {
     state.syncing[id] = false;
     recompute();
@@ -296,7 +330,7 @@ export const unmarkActivityTrial = (activityId) => savePlayer(unmarkTrial(state.
 
 // ---- "Siden sidst" ----
 /** Hændelser siden spilleren sidst så spillet (tom liste, hvis der ikke er et snapshot endnu). */
-export const pendingEvents = () => diffEvents(state.snapshot, state.game);
+export const pendingEvents = () => diffEvents(state.snapshot ?? (state.game.startPack ? emptySnapshot(state.game) : null), state.game);
 export const hasSnapshot = () => Boolean(state.snapshot);
 export const gameSummary = () => summary(state.game);
 
@@ -338,8 +372,9 @@ export async function finishRace({ total, splits }) {
 }
 
 export async function startNewSeason(goal) {
-  const next = newSeasonPlus(state.player, state.settings, goal, Date.now());
+  const now = Date.now();
+  const next = newSeasonPlus(state.player, state.settings, goal, now, carryFromGame(state.game, now));
   state.player = next.player;
   await db.set('player', next.player);
-  await saveSettings({ raceDistance: next.settings.raceDistance, raceDate: next.settings.raceDate });
+  await saveSettings({ raceDistance: next.settings.raceDistance, raceDate: next.settings.raceDate, createdAt: next.settings.createdAt });
 }

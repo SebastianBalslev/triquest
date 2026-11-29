@@ -28,6 +28,7 @@ import { weekKey } from '../util/date.js';
 import { earnedChests, chestGold, resolveStyle, ownedCosmetics } from './chests.js';
 import { chapters, mentorMessages } from './story.js';
 import { prognosisFromGame, prepFromGame, finaleState } from './finale.js';
+import { gameStartOf, isPrehistory } from './startpack.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null, sound: false, vibrate: true, avatar: null, avatarColor: null };
 
@@ -38,6 +39,10 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const raceDate = settings.raceDate ? new Date(settings.raceDate).getTime() : null;
   const activities = [...rawActivities].filter((a) => a.start <= now).sort((a, b) => a.start - b.start);
   const maxHr = effectiveMaxHr(settings, activities);
+  // Spillets startdato: aktiviteter før den er "forhistorie" – de bruges til normalisering, klasse, zoner,
+  // skaderisiko, statistik, egenskaber og rekorder, men giver ingen belønning.
+  const gameStart = gameStartOf(settings);
+  const carry = player.carry ?? null; // overført fra tidligere sæsoner (Ny sæson+)
 
   // 1) Berig aktiviteter med zone og råpoint.
   const restHr = settings.restHr || LOAD.defaultRestHr;
@@ -67,6 +72,9 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   // 3b) Personlige rekorder (kronologisk, så hvert kort ved, om det satte en ny rekord).
   const records = computeRecords(enriched);
 
+  const post = enriched.filter((a) => !isPrehistory(a, gameStart));
+  const bricksPost = bricks.filter((b) => !isPrehistory(b.bike, gameStart));
+
   // 4) Aktivitetskort.
   const cards = [];
   let lo = 0;
@@ -84,33 +92,37 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     if (stabilityBonus(a, history)) bonuses.push({ label: 'Stabilitet', pct: BONUS.stability });
     // Udstyr virker kun, hvis det var taget på, før turen startede (ingen point bagud).
     bonuses.push(...gearBonuses(a, player).filter((b) => b.pct > 0));
-    const newRecords = records.byActivity.get(a.id) ?? [];
+    const archived = isPrehistory(a, gameStart);
+    // Rekorder i forhistorien er udgangspunktet – kun nye rekorder efter start giver bonus.
+    const newRecords = archived ? [] : records.byActivity.get(a.id) ?? [];
     if (newRecords.length) bonuses.push({ label: `${RECORD_BONUS.label}: ${newRecords.map((r) => r.def.label).join(', ')}`, pct: RECORD_BONUS.pct, record: true });
     const day = energyByDay.get(dayKey(a.start));
     const energyFactor = day?.factor ?? 1;
-    const newCells = explorer.newByActivity.get(a.id) ?? 0;
+    const newCells = archived ? 0 : explorer.newByActivity.get(a.id) ?? 0;
     const explore = explorePoints(newCells);
-    const points = finalPoints(base, bonuses, energyFactor) + explore;
+    const wouldPoints = finalPoints(base, bonuses, energyFactor) + explore;
+    const points = archived ? 0 : wouldPoints;
     cards.push({
       id: a.id, type: 'activity', activity: a, sport: a.sport, start: a.start,
       zone: a.zone, method: a.method, raw: a.raw, base: Math.round(base), bonuses,
       energyFactor, energyLabel: day?.label ?? 'Frisk', points,
       // Sjældenheden afspejler træningen, ikke nye felter i Udforskeren.
-      rarity: rarityFor(points - explore, bonuses.length), season: season.id, classId: cls.id, isBrick: a.isBrick,
-      newRecords, newCells, explorePoints: explore,
+      rarity: rarityFor(wouldPoints - explore, bonuses.length), season: season.id, classId: cls.id, isBrick: a.isBrick,
+      newRecords, newCells, explorePoints: explore, archived, wouldPoints,
     });
   }
   const cardById = new Map(cards.map((c) => [c.id, c]));
 
   // 5) Combo-kort.
   const comboCards = bricks.map((b) => {
-    const sum = (cardById.get(b.bike.id)?.points ?? 0) + (cardById.get(b.run.id)?.points ?? 0);
-    const points = Math.max(BRICK.minPoints, Math.round(sum * BRICK.shareOfPoints));
-    return { id: b.id, type: 'combo', start: b.run.start, sport: 'combo', brick: b, points, rarity: points >= 120 ? 'legendary' : 'epic', bonuses: [] };
+    const sum = (cardById.get(b.bike.id)?.wouldPoints ?? 0) + (cardById.get(b.run.id)?.wouldPoints ?? 0);
+    const wouldPoints = Math.max(BRICK.minPoints, Math.round(sum * BRICK.shareOfPoints));
+    const archived = isPrehistory(b.bike, gameStart);
+    return { id: b.id, type: 'combo', start: b.run.start, sport: 'combo', brick: b, points: archived ? 0 : wouldPoints, wouldPoints, archived, rarity: wouldPoints >= 120 ? 'legendary' : 'epic', bonuses: [] };
   });
 
   // 6) Bosser.
-  const weeks = bossWeeks(enriched, bricks, { now, raceScale: race.scale, choices: player.bossChoice ?? {}, rulesFrom: player.bossRulesFrom ?? null, prestige: player.prestige ?? 0 });
+  const weeks = bossWeeks(post, bricksPost, { now, raceScale: race.scale, choices: player.bossChoice ?? {}, rulesFrom: player.bossRulesFrom ?? null, prestige: player.prestige ?? 0 });
   const bossHistory = weeks.flatMap((w) => w.results.map((r) => ({ ...r, weekStart: w.weekStart, key: w.key, current: w.current, newRules: w.newRules })));
   const countedBosses = bossHistory.filter((b) => b.counts);
   const currentBosses = weeks.find((w) => w.current)?.results ?? [];
@@ -119,12 +131,25 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const bossPoints = countedBosses.filter((b) => b.defeated).reduce((s, b) => s + b.boss.reward, 0);
   const cardPoints = cards.reduce((s, c) => s + c.points, 0);
   const comboPoints = comboCards.reduce((s, c) => s + c.points, 0);
-  const trialPoints = trials.length * TRIALS.points;
-  const totalPoints = cardPoints + comboPoints + bossPoints + trialPoints;
+  const trialsPost = trials.filter((t) => t.start >= gameStart);
+  const trialPoints = trialsPost.length * TRIALS.points;
+  // Start-XP fra startpakken – eller overført XP fra tidligere sæsoner (der allerede indeholder startpakken).
+  const startXp = carry ? carry.xp : player.startPack?.xp ?? 0;
+  const totalPoints = cardPoints + comboPoints + bossPoints + trialPoints + startXp;
 
   // 8) Badges.
   const allCards = [...cards, ...comboCards].sort((a, b) => a.start - b.start);
-  const badges = evaluateBadges({ activities: enriched, bricks, energyDays, cards: allCards, bossHistory: countedBosses, race, maxHr, settings, explorer });
+  const explorerPost = {
+    order: [...explorer.cells.values()].filter((c) => c.at >= gameStart).map((c) => c.at).sort((a, b) => a - b),
+    newRegionActivities: explorer.newRegionActivities.filter((r) => r.at >= gameStart),
+  };
+  const evaluated = evaluateBadges({
+    activities: post, bricks: bricksPost, energyDays: energyDays.filter((d) => d.t >= gameStart), // kun hele dage efter start cards: allCards.filter((c) => !c.archived),
+    bossHistory: countedBosses, race, maxHr, settings, explorer: explorerPost,
+  });
+  // Badges fra tidligere sæsoner beholdes.
+  const carried = new Map((carry?.badges ?? []).map((b) => [b.id, b.at]));
+  const badges = evaluated.map((b) => (carried.has(b.id) && (!b.earned || carried.get(b.id) < b.at) ? { ...b, earned: true, at: carried.get(b.id), carried: true } : b));
 
   // 8a) Ugens kontrakter: tilbuddet afhænger af sæson, klasse og skaderisiko ved ugens start (deterministisk).
   const contractCtx = (ws) => {
@@ -135,7 +160,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const contractResults = Object.entries(player.contracts ?? {}).map(([key, choice]) => {
     const c = contractById(choice.id);
     if (!c) return null;
-    return { weekKey: key, weekStart: choice.weekStart, contract: c, chosenAt: choice.at, ...contractProgress(c, { activities: enriched, bricks, weekStart: choice.weekStart, now, from: choice.at }) };
+    return { weekKey: key, weekStart: choice.weekStart, contract: c, chosenAt: choice.at, ...contractProgress(c, { activities: post, bricks: bricksPost, weekStart: choice.weekStart, now, from: choice.at }) };
   }).filter(Boolean).sort((a, b) => a.weekStart - b.weekStart);
   const thisWeek = startOfWeek(now);
   const curCtx = contractCtx(thisWeek);
@@ -143,14 +168,18 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const completedContracts = contractResults.filter((r) => r.completed);
 
   // 8a2) Kister fra prøvelser, kontrakter og bosser (kun uger med de nye bosregler).
-  const chests = earnedChests({ trials, contracts: completedContracts, bosses: countedBosses.filter((b) => b.defeated && b.newRules) }).map((c) => ({ ...c, opened: player.chests[c.id] ?? null }));
+  const chestList = earnedChests({ trials: trialsPost, contracts: completedContracts, bosses: countedBosses.filter((b) => b.defeated && b.newRules) });
+  if (player.startPack?.chest) chestList.unshift({ id: 'startpakke', tier: player.startPack.chest, source: 'start', label: 'Startpakke', at: player.startPack.at });
+  for (const c of carry?.chests ?? []) if (!chestList.some((x) => x.id === c.id)) chestList.push(c);
+  const chests = chestList.map((c) => ({ ...c, opened: player.chests[c.id] ?? null }));
 
   // 8b) Guld.
-  const newRecordList = [...records.byActivity.values()].flat();
+  const newRecordList = [...records.byActivity.values()].flat().filter((r) => r.start >= gameStart);
+  const newCellsPost = explorerPost.order.length;
   const gold = computeGold({
     cards: allCards.map((c) => ({ start: c.start, points: c.points, label: c.type === 'combo' ? 'Combo' : c.activity?.name })),
-    bossHistory: countedBosses, badges, records: newRecordList, trials, contracts: completedContracts, chestGold: chestGold(player),
-    newCells: explorer.cells.size, newCellsAt: explorer.order.at(-1),
+    bossHistory: countedBosses, badges: badges.filter((b) => !b.carried), records: newRecordList, trials: trialsPost, contracts: completedContracts, chestGold: chestGold(player),
+    newCells: newCellsPost, newCellsAt: explorerPost.order.at(-1), carriedGold: carry?.goldEarned ?? 0, carriedAt: carry?.at ?? 0,
   }, player);
 
   // 9) Aktuel status.
@@ -195,13 +224,22 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
       results: trials, anchor,
       isTrialWeek: isTrialWeek(startOfWeek(now), anchor, raceDate),
       nextWeek: nextTrialWeek(anchor, raceDate, now),
-      suggestions: isTrialWeek(startOfWeek(now), anchor, raceDate) ? trialSuggestions(enriched, { weekStart: startOfWeek(now), marks: player.trials ?? [], maxHr }) : [],
+      suggestions: isTrialWeek(startOfWeek(now), anchor, raceDate) ? trialSuggestions(post, { weekStart: startOfWeek(now), marks: player.trials ?? [], maxHr }) : [],
     },
     records: { board: recordBoard(records.board), all: records.board },
     load: { current: acwr(daily, now, firstDay), series: acwrSeries(daily, now, firstDay), daily, restHr },
     journey: journey(allCards, settings, raceDate, now, enriched),
   };
   // Historie og træner bygger på den færdige tilstand.
+  const pre = enriched.filter((a) => isPrehistory(a, gameStart));
+  game.prehistory = {
+    gameStart: Number.isFinite(gameStart) ? gameStart : null,
+    count: pre.length,
+    points: allCards.filter((c) => c.archived).reduce((s, c) => s + c.wouldPoints, 0),
+    first: pre[0]?.start ?? null,
+    last: pre.at(-1)?.start ?? null,
+  };
+  game.startPack = player.startPack ?? null;
   game.prestige = player.prestige ?? 0;
   game.races = player.races ?? [];
   game.finale = { ...finaleState(game, player), prognosis: raceDate ? prognosisFromGame(game) : null, prep: prepFromGame(game) };
@@ -247,8 +285,8 @@ const STAGE_NAMES = {
 export function journey(cards, settings, raceDate, now, activities = []) {
   if (!raceDate) return { stages: [], progress: 0, raceDate: null };
   const raceWeek = startOfWeek(raceDate);
-  let startT = settings.createdAt ? Math.min(settings.createdAt, now) : now;
-  if (activities.length) startT = Math.min(startT, activities[0].start);
+  // Rejsen begynder på spillets startdato (uden startdato: første aktivitet).
+  let startT = settings.createdAt ? Math.min(settings.createdAt, now) : activities.length ? activities[0].start : now;
   let start = startOfWeek(startT);
   start = Math.max(start, raceWeek - 29 * WEEK); // højst 30 etaper
   if (start > raceWeek) start = raceWeek;

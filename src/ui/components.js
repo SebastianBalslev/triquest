@@ -47,16 +47,16 @@ export function activityCard(card) {
   if (card.type === 'combo') return comboCard(card);
   const a = card.activity;
   const sport = SPORTS[a.sport];
-  return html`<button class="tq-card s-${a.sport}" data-rarity="${card.rarity}" data-card="${card.id}" aria-label="${rarityName(card.rarity)} kort: ${activityTitle(a)}, ${card.points} point">
+  return html`<button class="tq-card s-${a.sport} ${card.archived ? 'archived' : ''}" data-rarity="${card.rarity}" data-card="${card.id}" aria-label="${card.archived ? 'Arkivkort' : `${rarityName(card.rarity)} kort`}: ${activityTitle(a)}, ${card.points} point">
     <div class="tq-card-inner">
       <div class="tq-card-top">
         <div class="sport-badge" aria-hidden="true">${sport.icon}</div>
         <div class="tq-card-title"><b>${activityTitle(a)}</b><span>${fmtDate(a.start, true)} · ${fmtTime(a.start)}</span></div>
-        <div class="tq-points"><b>${card.points}</b><span>point</span></div>
+        <div class="tq-points">${card.archived ? h`<b class="arch-pts">🗄️</b><span>arkiv</span>` : h`<b>${card.points}</b><span>point</span>`}</div>
       </div>
       <dl class="tq-stats">${statCells(a, card).map(([k, v]) => h`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
       <div class="tq-foot">
-        <span class="rarity-label">${rarityName(card.rarity)}</span>
+        <span class="rarity-label">${card.archived ? 'Arkivkort' : rarityName(card.rarity)}</span>
         ${card.newRecords?.length ? h`<span class="bonus record">🏆 Ny rekord!</span>` : ''}
         ${card.isBrick ? h`<span class="bonus">🔗 Brick</span>` : ''}
         ${card.newCells ? h`<span class="bonus explore">🧭 ${card.newCells} nye felter</span>` : ''}
@@ -90,11 +90,11 @@ export function miniCard(card) {
     extra = [pace, a.avgHr ? `♥ ${a.avgHr}` : null, a.ascent ? `↑ ${fmtNumber(a.ascent)} m` : null].filter(Boolean).join(' · ');
   }
   const extras = isCombo ? 0 : card.bonuses.length + (card.isBrick ? 1 : 0);
-  return html`<button class="tq-card tq-mini s-${sport}" data-rarity="${card.rarity}" data-card="${card.id}" aria-label="${rarityName(card.rarity)} kort: ${title}, ${card.points} point">
+  return html`<button class="tq-card tq-mini s-${sport} ${card.archived ? 'archived' : ''}" data-rarity="${card.rarity}" data-card="${card.id}" aria-label="${card.archived ? 'Arkivkort' : `${rarityName(card.rarity)} kort`}: ${title}${card.archived ? '' : `, ${card.points} point`}">
     <div class="tq-card-inner">
       <div class="mini-top">
         <div class="sport-badge" aria-hidden="true">${icon}</div>
-        <div class="mini-points"><b>${card.points}</b><span>point</span></div>
+        <div class="mini-points">${card.archived ? h`<b class="arch-pts">🗄️</b><span>arkiv</span>` : h`<b>${card.points}</b><span>point</span>`}</div>
       </div>
       ${!isCombo && card.newRecords?.length ? h`<span class="mini-record" title="Ny rekord">🏆 Ny rekord!</span>` : ''}
       <b class="mini-title">${title}</b>
@@ -103,8 +103,8 @@ export function miniCard(card) {
       <div class="mini-sub">${sub || ' '}</div>
       ${extra ? h`<div class="mini-sub mini-extra">${extra}</div>` : ''}
       <div class="mini-foot">
-        <span class="rarity-label">${rarityName(card.rarity)}</span>
-        ${extras ? h`<span class="mini-bonus" title="${extras} bonusser">+${extras}</span>` : ''}
+        <span class="rarity-label">${card.archived ? 'Arkiv' : rarityName(card.rarity)}</span>
+        ${extras && !card.archived ? h`<span class="mini-bonus" title="${extras} bonusser">+${extras}</span>` : ''}
         ${!isCombo && card.energyFactor < 1 ? h`<span class="mini-bonus neg" title="${card.energyLabel}">${card.energyLabel === 'Træt' ? '🥱' : '🪫'}</span>` : ''}
       </div>
     </div>
@@ -113,7 +113,7 @@ export function miniCard(card) {
 
 function comboCard(card) {
   const { bike, run, gapMin } = card.brick;
-  return html`<button class="tq-card s-combo" data-rarity="${card.rarity}" data-card="${card.id}" aria-label="Combo-kort: brick, ${card.points} point">
+  return html`<button class="tq-card s-combo ${card.archived ? 'archived' : ''}" data-rarity="${card.rarity}" data-card="${card.id}" aria-label="${card.archived ? 'Arkiveret combo-kort' : `Combo-kort: brick, ${card.points} point`}">
     <div class="tq-card-inner">
       <div class="tq-card-top">
         <div class="sport-badge" aria-hidden="true">🔗</div>
@@ -142,6 +142,7 @@ export function cardDetail(card, game) {
   return html`<h2>${SPORTS[a.sport].icon} ${activityTitle(a)}</h2>
     <p class="muted small">${fmtDate(a.start, true)} kl. ${fmtTime(a.start)} · kilde: ${a.source}${a.rawType ? ' · ' + a.rawType : ''}</p>
     ${raw(activityCard(card))}
+    ${card.archived ? h`<div class="archive-note">🗄️ <b>Arkivkort.</b> Turen ligger før din startdato${game.prehistory?.gameStart ? ` (${fmtDate(game.prehistory.gameStart)})` : ''} og giver derfor ingen point, guld, boss-skade, badges eller udforskning. Den bruges stadig til dine zoner, din klasse, skaderisiko, statistik, egenskaber og rekorder. Den ville have givet ${card.wouldPoints} point.</div>` : ''}
     <div id="act-detail"></div>
     ${card.newRecords?.length ? h`<div class="record-box"><b>🏆 Ny rekord!</b>
       <ul>${card.newRecords.map((r) => h`<li>${r.def.label}: <b>${fmtRecord(r)}</b>${r.previous ? h` <span class="muted">(før ${fmtRecord({ ...r, value: r.previous.value })}, ${fmtNumber(recordGain(r) * 100, 1)} % bedre)</span>` : ''}${r.precise ? '' : h` <span class="muted">≈ groft skøn</span>`}</li>`)}</ul></div>` : ''}
@@ -155,7 +156,7 @@ export function cardDetail(card, game) {
       ${card.bonuses.map((b) => h`<tr><td>Bonus: ${b.label}</td><td>+${Math.round(b.pct * 100)} %</td></tr>`)}
       ${card.energyFactor < 1 ? h`<tr><td>Energi: ${card.energyLabel}</td><td>× ${fmtNumber(card.energyFactor, 2)}</td></tr>` : ''}
       ${card.explorePoints ? h`<tr><td>Udforskning: ${card.newCells} nye felter</td><td>+${card.explorePoints}</td></tr>` : ''}
-      <tr class="total"><td>I alt</td><td>${card.points} point</td></tr>
+      <tr class="total"><td>I alt</td><td>${card.archived ? `0 point (arkiv – ville give ${card.wouldPoints})` : `${card.points} point`}</td></tr>
     </table>
     <p class="small muted">En træning på dit eget gennemsnit giver 100 point. Over gennemsnittet aftager udbyttet, så stabil træning og sund fremgang belønnes mere end rå mængde.</p>`;
 }

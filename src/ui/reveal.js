@@ -21,6 +21,13 @@ function slide(ev, game) {
         <div class="rv-title rv-rarity" data-rarity="${c.rarity}">${rarityName(c.rarity)}</div>
         <div class="rv-sub">+<span data-count="${c.points}">0</span> point</div>`;
     }
+    case 'startPack': {
+      const p = ev.pack;
+      return html`<div class="rv-big pop">🎒</div><div class="rv-kicker">Startpakke</div>
+        <div class="rv-title">Velkommen, ${p.veteran ? 'veteran' : 'helt'}!</div>
+        <div class="rv-sub">Vi fandt ${fmtNumber(p.activities)} tidligere træninger (${fmtNumber(p.months, 1)} måneders historik). De bruges til dine zoner, rekorder og statistik – men giver ikke point, fordi de ligger før din startdato.</div>
+        <div class="rv-sum"><span>⭐ +${fmtNumber(p.xp)} start-XP</span>${p.veteran ? h`<span>🏷️ Titlen «Veteran»</span>` : ''}<span>🧰 Én kiste</span></div>`;
+    }
     case 'moreCards':
       return html`<div class="rv-big">🃏</div><div class="rv-title">+${ev.count} kort mere</div><div class="rv-sub">${fmtNumber(ev.points)} point i alt</div>`;
     case 'record':
@@ -97,6 +104,7 @@ async function animate(root, ev, hooks) {
     bar.style.width = `${(target.current / target.needed) * 100}%`;
   }
   if (ev.type === 'levelUp') hooks.onEffect?.('levelUp', ev);
+  if (ev.type === 'startPack') hooks.onEffect?.('fanfare', ev);
   if (ev.type === 'gold') hooks.onEffect?.('coin', ev);
   if (ev.type === 'record' || ev.type === 'badge' || ev.type === 'trial' || ev.type === 'contract') hooks.onEffect?.('fanfare', ev);
 }

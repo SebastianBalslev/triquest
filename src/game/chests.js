@@ -3,6 +3,7 @@ import { CHESTS, DUPLICATE_GOLD, CHEST_SOURCES } from '../config/chests.js';
 import { COSMETICS, cosmeticById, cosmeticPrice } from '../config/cosmetics.js';
 import { GEAR, gearById } from '../config/gear.js';
 import { normalizePlayer } from './gear.js';
+import { START_PACK } from '../config/economy.js';
 
 function hash(s) {
   let h = 2166136261;
@@ -26,7 +27,10 @@ export function earnedChests({ trials = [], contracts = [], bosses = [] }) {
 
 /** Kosmetik og udstyr, spilleren ejer. */
 export function ownedCosmetics(player) {
-  return new Set(normalizePlayer(player).cosmetics.map((c) => c.id));
+  const p = normalizePlayer(player);
+  const set = new Set(p.cosmetics.map((c) => c.id));
+  if (p.startPack?.veteran) set.add(START_PACK.veteranTitle);
+  return set;
 }
 
 /**
@@ -42,7 +46,7 @@ export function rollChest(chest, player, { u = (hash(chest.id) % 10000) / 10000,
   if (row.kind === 'gold') return { kind: 'gold', amount: row.min + (h2 % (row.max - row.min + 1)) };
   if (row.kind === 'cosmetic') {
     const owned = ownedCosmetics(player);
-    const pool = COSMETICS.filter((c) => c.rarity === row.rarity && !owned.has(c.id) && (!c.unlock?.badge || badges.has(c.unlock.badge)));
+    const pool = COSMETICS.filter((c) => c.rarity === row.rarity && !c.starter && !owned.has(c.id) && (!c.unlock?.badge || badges.has(c.unlock.badge)));
     if (!pool.length) return { kind: 'gold', amount: DUPLICATE_GOLD[row.rarity], duplicate: true };
     return { kind: 'cosmetic', id: pool[h2 % pool.length].id };
   }
@@ -80,6 +84,7 @@ export function buyCosmetic(player, id, now, { gold, badges = new Set() }) {
   const p = normalizePlayer(player);
   const c = cosmeticById(id);
   if (!c) throw new Error('Ukendt kosmetik');
+  if (c.starter) throw new Error('Kan ikke købes');
   if (ownedCosmetics(p).has(id)) throw new Error('Du har den allerede');
   const lock = cosmeticLock(c, badges);
   if (lock) throw new Error(lock);
