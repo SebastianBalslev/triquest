@@ -86,7 +86,11 @@ Garmin Connect Personal API giver gratis læseadgang til dine egne data med en p
 
 Nøglen byttes til et kortlivet adgangstoken (`POST /personalapitoken-service/personal-api/personal-api-key/token` med `Authorization: ApiKey …`), som bruges til `GET /activitylist-service/activities/search/activities`. Nøgle og token gemmes kun i browserens IndexedDB og kommer ikke med i JSON-backup.
 
-**Hvis Garmin blokerer browseren (CORS):** Siger appen "Kunne ikke nå Garmin", tillader Garmin sandsynligvis ikke kald direkte fra en hjemmeside. Så deploy den lille proxy i `proxy/garmin-proxy.worker.js` gratis på Cloudflare Workers (vejledningen står øverst i filen), og indsæt dens adresse under *Avanceret: proxy*. Proxyen gemmer intet, videresender kun de stier TriQuest bruger, og kan låses til appens oprindelse.
+**Proxy er nødvendig:** Garmin tillader ikke kald direkte fra en hjemmeside (CORS), så TriQuest skal bruge en lille gratis Cloudflare Worker, der videresender kaldene. Deploy den med ét tryk og indsæt dens adresse under *Avanceret: proxy* (appen viser vejledningen, når forbindelsen fejler):
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/SebastianBalslev/triquest/tree/main/proxy)
+
+Proxyen gemmer intet, videresender kun de stier TriQuest bruger, og er låst til appens oprindelse. Se [`proxy/README.md`](proxy/README.md) for den manuelle metode.
 
 ### Strava-forbindelse
 

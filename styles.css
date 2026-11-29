@@ -345,3 +345,11 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 .garmin-mark { color: #4ba3f5; font-weight: 900; }
 .btn-garmin { background: #1a73e8; border-color: #1a73e8; color: #fff; }
 .btn-garmin:hover { background: #1765cc; }
+
+.proxy-help { background: color-mix(in srgb, var(--warn) 10%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border)); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+.proxy-help h3 { margin: 0 0 6px; font-size: .95rem; }
+.proxy-help ol { padding-left: 20px; margin: 6px 0 12px; }
+.proxy-help li { margin-bottom: 6px; }
+.proxy-help a:not(.btn) { color: #fdba74; }
+.btn-cloudflare { background: #f6821f; border-color: #f6821f; color: #1a0d00; }
+.btn-cloudflare:hover { background: #fb9a45; }

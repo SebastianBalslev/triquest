@@ -84,8 +84,7 @@ const actions = {
   },
   async garminConnect(cfg) {
     if (!cfg.apiKey) { toast('Indsæt din API-nøgle fra Garmin Connect'); return; }
-    const box = document.getElementById('garmin-error');
-    if (box) box.hidden = true;
+    for (const id of ['garmin-error', 'garmin-proxy-help']) { const el = document.getElementById(id); if (el) el.hidden = true; }
     toast('Forbinder til Garmin …');
     try {
       await connectGarmin(cfg);
@@ -93,8 +92,18 @@ const actions = {
       await actions.sync('garmin');
     } catch (e) {
       const el = document.getElementById('garmin-error');
-      if (el) { el.textContent = e.message; el.hidden = false; }
-      toast(`Garmin: ${e.message}`);
+      if (e.code === 'network' && !cfg.proxyUrl) {
+        const help = document.getElementById('garmin-proxy-help');
+        if (help) { help.hidden = false; help.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        document.getElementById('garmin-proxy-details')?.setAttribute('open', '');
+        toast('Garmin kræver en proxy – se vejledningen');
+      } else {
+        if (el) {
+          el.textContent = e.code === 'network' ? 'Kunne ikke nå Garmin via proxyen. Tjek at adressen er rigtig, og at ALLOWED_ORIGIN i proxyen er sat til denne sides adresse.' : e.message;
+          el.hidden = false;
+        }
+        toast(`Garmin: ${e.message}`);
+      }
     }
   },
   async reset() {

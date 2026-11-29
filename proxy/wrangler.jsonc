@@ -1,0 +1,10 @@
+{
+  // Cloudflare Worker, der videresender TriQuests kald til Garmin Connect Personal API med CORS-headers.
+  "name": "triquest-garmin",
+  "main": "garmin-proxy.worker.js",
+  "compatibility_date": "2026-10-01",
+  "vars": {
+    // Kun denne oprindelse må bruge proxyen. Flere adskilles med komma (fx tilføj http://localhost:5173).
+    "ALLOWED_ORIGIN": "https://sebastianbalslev.github.io"
+  }
+}

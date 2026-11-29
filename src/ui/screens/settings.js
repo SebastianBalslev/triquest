@@ -40,11 +40,22 @@ function garminPanel(state) {
     </details>
     <form id="garmin-form">
       <div class="field"><label for="garmin-key">Personlig API-nøgle</label><input id="garmin-key" type="password" autocomplete="off" spellcheck="false" value="${c?.apiKey ?? ''}" placeholder="Indsæt nøglen fra Garmin Connect"></div>
-      <details style="margin-bottom:14px" ${c?.proxyUrl ? 'open' : ''}><summary>Avanceret: proxy</summary>
+      <details id="garmin-proxy-details" style="margin-bottom:14px" ${c?.proxyUrl ? 'open' : ''}><summary>Avanceret: proxy</summary>
         <div class="field" style="margin-top:8px"><label for="garmin-proxy">Proxy-URL (valgfri)</label><input id="garmin-proxy" type="url" autocomplete="off" value="${c?.proxyUrl ?? ''}" placeholder="https://triquest-garmin.dit-navn.workers.dev">
-        <span class="hint">Kun nødvendig, hvis Garmin blokerer kald direkte fra browseren. Koden til en gratis Cloudflare-proxy ligger i repoet under <code>proxy/</code>.</span></div>
+        <span class="hint">Nødvendig, fordi Garmin blokerer kald direkte fra browseren. Se vejledningen, der vises, hvis forbindelsen fejler, eller <a href="https://github.com/SebastianBalslev/triquest/tree/main/proxy" target="_blank" rel="noopener">proxy-mappen på GitHub</a>.</span></div>
       </details>
       <p id="garmin-error" class="small" hidden style="color:#fca5a5"></p>
+      <div id="garmin-proxy-help" class="proxy-help" hidden>
+        <h3>Garmin blokerer kald direkte fra browseren</h3>
+        <p class="small">Det er en sikkerhedsregel hos Garmin (CORS), som en hjemmeside ikke selv kan komme uden om. Løsningen er en lille gratis proxy hos Cloudflare, som videresender kaldene. Det tager ca. 3 minutter én gang:</p>
+        <ol class="small">
+          <li>Tryk på knappen herunder, og log ind på Cloudflare (eller opret en gratis konto).</li>
+          <li>Forbind GitHub, når du bliver spurgt, og tryk <b>Deploy</b>.</li>
+          <li>Kopiér adressen på den færdige worker (fx <code>https://triquest-garmin.dit-navn.workers.dev</code>), indsæt den i <b>Proxy-URL</b> ovenfor, og tryk "Forbind med Garmin Connect".</li>
+        </ol>
+        <a class="btn btn-cloudflare btn-block" href="https://deploy.workers.cloudflare.com/?url=https://github.com/SebastianBalslev/triquest/tree/main/proxy" target="_blank" rel="noopener">☁️ Deploy proxy til Cloudflare</a>
+        <p class="tiny muted" style="margin:8px 0 0">Virker knappen ikke, så følg den manuelle vejledning i <a href="https://github.com/SebastianBalslev/triquest/tree/main/proxy#manuelt-hvis-knappen-ikke-virker" target="_blank" rel="noopener">proxy-mappen på GitHub</a>. Proxyen gemmer intet, og kun TriQuest må bruge den.</p>
+      </div>
       <button class="btn btn-garmin btn-block" type="submit">Forbind med Garmin Connect</button>
     </form>
   </section>`;
