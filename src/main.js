@@ -1,5 +1,5 @@
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, smithCards, shopContext, markActivityTrial, unmarkActivityTrial } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial } from './ui/store.js';
 import { renderTrials } from './ui/screens/trials.js';
 import { renderExplorer, bindExplorer } from './ui/screens/explorer.js';
 import { openModal } from './ui/dom.js';
@@ -64,12 +64,6 @@ const actions = {
   equip: (uid) => playerAction(() => equipItem(uid), '✅ Taget på – virker fra din næste tur'),
   unequip: (slot) => playerAction(() => unequipSlot(slot), 'Taget af'),
   use: (uid) => playerAction(() => useItem(uid), '⚡ Energien er fyldt op'),
-  smith: (ids, choice) => playerAction(async () => {
-    const before = state.player.purchases.length;
-    await smithCards(ids, choice);
-    const got = state.player.purchases.length > before ? gearById(state.player.purchases.at(-1).gearId) : null;
-    toast(got ? `⚒️ Du smedede: ${got.icon} ${got.name}` : '🎟️ Rabatkupon på 25 % – bruges på dit næste køb');
-  }),
   async importFiles(files) {
     const box = document.getElementById('import-result');
     if (box) box.innerHTML = '<div class="import-result">Importerer …</div>';

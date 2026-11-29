@@ -17,7 +17,7 @@ import { LOAD } from '../config/load.js';
 import { computeRecords, recordBoard } from './records.js';
 import { RECORD_BONUS } from '../config/records.js';
 import { aerobicStats } from './aerobic.js';
-import { gearBonuses, energyBoosts, equippedAt, inventory, activeCoupon, smeltedCards, normalizePlayer } from './gear.js';
+import { gearBonuses, energyBoosts, equippedAt, inventory, activeCoupon, normalizePlayer } from './gear.js';
 import { computeGold } from './economy.js';
 import { computeAttributes } from './character.js';
 import { trialResults, trialAnchor, trialAttributeBonus, lthrAt, isTrialWeek, nextTrialWeek, trialSuggestions } from './trials.js';
@@ -148,7 +148,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     aerobic,
     gold,
     player,
-    gear: { equipped: equippedAt(player, now), inventory: inventory(player, now), coupon: activeCoupon(player), smelted: smeltedCards(player) },
+    gear: { equipped: equippedAt(player, now), inventory: inventory(player, now), coupon: activeCoupon(player) },
     attributes: computeAttributes({ load: { current: acwr(daily, now, firstDay) }, records: recordBoard(records.board), aerobic, activities: enriched, trialBonus: trialAttributeBonus(trials) }),
     explorer: {
       total: explorer.cells.size,

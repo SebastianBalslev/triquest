@@ -7,7 +7,7 @@ import { createStravaClient, authorizeUrl, STRAVA } from '../data/importers/stra
 import { createGarminClient, GARMIN } from '../data/importers/garmin.js';
 import { summarizeStream } from '../game/streams.js';
 import { STREAMS } from '../config/streams.js';
-import { buy, equip, unequip, useConsumable, smith, normalizePlayer, markTrial, unmarkTrial } from '../game/gear.js';
+import { buy, equip, unequip, useConsumable, normalizePlayer, markTrial, unmarkTrial } from '../game/gear.js';
 
 const listeners = new Set();
 export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null };
@@ -258,7 +258,7 @@ export async function connectGarmin({ apiKey, proxyUrl }) {
   }
 }
 
-// ---- Spiller: udstyr, butik og smedje ----
+// ---- Spiller: udstyr og butik ----
 async function savePlayer(next) {
   state.player = next;
   await db.set('player', next);
@@ -280,6 +280,5 @@ export const buyGear = (gearId) => savePlayer(buy(state.player, gearId, Date.now
 export const equipItem = (uid) => savePlayer(equip(state.player, uid, Date.now()));
 export const unequipSlot = (slot) => savePlayer(unequip(state.player, slot, Date.now()));
 export const useItem = (uid) => savePlayer(useConsumable(state.player, uid, Date.now()));
-export const smithCards = (cardIds, choice) => savePlayer(smith(state.player, cardIds, choice, Date.now(), { cards: state.game.cards }));
 export const markActivityTrial = (activityId, testId) => savePlayer(markTrial(state.player, activityId, testId, Date.now()));
 export const unmarkActivityTrial = (activityId) => savePlayer(unmarkTrial(state.player, activityId));

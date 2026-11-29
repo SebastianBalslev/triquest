@@ -1,15 +1,14 @@
-// Udstyr, butik og smedje. Ren JS – spillerens tilstand ændres aldrig direkte; funktionerne returnerer en ny tilstand.
+// Udstyr og butik. Ren JS – spillerens tilstand ændres aldrig direkte; funktionerne returnerer en ny tilstand.
 //
 // player = {
 //   purchases: [{ uid, gearId, at, price, via: 'shop'|'smithy', couponId? }],
 //   equipLog:  [{ at, slot, uid|null }],      // hvornår noget blev taget på/af – udstyr virker kun på ture efter
 //   used:      [{ uid, at }],                 // brugt engangsudstyr
-//   smithy:    [{ at, cardIds, result }],
-//   coupons:   [{ id, pct, at, usedAt }],
+//   smithy:    [...]                          // fra den tidligere smedje (bevares i gamle gemte spil)
+//   coupons:   [{ id, pct, at, usedAt }],    // rabatkuponer fra den tidligere smedje bruges stadig ved næste køb
 //   trials:    [{ activityId, testId, at }],  // aktiviteter markeret som prøvelse
 // }
 import { GEAR, GEAR_CAP, gearById, gearPrice } from '../config/gear.js';
-import { SMITHY } from '../config/economy.js';
 import { dayKey } from '../util/date.js';
 
 export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [] };
@@ -156,52 +155,6 @@ export function useConsumable(player, uid, now) {
   const item = inventory(p, now).find((x) => x.uid === uid);
   if (!item?.gear.consumable) throw new Error('Kan ikke bruges');
   return { ...p, used: [...p.used, { uid, at: now }] };
-}
-
-/** Kort, der allerede er brugt i smedjen. */
-export const smeltedCards = (player) => new Set(normalizePlayer(player).smithy.flatMap((s) => s.cardIds));
-
-function hash(s) {
-  let h = 2166136261;
-  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return h >>> 0;
-}
-
-/**
- * Smedjen: byt et antal almindelige aktivitetskort til et stykke udstyr eller en rabatkupon.
- * cards = spillets kort (til validering). Udstyret vælges deterministisk ud fra kortene.
- */
-export function smith(player, cardIds, choice, now, { cards }) {
-  const p = normalizePlayer(player);
-  const ids = [...new Set(cardIds)];
-  if (ids.length !== SMITHY.cardsNeeded) throw new Error(`Vælg præcis ${SMITHY.cardsNeeded} kort`);
-  const smelted = smeltedCards(p);
-  for (const id of ids) {
-    const c = cards.find((x) => x.id === id);
-    if (!c || c.type !== 'activity') throw new Error('Kun aktivitetskort kan smedes');
-    if (c.rarity !== SMITHY.cardRarity) throw new Error('Kun almindelige kort kan smedes');
-    if (smelted.has(id)) throw new Error('Et af kortene er allerede smedet');
-  }
-  const h = hash(ids.sort().join('|'));
-  let result;
-  if (choice === 'gear') {
-    const owned = new Set(p.purchases.map((x) => x.gearId));
-    const rarity = SMITHY.gearRarities[h % SMITHY.gearRarities.length];
-    const pool = GEAR.filter((g) => !g.consumable && !g.unlock && !owned.has(g.id) && g.rarity === rarity);
-    const fallback = GEAR.filter((g) => !g.consumable && !g.unlock && !owned.has(g.id) && ['common', 'rare'].includes(g.rarity));
-    const list = pool.length ? pool : fallback;
-    if (list.length) {
-      const g = list[(h >>> 4) % list.length];
-      result = { type: 'gear', gearId: g.id, uid: `${g.id}-${now}` };
-    }
-  }
-  if (!result) result = { type: 'coupon', couponId: `kupon-${now}`, pct: SMITHY.couponPct };
-  return {
-    ...p,
-    smithy: [...p.smithy, { at: now, cardIds: ids, result }],
-    purchases: result.type === 'gear' ? [...p.purchases, { uid: result.uid, gearId: result.gearId, at: now, price: 0, via: 'smithy' }] : p.purchases,
-    coupons: result.type === 'coupon' ? [...p.coupons, { id: result.couponId, pct: result.pct, at: now, usedAt: null }] : p.coupons,
-  };
 }
 
 /** Markér en aktivitet som prøvelse (eller skift test). */

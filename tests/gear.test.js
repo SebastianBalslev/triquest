@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buy, canBuy, equip, unequip, useConsumable, smith, gearBonuses, equippedAt, inventory, priceFor, EMPTY_PLAYER, energyBoosts, gearApplies } from '../src/game/gear.js';
+import { buy, canBuy, equip, unequip, useConsumable, gearBonuses, equippedAt, inventory, priceFor, EMPTY_PLAYER, energyBoosts, gearApplies } from '../src/game/gear.js';
 import { computeGold } from '../src/game/economy.js';
 import { gearById, GEAR_CAP, gearPrice } from '../src/config/gear.js';
 import { ECONOMY } from '../src/config/economy.js';
@@ -90,23 +90,12 @@ test('loft over den samlede udstyrsbonus', () => {
   assert.ok(b.some((x) => x.capped), 'mindst én bonus er beskåret');
 });
 
-test('smedjen: 3 almindelige kort → udstyr eller rabat, og kortene kan kun bruges én gang', () => {
-  const cards = ['a', 'b', 'c', 'd'].map((id) => ({ id, type: 'activity', rarity: 'common' }));
-  cards.push({ id: 'r', type: 'activity', rarity: 'rare' });
-  const p = smith(EMPTY_PLAYER, ['a', 'b', 'c'], 'gear', T, { cards });
-  assert.equal(p.purchases.length, 1);
-  assert.equal(p.purchases[0].price, 0);
-  assert.equal(p.purchases[0].via, 'smithy');
-  assert.ok(['common', 'rare'].includes(gearById(p.purchases[0].gearId).rarity));
-  assert.throws(() => smith(p, ['a', 'b', 'd'], 'gear', T + 1, { cards }), /allerede smedet/);
-  assert.throws(() => smith(EMPTY_PLAYER, ['a', 'b', 'r'], 'gear', T, { cards }), /almindelige/);
-  assert.throws(() => smith(EMPTY_PLAYER, ['a', 'b'], 'gear', T, { cards }), /præcis 3/);
-  const c = smith(EMPTY_PLAYER, ['a', 'b', 'c'], 'coupon', T, { cards });
-  assert.equal(c.coupons.length, 1);
-  assert.equal(priceFor(gearById('aerohjelm'), c), 300, '25 % rabat');
-  const bought = buy(c, 'aerohjelm', T + 1, ctx(300));
+test('en rabatkupon fra et ældre gemt spil bruges ved næste køb', () => {
+  const old = { ...EMPTY_PLAYER, coupons: [{ id: 'kupon-1', pct: 0.25, at: T, usedAt: null }] };
+  assert.equal(priceFor(gearById('aerohjelm'), old), 300);
+  const bought = buy(old, 'aerohjelm', T + 1, ctx(300));
   assert.equal(bought.purchases[0].price, 300);
-  assert.ok(bought.coupons[0].usedAt, 'kuponen er brugt');
+  assert.ok(bought.coupons[0].usedAt);
   assert.equal(priceFor(gearById('aerohjelm'), bought), 400);
 });
 

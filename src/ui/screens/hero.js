@@ -1,7 +1,6 @@
 // Fanen "Helt": Karakter og Butik (Badges ligger i samme undermenu).
 import { html, h, raw, toast } from '../dom.js';
 import { SLOTS, GEAR, GEAR_RARITY, GEAR_CAP, gearPrice } from '../../config/gear.js';
-import { SMITHY } from '../../config/economy.js';
 import { SPORTS } from '../../config/distances.js';
 import { canBuy, priceFor, gearApplies } from '../../game/gear.js';
 import { fmtNumber } from '../../util/format.js';
@@ -98,7 +97,7 @@ export function renderCharacter(game) {
 
     <section class="panel">
       <div class="panel-head"><h2>Lager</h2><a href="#butik">Til butikken →</a></div>
-      ${wearable.length || consumables.length ? '' : h`<p class="small muted">Dit lager er tomt. Køb udstyr i butikken, eller smed det af almindelige kort.</p>`}
+      ${wearable.length || consumables.length ? '' : h`<p class="small muted">Dit lager er tomt. Køb udstyr i butikken.</p>`}
       <ul class="inv-list">
         ${wearable.map((x) => h`<li class="inv-item" style="--r:${RARITY_COLOR[x.gear.rarity]}">
           <span class="inv-icon" aria-hidden="true">${x.gear.icon}</span>
@@ -119,13 +118,10 @@ export function renderCharacter(game) {
     </section>`;
 }
 
-const shopView = { slot: 'all', confirm: null, selected: new Set() };
+const shopView = { slot: 'all', confirm: null };
 
 export function renderShop(game, ctx) {
   const items = GEAR.filter((g) => shopView.slot === 'all' || g.slot === shopView.slot);
-  const smelted = game.gear.smelted;
-  const commons = game.activityCards.filter((c) => c.rarity === SMITHY.cardRarity && !smelted.has(c.id)).slice(-24).reverse();
-  for (const id of shopView.selected) if (!commons.some((c) => c.id === id)) shopView.selected.delete(id);
   return html`
     ${raw(subnav(HERO_TABS, 'butik'))}
     <section class="panel shop-head">
@@ -155,19 +151,6 @@ export function renderShop(game, ctx) {
       </article>`;
     })}</div>
 
-    <section class="panel" id="smedje">
-      <h2>⚒️ Smedjen</h2>
-      <p class="small muted">Byt ${SMITHY.cardsNeeded} almindelige aktivitetskort til et stykke udstyr (almindeligt eller sjældent) eller ${fmtNumber(SMITHY.couponPct * 100)} % rabat på dit næste køb. Kortene og deres point bliver i din samling, men kan kun smedes én gang.</p>
-      ${commons.length < SMITHY.cardsNeeded ? h`<p class="small">Du har ${commons.length} almindelige kort, der kan smedes. Der skal bruges ${SMITHY.cardsNeeded}.</p>` : h`
-        <p class="small"><b>Valgt ${shopView.selected.size}/${SMITHY.cardsNeeded}</b></p>
-        <div class="smith-list">${commons.map((c) => h`<button class="smith-card ${shopView.selected.has(c.id) ? 'on' : ''}" data-smith="${c.id}" aria-pressed="${shopView.selected.has(c.id)}">
-          <span aria-hidden="true">${SPORTS[c.sport].icon}</span><span class="smith-name">${activityTitle(c.activity)}</span><span class="tiny muted">${fmtShortDate(c.start)} · ${c.points} p</span></button>`)}</div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn btn-primary" data-forge="gear" ${shopView.selected.size === SMITHY.cardsNeeded ? '' : 'disabled'}>⚒️ Smed udstyr</button>
-          <button class="btn" data-forge="coupon" ${shopView.selected.size === SMITHY.cardsNeeded ? '' : 'disabled'}>🎟️ Få ${fmtNumber(SMITHY.couponPct * 100)} % rabat</button>
-        </div>`}
-    </section>
-
     <section class="panel">
       <h2>Seneste guld</h2>
       <ul class="history-list">${game.gold.ledger.slice(0, 8).map((l) => h`<li><span style="flex:1">${l.label}</span><span class="tiny muted">${fmtDate(l.at)}</span><b class="num">+${l.amount}</b></li>`)}</ul>
@@ -185,17 +168,5 @@ export function bindHero(root, actions, rerender) {
     if (shopView.confirm !== id) { shopView.confirm = id; rerender(); return; }
     shopView.confirm = null;
     await actions.buy(id);
-  }));
-  root.querySelectorAll('[data-smith]').forEach((b) => b.addEventListener('click', () => {
-    const id = b.dataset.smith;
-    if (shopView.selected.has(id)) shopView.selected.delete(id);
-    else if (shopView.selected.size < SMITHY.cardsNeeded) shopView.selected.add(id);
-    else toast(`Du kan vælge ${SMITHY.cardsNeeded} kort`);
-    rerender();
-  }));
-  root.querySelectorAll('[data-forge]').forEach((b) => b.addEventListener('click', async () => {
-    const ids = [...shopView.selected];
-    shopView.selected.clear();
-    await actions.smith(ids, b.dataset.forge);
   }));
 }

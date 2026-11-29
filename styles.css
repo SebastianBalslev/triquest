@@ -451,10 +451,6 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 .shop-item .rarity-label { font-size: .6rem; }
 .shop-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .shop-icon { font-size: 1.8rem; }
-.smith-list { display: grid; gap: 6px; max-height: 320px; overflow-y: auto; }
-.smith-card { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; }
-.smith-card.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
-.smith-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: .88rem; }
 .topbar-gold { text-decoration: none; color: #fde68a; }
 .topbar-gold b { color: #fde68a; }
 
