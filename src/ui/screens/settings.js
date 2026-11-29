@@ -4,6 +4,52 @@ import { zoneBounds } from '../../game/zones.js';
 import { importers } from '../../data/importers/index.js';
 import { fmtDate, fmtTime } from '../../util/date.js';
 
+function garminPanel(state) {
+  const c = state.garmin;
+  if (c?.apiKey && c?.connectedAt) {
+    const n = state.activities.filter((a) => a.source === 'garmin').length;
+    return h`<section class="panel garmin">
+      <div class="panel-head"><h2><span class="garmin-mark" aria-hidden="true">◭</span> Garmin Connect</h2><span class="pill" style="background:var(--good);color:#052e16">Forbundet</span></div>
+      <p class="small">TriQuest henter selv nye aktiviteter fra Garmin Connect, når du åbner appen (højst hvert 15. minut).</p>
+      <p class="small muted">${n} aktiviteter fra Garmin · ${c.lastSyncAt ? `senest hentet ${fmtDate(c.lastSyncAt)} kl. ${fmtTime(c.lastSyncAt)}` : 'ikke hentet endnu'}${c.proxyUrl ? ' · via proxy' : ''}</p>
+      <div class="row">
+        <button class="btn btn-garmin" id="garmin-sync" ${state.syncing.garmin ? 'disabled' : ''}>${state.syncing.garmin ? '⏳ Henter …' : '🔄 Hent nu'}</button>
+        <button class="btn" id="garmin-disconnect">Afbryd forbindelse</button>
+      </div>
+      <div id="garmin-disconnect-confirm" hidden style="margin-top:10px">
+        <p class="small">Vil du beholde de aktiviteter, der allerede er hentet fra Garmin?</p>
+        <div class="row">
+          <button class="btn" id="garmin-keep">Afbryd og behold</button>
+          <button class="btn btn-danger" id="garmin-remove">Afbryd og fjern ${n}</button>
+        </div>
+      </div>
+      <p class="tiny muted" style="margin:10px 0 0">Tip: Du kan også slette nøglen i Garmin Connect, hvis du vil afbryde adgangen helt.</p>
+    </section>`;
+  }
+  return h`<section class="panel garmin">
+    <div class="panel-head"><h2><span class="garmin-mark" aria-hidden="true">◭</span> Garmin Connect</h2><span class="pill">Ikke forbundet</span></div>
+    <p class="small">Hent dine træninger direkte fra Garmin Connect med en personlig API-nøgle. Så hentes nye aktiviteter automatisk, hver gang du åbner appen.</p>
+    <details class="strava-steps">
+      <summary>Sådan gør du (ca. 1 min.)</summary>
+      <ol class="small">
+        <li>Log ind på Garmin Connect i en browser, og åbn <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">siden med personlige API-nøgler</a>.</li>
+        <li>Tryk <b>Create Key</b>, acceptér vilkårene, og vælg hvor længe nøglen skal gælde.</li>
+        <li>Kopiér nøglen med det samme – den vises kun én gang – og indsæt den herunder.</li>
+      </ol>
+      <p class="tiny muted">Nøglen gemmes kun i denne browser på din enhed og kommer ikke med i backup. Den giver kun læseadgang til dine egne data. Brug det ikke på en delt computer.</p>
+    </details>
+    <form id="garmin-form">
+      <div class="field"><label for="garmin-key">Personlig API-nøgle</label><input id="garmin-key" type="password" autocomplete="off" spellcheck="false" value="${c?.apiKey ?? ''}" placeholder="Indsæt nøglen fra Garmin Connect"></div>
+      <details style="margin-bottom:14px" ${c?.proxyUrl ? 'open' : ''}><summary>Avanceret: proxy</summary>
+        <div class="field" style="margin-top:8px"><label for="garmin-proxy">Proxy-URL (valgfri)</label><input id="garmin-proxy" type="url" autocomplete="off" value="${c?.proxyUrl ?? ''}" placeholder="https://triquest-garmin.dit-navn.workers.dev">
+        <span class="hint">Kun nødvendig, hvis Garmin blokerer kald direkte fra browseren. Koden til en gratis Cloudflare-proxy ligger i repoet under <code>proxy/</code>.</span></div>
+      </details>
+      <p id="garmin-error" class="small" hidden style="color:#fca5a5"></p>
+      <button class="btn btn-garmin btn-block" type="submit">Forbind med Garmin Connect</button>
+    </form>
+  </section>`;
+}
+
 function stravaPanel(state) {
   const c = state.strava;
   if (c?.tokens) {
@@ -14,7 +60,7 @@ function stravaPanel(state) {
       <p class="small">Forbundet som <b>${who}</b>. TriQuest henter selv nye aktiviteter, når du åbner appen (højst hvert 15. minut).</p>
       <p class="small muted">${n} aktiviteter fra Strava · ${c.lastSyncAt ? `senest hentet ${fmtDate(c.lastSyncAt)} kl. ${fmtTime(c.lastSyncAt)}` : 'ikke hentet endnu'}</p>
       <div class="row">
-        <button class="btn btn-strava" id="strava-sync" ${state.stravaSyncing ? 'disabled' : ''}>${state.stravaSyncing ? '⏳ Henter …' : '🔄 Hent nu'}</button>
+        <button class="btn btn-strava" id="strava-sync" ${state.syncing.strava ? 'disabled' : ''}>${state.syncing.strava ? '⏳ Henter …' : '🔄 Hent nu'}</button>
         <button class="btn" id="strava-disconnect">Afbryd forbindelse</button>
       </div>
       <div id="strava-disconnect-confirm" hidden style="margin-top:10px">
@@ -72,8 +118,9 @@ export function renderSettings(state) {
       <div class="row" style="margin-top:12px">
         ${sampleCount ? h`<button class="btn" id="remove-sample">🧹 Fjern eksempeldata (${sampleCount})</button>` : h`<button class="btn" id="load-sample">🎲 Indlæs eksempeldata</button>`}
       </div>
-      <p class="tiny muted" style="margin:10px 0 0">Direkte forbindelse til Garmin Connect kommer senere – det kræver godkendelse i Garmins udviklerprogram.</p>
     </section>
+
+    ${garminPanel(state)}
 
     ${stravaPanel(state)}
 
@@ -122,6 +169,15 @@ export function bindSettings(root, actions) {
   ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add('drag'); }));
   ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove('drag'); }));
   zone.addEventListener('drop', (e) => e.dataTransfer.files.length && actions.importFiles([...e.dataTransfer.files]));
+  root.querySelector('#garmin-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    actions.garminConnect({ apiKey: root.querySelector('#garmin-key').value.trim(), proxyUrl: root.querySelector('#garmin-proxy').value.trim() });
+  });
+  root.querySelector('#garmin-sync')?.addEventListener('click', () => actions.sync('garmin'));
+  const gdisc = root.querySelector('#garmin-disconnect-confirm');
+  root.querySelector('#garmin-disconnect')?.addEventListener('click', () => { gdisc.hidden = false; });
+  root.querySelector('#garmin-keep')?.addEventListener('click', () => actions.disconnect('garmin', false));
+  root.querySelector('#garmin-remove')?.addEventListener('click', () => actions.disconnect('garmin', true));
   root.querySelector('#strava-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     actions.stravaConnect({
@@ -130,11 +186,11 @@ export function bindSettings(root, actions) {
       proxyUrl: root.querySelector('#strava-proxy').value.trim(),
     });
   });
-  root.querySelector('#strava-sync')?.addEventListener('click', () => actions.stravaSync());
+  root.querySelector('#strava-sync')?.addEventListener('click', () => actions.sync('strava'));
   const disc = root.querySelector('#strava-disconnect-confirm');
   root.querySelector('#strava-disconnect')?.addEventListener('click', () => { disc.hidden = false; });
-  root.querySelector('#strava-keep')?.addEventListener('click', () => actions.stravaDisconnect(false));
-  root.querySelector('#strava-remove')?.addEventListener('click', () => actions.stravaDisconnect(true));
+  root.querySelector('#strava-keep')?.addEventListener('click', () => actions.disconnect('strava', false));
+  root.querySelector('#strava-remove')?.addEventListener('click', () => actions.disconnect('strava', true));
   root.querySelector('#load-sample')?.addEventListener('click', actions.loadSample);
   root.querySelector('#remove-sample')?.addEventListener('click', actions.removeSample);
   root.querySelector('#settings-form').addEventListener('submit', (e) => {

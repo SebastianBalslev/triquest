@@ -340,3 +340,8 @@ details summary { cursor: pointer; color: var(--text-2); font-size: .85rem; padd
 .strava-steps li { margin-bottom: 6px; }
 .strava-steps a { color: #fdba74; }
 code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-size: .9em; }
+
+/* Garmin */
+.garmin-mark { color: #4ba3f5; font-weight: 900; }
+.btn-garmin { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+.btn-garmin:hover { background: #1765cc; }

@@ -4,9 +4,10 @@ import { computeGame, DEFAULT_SETTINGS } from '../game/engine.js';
 import { importFiles, dedupe } from '../data/importers/index.js';
 import { generateSampleActivities, sampleSettings } from '../data/sample.js';
 import { createStravaClient, authorizeUrl, STRAVA } from '../data/importers/strava.js';
+import { createGarminClient, GARMIN } from '../data/importers/garmin.js';
 
 const listeners = new Set();
-export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, stravaSyncing: false };
+export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {} };
 
 function recompute() {
   state.game = computeGame(state.activities, state.settings, Date.now());
@@ -16,9 +17,10 @@ function recompute() {
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 export async function load() {
-  const [activities, settings, strava] = await Promise.all([db.getAllActivities(), db.get('settings'), db.get('strava')]);
+  const [activities, settings, strava, garmin] = await Promise.all([db.getAllActivities(), db.get('settings'), db.get('strava'), db.get('garmin')]);
   state.activities = activities ?? [];
   state.strava = strava ?? null;
+  state.garmin = garmin ?? null;
   state.settings = { ...DEFAULT_SETTINGS, ...(settings ?? {}) };
   state.ready = true;
   recompute();
@@ -82,22 +84,58 @@ export async function resetAll() {
   await db.resetAll();
   state.activities = [];
   state.strava = null;
+  state.garmin = null;
   state.settings = { ...DEFAULT_SETTINGS };
   recompute();
 }
 
-// ---- Strava ----
-// Forbindelsen (inkl. Client Secret og tokens) gemmes for sig i IndexedDB og kommer ikke med i JSON-backup.
-const stravaStorage = {
-  get: async () => (await db.get('strava')) ?? null,
-  set: async (conn) => { await db.set('strava', conn); state.strava = conn; },
-};
-const strava = createStravaClient({ storage: stravaStorage });
+// ---- Automatiske kilder (Strava og Garmin Connect) ----
+// Forbindelser (nøgler og tokens) gemmes for sig i IndexedDB og kommer ikke med i JSON-backup.
+const storageFor = (key) => ({
+  get: async () => (await db.get(key)) ?? null,
+  set: async (conn) => { await db.set(key, conn); state[key] = conn; },
+});
+const stravaStorage = storageFor('strava');
+const garminStorage = storageFor('garmin');
 
-export const stravaConnected = () => Boolean(state.strava?.tokens);
+export const SOURCES = {
+  strava: { name: 'Strava', client: createStravaClient({ storage: stravaStorage }), connected: (c) => Boolean(c?.tokens), autoMin: STRAVA.autoSyncMinutes },
+  garmin: { name: 'Garmin Connect', client: createGarminClient({ storage: garminStorage }), connected: (c) => Boolean(c?.apiKey && c?.connectedAt), autoMin: GARMIN.autoSyncMinutes },
+};
+
+export const sourceConnected = (id) => SOURCES[id].connected(state[id]);
+export const stravaConnected = () => sourceConnected('strava');
 export const stravaRedirectUri = () => `${location.origin}${location.pathname}`;
 
-/** Gem Client ID/Secret og send brugeren til Stravas login. */
+/** Hent nye aktiviteter fra en kilde og flet dem ind. */
+export async function syncSource(id) {
+  if (!sourceConnected(id) || state.syncing[id]) return null;
+  state.syncing[id] = true;
+  listeners.forEach((fn) => fn(state));
+  try {
+    const incoming = await SOURCES[id].client.fetchNewActivities();
+    const before = state.activities.length;
+    const { activities, duplicates } = dedupe(incoming, state.activities);
+    await replaceActivities(activities);
+    return { fetched: incoming.length, added: activities.length - before, duplicates };
+  } finally {
+    state.syncing[id] = false;
+    recompute();
+  }
+}
+
+/** Kilder, der skal synkroniseres automatisk (mere end 15 min. siden sidst). */
+export function sourcesDue(now = Date.now()) {
+  return Object.keys(SOURCES).filter((id) => sourceConnected(id) && (!state[id].lastSyncAt || now - state[id].lastSyncAt > SOURCES[id].autoMin * 60000));
+}
+
+export async function disconnectSource(id, { removeActivities = false } = {}) {
+  await SOURCES[id].client.disconnect();
+  if (removeActivities) await replaceActivities(state.activities.filter((a) => a.source !== id));
+  recompute();
+}
+
+// Strava: OAuth via Stravas login-side.
 export async function startStravaLogin({ clientId, clientSecret, proxyUrl }) {
   const pendingState = Math.random().toString(36).slice(2) + Date.now().toString(36);
   await stravaStorage.set({ ...(state.strava ?? {}), clientId: String(clientId).trim(), clientSecret: (clientSecret ?? '').trim(), proxyUrl: (proxyUrl ?? '').trim() || null, pendingState });
@@ -116,37 +154,19 @@ export async function handleStravaRedirect(search = location.search) {
   if (q.has('error')) return { ok: false, message: 'Du afviste adgangen hos Strava.' };
   if (!/activity:read/.test(q.get('scope') ?? 'activity:read')) return { ok: false, message: 'TriQuest skal have adgang til dine aktiviteter. Sæt flueben ved aktiviteter hos Strava.' };
   try {
-    await strava.exchangeCode(q.get('code'));
+    await SOURCES.strava.client.exchangeCode(q.get('code'));
     return { ok: true };
   } catch (e) {
     return { ok: false, message: e.message };
   }
 }
 
-/** Hent nye aktiviteter fra Strava og flet dem ind. */
-export async function syncStrava() {
-  if (!stravaConnected() || state.stravaSyncing) return null;
-  state.stravaSyncing = true;
-  listeners.forEach((fn) => fn(state));
+// Garmin: personlig API-nøgle fra Garmin Connect.
+export async function connectGarmin({ apiKey, proxyUrl }) {
   try {
-    const incoming = await strava.fetchNewActivities();
-    const before = state.activities.length;
-    const { activities, duplicates } = dedupe(incoming, state.activities);
-    if (activities.length !== before || duplicates) await replaceActivities(activities);
-    return { fetched: incoming.length, added: activities.length - before, duplicates };
+    await SOURCES.garmin.client.connect({ apiKey, proxyUrl });
   } finally {
-    state.stravaSyncing = false;
+    state.garmin = await garminStorage.get();
     recompute();
   }
-}
-
-/** Synkronisér automatisk, hvis det er mere end 15 min. siden sidst. */
-export function stravaSyncDue(now = Date.now()) {
-  return stravaConnected() && (!state.strava.lastSyncAt || now - state.strava.lastSyncAt > STRAVA.autoSyncMinutes * 60000);
-}
-
-export async function disconnectStrava({ removeActivities = false } = {}) {
-  await strava.disconnect();
-  if (removeActivities) await replaceActivities(state.activities.filter((a) => a.source !== 'strava'));
-  recompute();
 }

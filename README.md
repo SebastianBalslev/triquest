@@ -52,10 +52,11 @@ Der er intet build-trin – de filer, der ligger i mappen, er appen.
 │   ├── data/
 │   │   ├── db.js              IndexedDB
 │   │   ├── sample.js          Eksempeldata
-│   │   └── importers/         ⇦ Al import: fit.js, csv.js, strava.js, normalize.js, dedupe.js, index.js
+│   │   └── importers/         ⇦ Al import: fit.js, csv.js, garmin.js, strava.js, normalize.js, dedupe.js, index.js
 │   ├── game/                  Ren spillogik (ingen DOM): engine.js samler alt
 │   ├── ui/                    Skærme, komponenter, grafer, store
 │   └── util/                  Dato- og talformatering
+├── proxy/                     Valgfri Cloudflare Worker-proxy til Garmin (kun hvis CORS blokerer)
 ├── tests/                     Enhedstests + CSV-fixtures
 └── scripts/                   Dev-server, service worker-generator, ikoner
 ```
@@ -69,10 +70,23 @@ Spiltilstanden gemmes ikke – den **beregnes** hver gang ud fra aktiviteter og 
 | **.FIT** (én eller flere) | sportsgren, starttid, varighed, distance, gns./maks-puls, højdemeter og vandtemperatur (session eller gennemsnit af records). Multisport-filer giver én aktivitet pr. disciplin. |
 | **CSV fra Garmin Connect** | Danske og engelske kolonnenavne ("Aktivitetstype"/"Activity Type", "Dato"/"Date", "Tid"/"Time", "Gns. puls"/"Avg HR", "Maks. puls"/"Max HR", "Samlet stigning"/"Total Ascent" …). Danske (`1.234,5`) og engelske (`1,234.5`) talformater. Svømning i meter, ellers km. |
 
+| **Garmin Connect** (automatisk) | Personlig API-nøgle fra Garmin Connect. Nye aktiviteter hentes, når appen åbnes (højst hvert 15. min.) og med "Hent nu". Første gang hentes ca. et halvt år. Varighed, distance, puls, højdemeter og vandtemperatur. |
 | **Strava** (automatisk) | Forbind kontoen under *Mere*. Nye aktiviteter hentes, når appen åbnes (højst hvert 15. min.) og med "Hent nu". Første gang hentes ca. et halvt år. Bevægelsestid, distance, puls, højdemeter og temperatur (svøm). Svøm med GPS = åbent vand, uden = bassin. Trainer-flaget giver hometrainer/løbebånd. |
 
 Sportsgrene normaliseres til `swim` (bassin + åbent vand), `bike` (alle cykeltyper), `run` (løb, trail, løbebånd) og `other`.
 **Dubletter:** samme sportsgren, start inden for 60 sek. og næsten samme distance (±5 % eller ±50 m) bliver flettet – den mest komplette version vinder, og huller udfyldes fra den anden.
+
+### Garmin Connect-forbindelse
+
+Garmin Connect Personal API giver gratis læseadgang til dine egne data med en personlig API-nøgle ([Garmins dokumentation](https://developer.garmin.com/gc-developer-program/personal/personal-api), [Swagger](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/)).
+
+1. Log ind på Garmin Connect i en browser og åbn <https://connect.garmin.com/app/settings/personalApiToken>.
+2. Tryk *Create Key*, acceptér vilkårene, vælg udløb, og kopiér nøglen (den vises kun én gang).
+3. I TriQuest: *Mere → Garmin Connect*. Indsæt nøglen og tryk "Forbind med Garmin Connect".
+
+Nøglen byttes til et kortlivet adgangstoken (`POST /personalapitoken-service/personal-api/personal-api-key/token` med `Authorization: ApiKey …`), som bruges til `GET /activitylist-service/activities/search/activities`. Nøgle og token gemmes kun i browserens IndexedDB og kommer ikke med i JSON-backup.
+
+**Hvis Garmin blokerer browseren (CORS):** Siger appen "Kunne ikke nå Garmin", tillader Garmin sandsynligvis ikke kald direkte fra en hjemmeside. Så deploy den lille proxy i `proxy/garmin-proxy.worker.js` gratis på Cloudflare Workers (vejledningen står øverst i filen), og indsæt dens adresse under *Avanceret: proxy*. Proxyen gemmer intet, videresender kun de stier TriQuest bruger, og kan låses til appens oprindelse.
 
 ### Strava-forbindelse
 
@@ -106,9 +120,9 @@ Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver
 
 ## Fremtid (forberedt, ikke bygget)
 
-- **Garmin Connect API** – kræver godkendelse i Garmins udviklerprogram og en backend til OAuth/webhooks. Lægges som en ny importer.
+- **Garmin push/webhooks** – automatisk hentning, mens appen er lukket, kræver en backend.
 - **Klubligaer, raid-bosser og dueller** – kræver backend. Bosserne er allerede data, så et raid er en boss med fælles HP.
-- **Søvn, HRV og Body Battery som energi** – `energyTimeline()` i `src/game/energy.js` er det sted, hvor en ekstra energikilde skal kobles på.
+- **Søvn, HRV og Body Battery som energi** – Garmin Personal API har endpoints til dem (`/sleep-service`, `/hrv-service`, `/wellness-service/wellness/bodyBattery`). `energyTimeline()` i `src/game/energy.js` er stedet at koble dem på.
 
 ## Licens
 
