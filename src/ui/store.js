@@ -2,12 +2,12 @@
 import { db } from '../data/db.js';
 import { computeGame, DEFAULT_SETTINGS } from '../game/engine.js';
 import { importFiles, dedupe } from '../data/importers/index.js';
-import { generateSampleActivities, sampleSettings } from '../data/sample.js';
+import { generateSampleActivities, sampleSettings, sampleTrialMarks } from '../data/sample.js';
 import { createStravaClient, authorizeUrl, STRAVA } from '../data/importers/strava.js';
 import { createGarminClient, GARMIN } from '../data/importers/garmin.js';
 import { summarizeStream } from '../game/streams.js';
 import { STREAMS } from '../config/streams.js';
-import { buy, equip, unequip, useConsumable, smith, normalizePlayer } from '../game/gear.js';
+import { buy, equip, unequip, useConsumable, smith, normalizePlayer, markTrial, unmarkTrial } from '../game/gear.js';
 
 const listeners = new Set();
 export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null };
@@ -85,8 +85,13 @@ export async function importUserFiles(files) {
 export async function loadSampleData() {
   const now = Date.now();
   const sample = generateSampleActivities(now);
+  const marks = sampleTrialMarks(sample);
   const { activities, duplicates } = dedupe(sample, state.activities);
   await replaceActivities(activities);
+  const p = normalizePlayer(state.player);
+  const known = new Set(p.trials.map((t) => t.activityId));
+  state.player = { ...p, trials: [...p.trials, ...marks.filter((m) => !known.has(m.activityId))] };
+  await db.set('player', state.player);
   if (!state.settings.raceDate) await saveSettings({ ...sampleSettings(now), createdAt: sample[0]?.start ?? now });
   else recompute();
   return { added: sample.length - duplicates };
@@ -95,6 +100,10 @@ export async function loadSampleData() {
 export async function removeSampleData() {
   const keep = state.activities.filter((a) => a.source !== 'eksempel');
   await replaceActivities(keep);
+  const ids = new Set(keep.map((a) => a.id));
+  const p = normalizePlayer(state.player);
+  state.player = { ...p, trials: p.trials.filter((t) => ids.has(t.activityId)) };
+  await db.set('player', state.player);
   recompute();
   return keep.length;
 }
@@ -272,3 +281,5 @@ export const equipItem = (uid) => savePlayer(equip(state.player, uid, Date.now()
 export const unequipSlot = (slot) => savePlayer(unequip(state.player, slot, Date.now()));
 export const useItem = (uid) => savePlayer(useConsumable(state.player, uid, Date.now()));
 export const smithCards = (cardIds, choice) => savePlayer(smith(state.player, cardIds, choice, Date.now(), { cards: state.game.cards }));
+export const markActivityTrial = (activityId, testId) => savePlayer(markTrial(state.player, activityId, testId, Date.now()));
+export const unmarkActivityTrial = (activityId) => savePlayer(unmarkTrial(state.player, activityId));

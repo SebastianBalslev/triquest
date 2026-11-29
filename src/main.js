@@ -1,5 +1,9 @@
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, smithCards, shopContext } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, smithCards, shopContext, markActivityTrial, unmarkActivityTrial } from './ui/store.js';
+import { renderTrials } from './ui/screens/trials.js';
+import { openModal } from './ui/dom.js';
+import { cardDetail } from './ui/components.js';
+import { TESTS } from './config/trials.js';
 import { renderCharacter, renderShop, bindHero, subnav, HERO_TABS, ADVENTURE_TABS } from './ui/screens/hero.js';
 import { gearById } from './config/gear.js';
 import { toast, html } from './ui/dom.js';
@@ -14,12 +18,12 @@ const app = document.getElementById('app');
 const ROUTES = {
   '': 'home', rejsen: 'home', kort: 'cards',
   helt: 'character', karakter: 'character', butik: 'shop', badges: 'badges',
-  eventyr: 'bosses', bosser: 'bosses',
+  eventyr: 'bosses', bosser: 'bosses', proevelser: 'trials',
   statistik: 'stats', indstillinger: 'settings',
 };
-const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', shop: 'Butik', bosses: 'Bosser', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
+const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', shop: 'Butik', bosses: 'Bosser', trials: 'Prøvelser', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
 /** Hvilken fane i bundmenuen hører skærmen til? */
-const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', shop: 'hero', badges: 'hero', bosses: 'adventure', stats: 'stats' };
+const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', shop: 'hero', badges: 'hero', bosses: 'adventure', trials: 'adventure', stats: 'stats' };
 
 const route = () => ROUTES[location.hash.replace(/^#\/?/, '').split('/')[0]] ?? 'home';
 let lastRoute = null;
@@ -193,6 +197,8 @@ function render() {
     bindHero(app, actions, render);
   } else if (r === 'bosses') {
     app.innerHTML = subnav(ADVENTURE_TABS, 'bosser') + renderBosses(g);
+  } else if (r === 'trials') {
+    app.innerHTML = subnav(ADVENTURE_TABS, 'proevelser') + renderTrials(g);
   } else if (r === 'badges') {
     app.innerHTML = subnav(HERO_TABS, 'badges') + renderBadges(g);
   } else if (r === 'stats') {
@@ -207,6 +213,25 @@ function render() {
   if (r !== lastRoute) app.focus({ preventScroll: true });
   lastRoute = r;
 }
+
+// Markér/fjern prøvelse – virker både på prøvelsessiden og i kortets detaljer (modal).
+document.addEventListener('click', async (e) => {
+  const markBtn = e.target.closest('[data-mark-trial]');
+  const unmarkBtn = e.target.closest('[data-unmark-trial]');
+  if (!markBtn && !unmarkBtn) return;
+  const inModal = Boolean(e.target.closest('#modal-root'));
+  const id = markBtn ? markBtn.dataset.markTrial.split('|')[0] : unmarkBtn.dataset.unmarkTrial;
+  if (markBtn) {
+    const testId = markBtn.dataset.markTrial.split('|')[1];
+    await playerAction(() => markActivityTrial(id, testId), `⚔️ Markeret som prøvelse: ${TESTS.find((t) => t.id === testId)?.name}`);
+  } else {
+    await playerAction(() => unmarkActivityTrial(id), 'Markering fjernet');
+  }
+  if (inModal) {
+    const card = state.game.cards.find((c) => c.id === id);
+    if (card) openModal(cardDetail(card, state.game));
+  }
+});
 
 window.addEventListener('hashchange', render);
 subscribe(render);

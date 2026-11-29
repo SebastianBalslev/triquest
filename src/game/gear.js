@@ -6,12 +6,13 @@
 //   used:      [{ uid, at }],                 // brugt engangsudstyr
 //   smithy:    [{ at, cardIds, result }],
 //   coupons:   [{ id, pct, at, usedAt }],
+//   trials:    [{ activityId, testId, at }],  // aktiviteter markeret som prøvelse
 // }
 import { GEAR, GEAR_CAP, gearById, gearPrice } from '../config/gear.js';
 import { SMITHY } from '../config/economy.js';
 import { dayKey } from '../util/date.js';
 
-export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [] };
+export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [] };
 export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}) });
 
 /** Hvad har spilleren på til tidspunktet t? slot → { uid, gear } */
@@ -201,4 +202,15 @@ export function smith(player, cardIds, choice, now, { cards }) {
     purchases: result.type === 'gear' ? [...p.purchases, { uid: result.uid, gearId: result.gearId, at: now, price: 0, via: 'smithy' }] : p.purchases,
     coupons: result.type === 'coupon' ? [...p.coupons, { id: result.couponId, pct: result.pct, at: now, usedAt: null }] : p.coupons,
   };
+}
+
+/** Markér en aktivitet som prøvelse (eller skift test). */
+export function markTrial(player, activityId, testId, now) {
+  const p = normalizePlayer(player);
+  return { ...p, trials: [...p.trials.filter((t) => t.activityId !== activityId), { activityId, testId, at: now }] };
+}
+
+export function unmarkTrial(player, activityId) {
+  const p = normalizePlayer(player);
+  return { ...p, trials: p.trials.filter((t) => t.activityId !== activityId) };
 }

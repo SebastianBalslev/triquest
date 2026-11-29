@@ -3,11 +3,13 @@
 import { SPORT_FACTORS, DEFAULT_BASELINE, MIN_HISTORY, BONUS } from '../config/game.js';
 import { zoneOf, zoneFactor } from './zones.js';
 import { DAY } from '../util/date.js';
+import { zoneOfLthr } from './trials.js';
 
 /** Råpoint for én aktivitet. */
-export function rawPoints(activity, maxHr) {
+export function rawPoints(activity, maxHr, lthr = null) {
   const minutes = (activity.duration || 0) / 60;
-  const zone = zoneOf(activity.avgHr, maxHr);
+  // Efter en prøvelse bruges tærskelpulsen (kun for ture efter testen).
+  const zone = lthr ? zoneOfLthr(activity.avgHr, lthr) : zoneOf(activity.avgHr, maxHr);
   if (zone != null) return { raw: minutes * zoneFactor(zone), zone, method: 'puls' };
   return { raw: minutes * (SPORT_FACTORS[activity.sport] ?? 1), zone: null, method: 'sport' };
 }

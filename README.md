@@ -134,6 +134,7 @@ Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver
 | **Guld og butik** | Guld = 10 % af pointene + guld for bosser, badges, rekorder, prøvelser og udforskning (`src/config/economy.js`). Butikken sælger udstyr til seks pladser (Hoved, Krop, Fødder, Cykel, Svøm, Tilbehør) i fire sjældenheder; noget kræver niveau, klasse eller badge. Engangsudstyr giver energi. Alt udstyr er data i `src/config/gear.js`, og den samlede udstyrsbonus pr. tur er højst +30 %. Udstyr virker kun på ture **efter**, det er taget på, så køb ikke ændrer gamle kort. |
 | **Smedjen** | Byt 3 almindelige aktivitetskort til et stykke udstyr eller 25 % rabat på næste køb. |
 | **Karakter** | Figur med det udstyr, du har på, niveau, XP, klasse, sæson, egenskaber (Udholdenhed, Fart, Kraft, Vandfølelse, Hjerte, Kuldeskjold – bygget af dine data og prøvelser), aktive bonusser og lager. |
+| **Prøvelser** | Hver 6. uge er en prøvelsesuge (ikke i Nedtrapning eller løbsugen; `intervalWeeks` i `src/config/trials.js`). Tests: 5 km på tid eller 30 min fuld fart (→ tærskelpuls), 400 + 200 m (→ CSS) og 20 min fuld indsats (→ FTP = 95 % af watt, eller fart og puls). Spillet foreslår tests ud fra ugens data, og alle ture kan markeres som test fra kortet. Prøvelser giver XP, guld og niveauer i egenskaberne og nye zoner (vist før/efter), som kun gælder for ture efter testen. |
 | **Badges** | 17 i alt, bl.a. Frostrune, Morgenfugl, Bjerggeden, Jernvilje og stribe-badges. Se `src/config/badges.js`. |
 
 ## Fremtid (forberedt, ikke bygget)

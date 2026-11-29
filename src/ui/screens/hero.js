@@ -7,9 +7,10 @@ import { canBuy, priceFor, gearApplies } from '../../game/gear.js';
 import { fmtNumber } from '../../util/format.js';
 import { fmtDate, fmtShortDate } from '../../util/date.js';
 import { activityTitle } from '../components.js';
+import { trialRow } from './trials.js';
 
 export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['butik', 'butik', 'Butik'], ['badges', 'badges', 'Badges']];
-export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser']];
+export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser']];
 
 export function subnav(tabs, current) {
   return html`<nav class="subnav" aria-label="Undermenu">${tabs.map(([hash, id, label]) => h`<a href="#${hash}" ${id === current ? raw('aria-current="page"') : ''}>${label}</a>`)}</nav>`;
@@ -111,7 +112,11 @@ export function renderCharacter(game) {
         </li>`)}
       </ul>
     </section>
-    <div id="hero-trials"></div>`;
+    <section class="panel">
+      <div class="panel-head"><h2>Seneste prøvelser</h2><a href="#proevelser">Alle →</a></div>
+      ${game.trials.results.length ? h`<ul class="trial-list">${[...game.trials.results].reverse().slice(0, 3).map((r) => trialRow(r, game, { compact: true }))}</ul>`
+        : h`<p class="small muted">Ingen prøvelser endnu. ${game.trials.nextWeek ? `Næste prøvelsesuge starter ${fmtDate(game.trials.nextWeek)}.` : ''}</p>`}
+    </section>`;
 }
 
 const shopView = { slot: 'all', confirm: null, selected: new Set() };

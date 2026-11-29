@@ -457,3 +457,18 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 .smith-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: .88rem; }
 .topbar-gold { text-decoration: none; color: #fde68a; }
 .topbar-gold b { color: #fde68a; }
+
+/* Prøvelser */
+.trial-status.active { border-color: var(--accent); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface)); }
+.trial-list { list-style: none; margin: 0; padding: 0; }
+.trial-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.trial-row:last-child { border-bottom: 0; }
+.trial-icon { font-size: 1.5rem; }
+.trial-main { min-width: 0; }
+.trial-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.trial-val { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gain-up { color: var(--good); font-weight: 700; }
+.gain-down { color: #fca5a5; font-weight: 700; }
+.zone-details { margin-top: 6px; }
+.zone-cmp { margin-top: 6px; }
+.trial-mark { margin-top: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }

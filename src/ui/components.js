@@ -7,6 +7,7 @@ import { rarityName } from '../game/cards.js';
 import { ZONES } from '../config/game.js';
 import { SEASONS } from '../config/seasons.js';
 import { ACWR_STATUS } from '../config/load.js';
+import { trialMarkSection } from './screens/trials.js';
 
 const sportName = (a) => {
   if (a.sport === 'swim') return a.subSport === 'openwater' ? 'Åbent vand' : 'Bassin';
@@ -135,6 +136,7 @@ export function cardDetail(card, game) {
     ${raw(activityCard(card))}
     ${card.newRecords?.length ? h`<div class="record-box"><b>🏆 Ny rekord!</b>
       <ul>${card.newRecords.map((r) => h`<li>${r.def.label}: <b>${fmtRecord(r)}</b>${r.previous ? h` <span class="muted">(før ${fmtRecord({ ...r, value: r.previous.value })}, ${fmtNumber(recordGain(r) * 100, 1)} % bedre)</span>` : ''}${r.precise ? '' : h` <span class="muted">≈ groft skøn</span>`}</li>`)}</ul></div>` : ''}
+    ${raw(trialMarkSection(card, game))}
     <h3 style="margin-top:16px">Sådan blev pointene regnet ud</h3>
     <table class="breakdown">
       <tr><td>Varighed</td><td>${fmtNumber(a.duration / 60, 0)} min</td></tr>

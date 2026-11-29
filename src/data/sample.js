@@ -220,3 +220,13 @@ export function sampleSettings(now = Date.now()) {
   race.setHours(8, 0, 0, 0);
   return { raceDistance: 'half', raceDate: race.getTime(), maxHr: MAX_HR, restHr: REST_HR, playerName: 'Eksempelatlet' };
 }
+
+/** Testene i eksempeldata markeret som prøvelser (basistest i uge 0 og prøvelsesuge i uge 5). */
+export function sampleTrialMarks(activities) {
+  const tests = {
+    '5 km-test': 'run5k', 'Prøvelse: 5 km på tid': 'run5k',
+    'Svømmetest 400 + 200 m': 'css', 'Prøvelse: 400 + 200 m': 'css',
+    'FTP-test 20 min': 'ftp', 'Prøvelse: 20 min FTP': 'ftp',
+  };
+  return activities.filter((a) => tests[a.name]).map((a) => ({ activityId: a.id, testId: tests[a.name], at: a.start + a.duration * 1000 }));
+}
