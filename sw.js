@@ -1,0 +1,80 @@
+// TriQuest service worker: app-skallen caches, så appen virker offline.
+// Fillisten og VERSION genereres af `npm run sw` (scripts/build-sw.js).
+const VERSION = 'triquest-b2ba912bf0';
+const ASSETS = [
+  './',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/icon.svg',
+  './index.html',
+  './manifest.webmanifest',
+  './src/config/badges.js',
+  './src/config/bosses.js',
+  './src/config/classes.js',
+  './src/config/distances.js',
+  './src/config/game.js',
+  './src/config/seasons.js',
+  './src/data/db.js',
+  './src/data/importers/csv.js',
+  './src/data/importers/dedupe.js',
+  './src/data/importers/fit.js',
+  './src/data/importers/index.js',
+  './src/data/importers/normalize.js',
+  './src/data/sample.js',
+  './src/game/badges.js',
+  './src/game/bosses.js',
+  './src/game/cards.js',
+  './src/game/classes.js',
+  './src/game/combos.js',
+  './src/game/energy.js',
+  './src/game/engine.js',
+  './src/game/points.js',
+  './src/game/seasons.js',
+  './src/game/zones.js',
+  './src/main.js',
+  './src/ui/charts.js',
+  './src/ui/components.js',
+  './src/ui/dom.js',
+  './src/ui/screens/badges.js',
+  './src/ui/screens/bosses.js',
+  './src/ui/screens/cards.js',
+  './src/ui/screens/home.js',
+  './src/ui/screens/settings.js',
+  './src/ui/screens/stats.js',
+  './src/ui/store.js',
+  './src/util/date.js',
+  './src/util/format.js',
+  './styles.css',
+  './vendor/fit-file-parser.js',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('triquest-') && k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Stale-while-revalidate: svar straks fra cachen (virker offline) og hent en frisk kopi i baggrunden,
+// så næste åbning får den nyeste version.
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  event.respondWith(caches.open(VERSION).then(async (cache) => {
+    const hit = await cache.match(req, { ignoreSearch: true });
+    const fresh = fetch(req).then((res) => {
+      if (res.ok) cache.put(req, res.clone());
+      return res;
+    }).catch(() => null);
+    if (hit) { event.waitUntil(fresh); return hit; }
+    const res = await fresh;
+    if (res) return res;
+    if (req.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
+    return Response.error();
+  }));
+});

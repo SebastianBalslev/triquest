@@ -1,0 +1,125 @@
+// TriQuest – indgang: router, rendering og handlinger.
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll } from './ui/store.js';
+import { toast, html } from './ui/dom.js';
+import { renderHome, renderOnboarding, bindOnboarding } from './ui/screens/home.js';
+import { renderCards, bindCards, bindCardClicks } from './ui/screens/cards.js';
+import { renderBosses } from './ui/screens/bosses.js';
+import { renderBadges } from './ui/screens/badges.js';
+import { renderStats, bindStats } from './ui/screens/stats.js';
+import { renderSettings, bindSettings } from './ui/screens/settings.js';
+
+const app = document.getElementById('app');
+const ROUTES = {
+  '': 'home', kort: 'cards', bosser: 'bosses', badges: 'badges', statistik: 'stats', indstillinger: 'settings',
+};
+const TITLES = { home: 'Rejsen', cards: 'Kortsamling', bosses: 'Bosser', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
+
+const route = () => ROUTES[location.hash.replace(/^#\/?/, '').split('/')[0]] ?? 'home';
+let lastRoute = null;
+
+function setTopbar() {
+  const g = state.game;
+  const el = document.getElementById('topbar-status');
+  if (!g || !isSetUp()) { el.innerHTML = ''; return; }
+  el.innerHTML = html`<span title="Niveau">⭐ <b>${g.points.level}</b></span><span title="Energi">⚡ <b>${Math.round(g.energy.value)}</b></span><span title="Klasse">${g.class.icon}</span>`;
+}
+
+const actions = {
+  async importFiles(files) {
+    const box = document.getElementById('import-result');
+    if (box) box.innerHTML = '<div class="import-result">Importerer …</div>';
+    const res = await importUserFiles(files);
+    const msg = `${res.parsed} aktiviteter læst · ${res.added} nye · ${res.duplicates} dubletter fjernet`;
+    toast(res.added ? `✅ ${res.added} nye aktiviteter` : 'Ingen nye aktiviteter');
+    const el = document.getElementById('import-result');
+    if (el) el.innerHTML = html`<div class="import-result">${msg}${res.errors.length ? html`<ul>${res.errors.slice(0, 8).map((e) => html`<li>${e}</li>`)}</ul>` : ''}</div>`;
+  },
+  async loadSample() {
+    const r = await loadSampleData();
+    toast(`🎲 ${r.added} eksempelaktiviteter indlæst`);
+  },
+  async removeSample() {
+    await removeSampleData();
+    toast('Eksempeldata fjernet');
+  },
+  async save(patch) {
+    await saveSettings(patch);
+    toast('Gemt');
+  },
+  exportJson() {
+    const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `triquest-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  async restore(file) {
+    try {
+      await restoreBackup(JSON.parse(await file.text()));
+      toast('Backup gendannet');
+    } catch (e) {
+      toast(`Kunne ikke gendanne: ${e.message}`);
+    }
+  },
+  async reset() {
+    if (!confirm('Vil du slette alle aktiviteter og indstillinger? Det kan ikke fortrydes.')) return;
+    await resetAll();
+    location.hash = '#/';
+    toast('Alt er nulstillet');
+  },
+};
+
+function render() {
+  if (!state.ready) return;
+  setTopbar();
+  const r = route();
+  document.querySelectorAll('.tabbar a').forEach((a) => {
+    if (a.dataset.route === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  const g = state.game;
+  const scrollTop = r === lastRoute ? window.scrollY : 0;
+
+  if (!isSetUp() && r !== 'settings') {
+    document.title = 'TriQuest';
+    app.innerHTML = renderOnboarding(state.settings, {});
+    bindOnboarding(app, {
+      onSubmit: (s) => actions.save(s),
+      onSample: actions.loadSample,
+    });
+  } else if (r === 'home') {
+    app.innerHTML = renderHome(g, {});
+    bindCardClicks(app, g);
+  } else if (r === 'cards') {
+    app.innerHTML = renderCards(g);
+    bindCards(app, g, render);
+  } else if (r === 'bosses') {
+    app.innerHTML = renderBosses(g);
+  } else if (r === 'badges') {
+    app.innerHTML = renderBadges(g);
+  } else if (r === 'stats') {
+    app.innerHTML = renderStats(g);
+    bindStats(app, g);
+  } else if (r === 'settings') {
+    app.innerHTML = renderSettings(state);
+    bindSettings(app, actions);
+  }
+  document.title = `${TITLES[r]} · TriQuest`;
+  window.scrollTo(0, scrollTop);
+  if (r !== lastRoute) app.focus({ preventScroll: true });
+  lastRoute = r;
+}
+
+window.addEventListener('hashchange', render);
+subscribe(render);
+load().catch((e) => {
+  app.innerHTML = `<div class="empty"><h2>Kunne ikke åbne databasen</h2><p>${e?.message ?? e}</p><p class="small">Privat browsing kan blokere IndexedDB.</p></div>`;
+});
+
+// Genberegn ved midnat/når appen kommer i forgrunden (energi og uger skifter med datoen).
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.ready) load(); });
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+

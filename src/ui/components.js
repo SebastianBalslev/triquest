@@ -1,0 +1,128 @@
+// Genbrugelige UI-stykker: aktivitetskort, energibar, klasse og sæson.
+import { html, h, raw } from './dom.js';
+import { SPORTS } from '../config/distances.js';
+import { fmtDuration, fmtDistance, fmtNumber } from '../util/format.js';
+import { fmtDate, fmtTime } from '../util/date.js';
+import { rarityName } from '../game/cards.js';
+import { ZONES } from '../config/game.js';
+import { SEASONS } from '../config/seasons.js';
+
+const sportName = (a) => {
+  if (a.sport === 'swim') return a.subSport === 'openwater' ? 'Åbent vand' : 'Bassin';
+  if (a.sport === 'bike') return { indoor: 'Indendørs cykling', mtb: 'Mountainbike' }[a.subSport] ?? 'Cykling';
+  if (a.sport === 'run') return { trail: 'Trailløb', treadmill: 'Løbebånd' }[a.subSport] ?? 'Løb';
+  return 'Anden træning';
+};
+
+export function activityTitle(a) {
+  return a.name || sportName(a);
+}
+
+function statCells(a, card) {
+  const cells = [
+    ['Tid', fmtDuration(a.duration)],
+    ['Distance', a.distance ? fmtDistance(a.distance, a.sport) : '–'],
+    ['Puls', a.avgHr ? `${a.avgHr}${a.maxHr ? '/' + a.maxHr : ''}` : '–'],
+  ];
+  if (a.sport === 'swim' && a.waterTemp != null && a.subSport === 'openwater') cells.push(['Vand', `${fmtNumber(a.waterTemp, 1)} °C`]);
+  else if (a.ascent) cells.push(['Højdemeter', `${fmtNumber(a.ascent)} m`]);
+  cells.push(['Zone', card.zone ? `Z${card.zone}` : 'uden puls']);
+  if (cells.length < 6 && a.sport !== 'swim' && a.distance && a.duration) {
+    cells.push(a.sport === 'bike'
+      ? ['Fart', `${fmtNumber((a.distance / 1000) / (a.duration / 3600), 1)} km/t`]
+      : ['Tempo', paceStr(a.duration / (a.distance / 1000)) + '/km']);
+  } else if (cells.length < 6 && a.sport === 'swim' && a.distance) {
+    cells.push(['Tempo', paceStr(a.duration / (a.distance / 100)) + '/100m']);
+  }
+  if (cells.length < 6) cells.push(['Sæson', SEASONS.find((x) => x.id === card.season)?.name ?? '–']);
+  if (cells.length < 6) cells.push(['Kilde', a.source]);
+  return cells.slice(0, 6);
+}
+
+const paceStr = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+
+export function activityCard(card) {
+  if (card.type === 'combo') return comboCard(card);
+  const a = card.activity;
+  const sport = SPORTS[a.sport];
+  return html`<button class="tq-card s-${a.sport}" data-rarity="${card.rarity}" data-card="${card.id}" aria-label="${rarityName(card.rarity)} kort: ${activityTitle(a)}, ${card.points} point">
+    <div class="tq-card-inner">
+      <div class="tq-card-top">
+        <div class="sport-badge" aria-hidden="true">${sport.icon}</div>
+        <div class="tq-card-title"><b>${activityTitle(a)}</b><span>${fmtDate(a.start, true)} · ${fmtTime(a.start)}</span></div>
+        <div class="tq-points"><b>${card.points}</b><span>point</span></div>
+      </div>
+      <dl class="tq-stats">${statCells(a, card).map(([k, v]) => h`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
+      <div class="tq-foot">
+        <span class="rarity-label">${rarityName(card.rarity)}</span>
+        ${card.isBrick ? h`<span class="bonus">🔗 Brick</span>` : ''}
+        ${card.bonuses.map((b) => h`<span class="bonus">+${Math.round(b.pct * 100)} % ${b.label}</span>`)}
+        ${card.energyFactor < 1 ? h`<span class="bonus neg">${card.energyLabel} ×${fmtNumber(card.energyFactor, 2)}</span>` : ''}
+      </div>
+    </div>
+  </button>`;
+}
+
+function comboCard(card) {
+  const { bike, run, gapMin } = card.brick;
+  return html`<button class="tq-card s-combo" data-rarity="${card.rarity}" data-card="${card.id}" aria-label="Combo-kort: brick, ${card.points} point">
+    <div class="tq-card-inner">
+      <div class="tq-card-top">
+        <div class="sport-badge" aria-hidden="true">🔗</div>
+        <div class="tq-card-title"><b>Combo: Brick</b><span>${fmtDate(bike.start, true)} · ${gapMin} min skift</span></div>
+        <div class="tq-points"><b>${card.points}</b><span>point</span></div>
+      </div>
+      <div class="combo-split">
+        <div>🚴 ${fmtDistance(bike.distance, 'bike')}<br><span class="muted small">${fmtDuration(bike.duration)}</span></div>
+        <div class="plus" aria-hidden="true">→</div>
+        <div>🏃 ${fmtDistance(run.distance, 'run')}<br><span class="muted small">${fmtDuration(run.duration)}</span></div>
+      </div>
+      <div class="tq-foot"><span class="rarity-label">${rarityName(card.rarity)}</span><span class="bonus">Combo-bonus</span></div>
+    </div>
+  </button>`;
+}
+
+/** Detaljevisning med pointberegningen forklaret. */
+export function cardDetail(card, game) {
+  if (card.type === 'combo') {
+    return html`<h2>🔗 Combo: Brick</h2>
+      <p class="muted">Cykeltur efterfulgt af løb ${card.brick.gapMin} min senere. Combo-kortet giver 30 % af de to korts point (mindst 40).</p>
+      <div class="card-grid">${raw(activityCard(game.cards.find((c) => c.id === card.brick.bike.id)))}${raw(activityCard(game.cards.find((c) => c.id === card.brick.run.id)))}</div>`;
+  }
+  const a = card.activity;
+  const zone = ZONES.find((z) => z.zone === card.zone);
+  return html`<h2>${SPORTS[a.sport].icon} ${activityTitle(a)}</h2>
+    <p class="muted small">${fmtDate(a.start, true)} kl. ${fmtTime(a.start)} · kilde: ${a.source}${a.rawType ? ' · ' + a.rawType : ''}</p>
+    ${raw(activityCard(card))}
+    <h3 style="margin-top:16px">Sådan blev pointene regnet ud</h3>
+    <table class="breakdown">
+      <tr><td>Varighed</td><td>${fmtNumber(a.duration / 60, 0)} min</td></tr>
+      <tr><td>${card.method === 'puls' ? `Pulszone (${zone?.name}, gns. ${a.avgHr} af maks ${game.maxHr})` : `Ingen puls – faktor for ${SPORTS[a.sport].name.toLowerCase()}`}</td><td>× ${fmtNumber(card.raw / (a.duration / 60 || 1), 1)}</td></tr>
+      <tr><td>Råpoint</td><td>${fmtNumber(card.raw, 0)}</td></tr>
+      <tr><td>Normaliseret efter dit 4-ugers gennemsnit</td><td>${card.base}</td></tr>
+      ${card.bonuses.map((b) => h`<tr><td>Bonus: ${b.label}</td><td>+${Math.round(b.pct * 100)} %</td></tr>`)}
+      ${card.energyFactor < 1 ? h`<tr><td>Energi: ${card.energyLabel}</td><td>× ${fmtNumber(card.energyFactor, 2)}</td></tr>` : ''}
+      <tr class="total"><td>I alt</td><td>${card.points} point</td></tr>
+    </table>
+    <p class="small muted">En træning på dit eget gennemsnit giver 100 point. Over gennemsnittet aftager udbyttet, så stabil træning og sund fremgang belønnes mere end rå mængde.</p>`;
+}
+
+export function energyWidget(game, { compact = false } = {}) {
+  const e = Math.round(game.energy.value);
+  const lvl = game.energy.level;
+  const icon = lvl.factor === 1 ? '⚡' : lvl.factor > 0.7 ? '🥱' : '🪫';
+  const last14 = game.energy.days.slice(-14);
+  const typeName = { rest: 'Hvile', easy: 'Let', moderate: 'Moderat', hard: 'Hård' };
+  return html`<div class="energy">
+    <div class="energy-top"><b>${icon} Energi</b><span class="num"><b>${e}</b>/100 · ${lvl.label}${lvl.factor < 1 ? ` (point ×${fmtNumber(lvl.factor, 2)})` : ''}</span></div>
+    <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${e}" aria-label="Energi"><i style="width:${e}%;--full:${e ? (10000 / e) : 100}%"></i></div>
+    ${compact ? '' : h`
+      <div class="energy-cells" aria-label="De sidste 14 dage">${last14.map((d) => h`<i data-type="${d.type}" title="${d.key}: ${typeName[d.type]} (energi ${Math.round(d.end)})"></i>`)}</div>
+      <div class="legend"><span><i style="background:var(--good)"></i>Let</span><span><i style="background:var(--warn)"></i>Moderat</span><span><i style="background:var(--bad)"></i>Hård</span><span><i style="background:var(--surface-3);outline:1px dashed var(--text-3)"></i>Hvile</span></div>
+      <p class="small muted" style="margin:4px 0 0">${game.energy.hardStreak >= 2 ? `⚠️ ${game.energy.hardStreak} hårde dage i træk – en hviledag fylder baren op igen.` : 'Hviledage fylder energien op. 3+ hårde dage i træk tømmer den, og så giver træningen færre point.'}</p>`}
+  </div>`;
+}
+
+export function emptyState(icon, title, text, action = '') {
+  return html`<div class="empty"><span class="big" aria-hidden="true">${icon}</span><h2>${title}</h2><p>${text}</p>${raw(action)}</div>`;
+}
