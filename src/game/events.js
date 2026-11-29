@@ -21,12 +21,13 @@ export function makeSnapshot(game, at = game.now) {
     records,
     trials: game.trials.results.map((r) => r.activityId),
     cells: game.explorer.total,
+    contracts: (game.contracts?.completed ?? []).map((c) => c.weekKey),
   };
 }
 
 /**
  * Hændelser siden snapshottet, i den rækkefølge de afspilles:
- * kort → rekorder → prøvelser → bosser (slag/besejret) → badges → XP/niveau op → guld → nye felter.
+ * kort → rekorder → prøvelser → bosser (slag/besejret) → kontrakter → badges → XP/niveau op → guld → nye felter.
  */
 export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = {}) {
   if (!snap) return [];
@@ -60,6 +61,9 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
     if (b.defeated && !before?.defeated) events.push({ type: 'bossDefeated', boss: b, fromDamage: before?.damage ?? 0 });
     else if (!b.defeated && b.damage > (before?.damage ?? 0) && b.current) events.push({ type: 'bossHit', boss: b, fromDamage: before?.damage ?? 0 });
   }
+
+  const knownContracts = new Set(snap.contracts ?? []);
+  for (const c of game.contracts?.completed ?? []) if (!knownContracts.has(c.weekKey)) events.push({ type: 'contract', contract: c });
 
   const knownBadges = new Set(snap.badges ?? []);
   for (const b of game.badges) if (b.earned && !knownBadges.has(b.id)) events.push({ type: 'badge', badge: b });

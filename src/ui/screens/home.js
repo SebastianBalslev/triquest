@@ -1,5 +1,6 @@
 import { html, h, raw } from '../dom.js';
 import { activityCard, energyWidget, emptyState, loadIndicator } from '../components.js';
+import { renderContracts } from './contracts.js';
 import { SEASONS } from '../../config/seasons.js';
 import { SPORTS } from '../../config/distances.js';
 import { fmtDate, fmtShortDate } from '../../util/date.js';
@@ -87,6 +88,8 @@ export function renderHome(game, { go }) {
       </div>
     </div>
   </section>
+
+  ${raw(renderContracts(game))}
 
   <section class="panel">
     <div class="panel-head"><h2>🗺️ Rejsen mod ${game.race.name}</h2><span class="muted small">${days != null && days >= 0 ? `${days} dage tilbage` : days < 0 ? 'Løbet er overstået' : ''}</span></div>

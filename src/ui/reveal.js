@@ -42,6 +42,9 @@ function slide(ev, game) {
           <div class="rv-sub">⚔️ ${fmtNumber(b.damage - ev.fromDamage)} skade · ${fmtNumber(Math.max(0, b.hp - b.damage))} HP tilbage</div></div>
         ${ev.type === 'bossDefeated' ? h`<div class="rv-sub">🏆 +${b.boss.reward} point</div>` : ''}`;
     }
+    case 'contract':
+      return html`<div class="rv-big pop">${ev.contract.contract.icon}</div><div class="rv-kicker">Kontrakt gennemført</div><div class="rv-title">${ev.contract.contract.name}</div>
+        <div class="rv-sub">${ev.contract.contract.text}</div><div class="rv-sub">🪙 +${fmtNumber(ev.contract.contract.reward.gold)}${ev.contract.contract.reward.chest ? ' · 🎁 kiste' : ''}</div>`;
     case 'badge':
       return html`<div class="rv-kicker">Nyt badge</div><div class="badge-icon rv-badge pop" style="--b:${ev.badge.color}">${ev.badge.icon}</div><div class="rv-title">${ev.badge.name}</div><div class="rv-sub">${ev.badge.description}</div>`;
     case 'xp': {
@@ -91,7 +94,7 @@ async function animate(root, ev, hooks) {
   }
   if (ev.type === 'levelUp') hooks.onEffect?.('levelUp', ev);
   if (ev.type === 'gold') hooks.onEffect?.('coin', ev);
-  if (ev.type === 'record' || ev.type === 'badge' || ev.type === 'trial') hooks.onEffect?.('fanfare', ev);
+  if (ev.type === 'record' || ev.type === 'badge' || ev.type === 'trial' || ev.type === 'contract') hooks.onEffect?.('fanfare', ev);
 }
 
 /**

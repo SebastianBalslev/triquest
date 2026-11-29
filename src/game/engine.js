@@ -23,6 +23,8 @@ import { computeAttributes } from './character.js';
 import { trialResults, trialAnchor, trialAttributeBonus, lthrAt, isTrialWeek, nextTrialWeek, trialSuggestions } from './trials.js';
 import { TRIALS } from '../config/trials.js';
 import { exploreCells, explorePoints, visibleCells } from './explorer.js';
+import { drawContracts, contractProgress, contractById } from './contracts.js';
+import { weekKey } from '../util/date.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null, sound: false, vibrate: true };
 
@@ -119,11 +121,27 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const allCards = [...cards, ...comboCards].sort((a, b) => a.start - b.start);
   const badges = evaluateBadges({ activities: enriched, bricks, energyDays, cards: allCards, bossHistory, race, maxHr, settings, explorer });
 
+  // 8a) Ugens kontrakter: tilbuddet afhænger af sæson, klasse og skaderisiko ved ugens start (deterministisk).
+  const contractCtx = (ws) => {
+    const before = enriched.filter((a) => a.start >= ws - HISTORY_DAYS * DAY && a.start < ws);
+    const cls = classFor(before);
+    return { weekKey: weekKey(ws), season: seasonFor(ws, raceDate).id, classId: cls.id, weakest: cls.weakest, acwrStatus: acwr(daily, ws - 1, firstDay).status };
+  };
+  const contractResults = Object.entries(player.contracts ?? {}).map(([key, choice]) => {
+    const c = contractById(choice.id);
+    if (!c) return null;
+    return { weekKey: key, weekStart: choice.weekStart, contract: c, chosenAt: choice.at, ...contractProgress(c, { activities: enriched, bricks, weekStart: choice.weekStart, now, from: choice.at }) };
+  }).filter(Boolean).sort((a, b) => a.weekStart - b.weekStart);
+  const thisWeek = startOfWeek(now);
+  const curCtx = contractCtx(thisWeek);
+  const offered = drawContracts(curCtx).map((c) => ({ contract: c }));
+  const completedContracts = contractResults.filter((r) => r.completed);
+
   // 8b) Guld.
   const newRecordList = [...records.byActivity.values()].flat();
   const gold = computeGold({
     cards: allCards.map((c) => ({ start: c.start, points: c.points, label: c.type === 'combo' ? 'Combo' : c.activity?.name })),
-    bossHistory, badges, records: newRecordList, trials,
+    bossHistory, badges, records: newRecordList, trials, contracts: completedContracts,
     newCells: explorer.cells.size, newCellsAt: explorer.order.at(-1),
   }, player);
 
@@ -150,6 +168,11 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     player,
     gear: { equipped: equippedAt(player, now), inventory: inventory(player, now), coupon: activeCoupon(player) },
     attributes: computeAttributes({ load: { current: acwr(daily, now, firstDay) }, records: recordBoard(records.board), aerobic, activities: enriched, trialBonus: trialAttributeBonus(trials) }),
+    contracts: {
+      weekKey: curCtx.weekKey, weekStart: thisWeek, offered, restOnly: curCtx.acwrStatus === 'red',
+      chosen: contractResults.find((r) => r.weekKey === curCtx.weekKey) ?? null,
+      history: contractResults, completed: completedContracts,
+    },
     explorer: {
       total: explorer.cells.size,
       regions: explorer.regions.size,

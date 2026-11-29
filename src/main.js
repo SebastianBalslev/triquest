@@ -1,5 +1,6 @@
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract } from './ui/store.js';
+import { bindContracts } from './ui/screens/contracts.js';
 import { playSequence, playSummary, sequenceActive } from './ui/reveal.js';
 import { makeEffects, playSound } from './ui/sfx.js';
 import { countUp } from './ui/fx.js';
@@ -91,6 +92,7 @@ async function playerAction(fn, okMsg) {
 }
 
 const actions = {
+  chooseContract: (id) => playerAction(() => chooseWeeklyContract(id), '📜 Kontrakt valgt – held og lykke!'),
   buy: (id) => playerAction(() => buyGear(id), `🛍️ ${gearById(id)?.name} købt – find den i dit lager under Karakter`),
   equip: (uid) => playerAction(() => equipItem(uid), '✅ Taget på – virker fra din næste tur'),
   unequip: (slot) => playerAction(() => unequipSlot(slot), 'Taget af'),
@@ -224,6 +226,7 @@ function render() {
   } else if (r === 'home') {
     app.innerHTML = renderHome(g, {});
     bindCardClicks(app, g);
+    bindContracts(app, g, actions, render);
   } else if (r === 'cards') {
     app.innerHTML = renderCards(g);
     bindCards(app, g, render);

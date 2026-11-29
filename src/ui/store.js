@@ -7,7 +7,7 @@ import { createStravaClient, authorizeUrl, STRAVA } from '../data/importers/stra
 import { createGarminClient, GARMIN } from '../data/importers/garmin.js';
 import { summarizeStream } from '../game/streams.js';
 import { STREAMS } from '../config/streams.js';
-import { buy, equip, unequip, useConsumable, normalizePlayer, markTrial, unmarkTrial } from '../game/gear.js';
+import { buy, equip, unequip, useConsumable, normalizePlayer, markTrial, unmarkTrial, chooseContract } from '../game/gear.js';
 import { makeSnapshot, diffEvents, summary } from '../game/events.js';
 
 const listeners = new Set();
@@ -296,4 +296,8 @@ export const gameSummary = () => summary(state.game);
 export async function markSeen() {
   state.snapshot = makeSnapshot(state.game, Date.now());
   await db.set('snapshot', state.snapshot);
+}
+export function chooseWeeklyContract(contractId) {
+  const k = state.game.contracts;
+  return savePlayer(chooseContract(state.player, { weekKey: k.weekKey, weekStart: k.weekStart, offeredIds: k.offered.map((o) => o.contract.id) }, contractId, Date.now()));
 }

@@ -7,11 +7,12 @@
 //   smithy:    [...]                          // fra den tidligere smedje (bevares i gamle gemte spil)
 //   coupons:   [{ id, pct, at, usedAt }],    // rabatkuponer fra den tidligere smedje bruges stadig ved næste køb
 //   trials:    [{ activityId, testId, at }],  // aktiviteter markeret som prøvelse
+//   contracts: { [ugenøgle]: { id, weekStart, at } }  // valgt kontrakt pr. uge
 // }
 import { GEAR, GEAR_CAP, gearById, gearPrice } from '../config/gear.js';
 import { dayKey } from '../util/date.js';
 
-export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [] };
+export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {} };
 export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}) });
 
 /** Hvad har spilleren på til tidspunktet t? slot → { uid, gear } */
@@ -166,4 +167,12 @@ export function markTrial(player, activityId, testId, now) {
 export function unmarkTrial(player, activityId) {
   const p = normalizePlayer(player);
   return { ...p, trials: p.trials.filter((t) => t.activityId !== activityId) };
+}
+
+/** Vælg ugens kontrakt (kun blandt de tilbudte, og kun én gang pr. uge). */
+export function chooseContract(player, { weekKey, weekStart, offeredIds }, contractId, now) {
+  const p = normalizePlayer(player);
+  if (p.contracts[weekKey]) throw new Error('Du har allerede valgt ugens kontrakt');
+  if (!offeredIds.includes(contractId)) throw new Error('Kontrakten tilbydes ikke i denne uge');
+  return { ...p, contracts: { ...p.contracts, [weekKey]: { id: contractId, weekStart, at: now } } };
 }

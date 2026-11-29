@@ -558,3 +558,18 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 .tq-card[data-rarity="legendary"] { animation: legend-glow 2.4s ease-in-out infinite alternate; }
 @keyframes legend-glow { from { box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--legendary) 60%, transparent); } to { box-shadow: 0 6px 32px -2px color-mix(in srgb, var(--legendary) 90%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .tq-card, .tq-card[data-rarity] { animation: none !important; transition: none; } }
+
+/* Kontrakter */
+.contract-options { display: grid; gap: 10px; }
+@media (min-width: 560px) { .contract-options { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.contract-opt { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; }
+.contract-opt.tier-medium { border-color: color-mix(in srgb, var(--rare) 55%, var(--border)); }
+.contract-opt.tier-hard { border-color: color-mix(in srgb, var(--epic) 65%, var(--border)); }
+.contract-opt.confirm { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
+.contract-top { display: flex; justify-content: space-between; align-items: center; }
+.contract-icon { font-size: 1.6rem; }
+.contract-reward { color: #fde68a; font-weight: 700; }
+.contract-cta { margin-top: 4px; font-size: .8rem; font-weight: 800; color: var(--accent); }
+.contract-row { display: flex; gap: 12px; align-items: flex-start; }
+.contract.done { border-color: var(--good); }
+.rest-note { background: color-mix(in srgb, var(--bad) 14%, var(--surface-2)); border-radius: 10px; padding: 8px 10px; margin-top: -4px; }

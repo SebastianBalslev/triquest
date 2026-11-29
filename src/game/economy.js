@@ -3,7 +3,7 @@ import { ECONOMY } from '../config/economy.js';
 import { normalizePlayer } from './gear.js';
 
 /**
- * parts = { cards, bossHistory, badges, newRecordCount, trials, newCells }
+ * parts = { cards, bossHistory, badges, records, trials, contracts, newCells }
  * Returnerer { earned, spent, balance, ledger } – ledger er de enkelte indtægter (nyeste først).
  */
 export function computeGold(parts, player, rates = ECONOMY) {
@@ -15,6 +15,7 @@ export function computeGold(parts, player, rates = ECONOMY) {
   for (const b of (parts.bossHistory ?? []).filter((x) => x.defeated)) ledger.push({ at: b.defeatedAt, amount: rates.boss, kind: 'boss', label: `Boss: ${b.boss.name}` });
   for (const b of (parts.badges ?? []).filter((x) => x.earned)) ledger.push({ at: b.at, amount: rates.badge, kind: 'badge', label: `Badge: ${b.name}` });
   for (const r of parts.records ?? []) ledger.push({ at: r.start, amount: rates.record, kind: 'record', label: `Rekord: ${r.def.label}` });
+  for (const c of parts.contracts ?? []) ledger.push({ at: c.completedAt, amount: c.contract.reward.gold, kind: 'contract', label: `Kontrakt: ${c.contract.name}` });
   for (const t of parts.trials ?? []) ledger.push({ at: t.start, amount: rates.trial, kind: 'trial', label: `Prøvelse: ${t.name}` });
   if (parts.newCells) ledger.push({ at: parts.newCellsAt ?? 0, amount: Math.floor(parts.newCells * rates.newCell), kind: 'explore', label: `Udforskning: ${parts.newCells.toLocaleString('da-DK')} felter` });
   const earned = ledger.reduce((s, x) => s + x.amount, 0);
