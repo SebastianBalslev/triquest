@@ -606,3 +606,15 @@ body[data-frame="stjerne"] .tq-card { background: linear-gradient(145deg, #a78bf
 :root[data-skin="is"] { --bg: #06121c; --surface: #0c2030; --surface-2: #122c40; --surface-3: #1a3a52; --border: #24506e; --accent: #67e8f9; --accent-ink: #083344; }
 :root[data-skin="solnedgang"] { --bg: #1a0b16; --surface: #2a1222; --surface-2: #3a1830; --surface-3: #4c2040; --border: #6a2c56; --accent: #fb923c; --accent-ink: #431407; }
 :root[data-skin="kongelig"] { --bg: #0d0a1f; --surface: #181333; --surface-2: #221a47; --surface-3: #2e2360; --border: #43347f; --accent: #e9c46a; --accent-ink: #2a1d00; }
+
+/* Bosser med personlighed */
+.boss-quote { font-style: italic; color: var(--text); margin: 10px 0 4px; }
+.boss-ability { color: #c4b5fd; margin: 4px 0; }
+.boss-big .boss-icon { width: 76px; height: 76px; font-size: 2.6rem; }
+.boss-choices { display: grid; gap: 10px; margin-bottom: 14px; }
+@media (min-width: 560px) { .boss-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.boss-choice { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 12px; border-radius: 16px; cursor: pointer;
+  border: 2px solid color-mix(in srgb, var(--boss) 55%, var(--border)); background: radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--boss) 20%, transparent), var(--surface-2) 60%); }
+.boss-choice .boss-icon { width: 54px; height: 54px; font-size: 1.9rem; }
+.boss-choice.confirm { border-color: var(--accent); }
+.boss-choice .boss-quote { margin: 0; }

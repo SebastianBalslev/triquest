@@ -10,6 +10,7 @@ import { STREAMS } from '../config/streams.js';
 import { buy, equip, unequip, useConsumable, normalizePlayer, markTrial, unmarkTrial, chooseContract } from '../game/gear.js';
 import { makeSnapshot, diffEvents, summary } from '../game/events.js';
 import { openChest, buyCosmetic, setStyle } from '../game/chests.js';
+import { chooseBoss } from '../game/bosses.js';
 
 const listeners = new Set();
 export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null, snapshot: undefined };
@@ -25,6 +26,11 @@ export async function load() {
   const [activities, settings, strava, garmin, player, snapshot] = await Promise.all([db.getAllActivities(), db.get('settings'), db.get('strava'), db.get('garmin'), db.get('player'), db.get('snapshot')]);
   state.snapshot = snapshot ?? null;
   state.player = normalizePlayer(player);
+  // De nye bosregler (vælg én boss) gælder fra den uge, hvor spilleren første gang åbner denne version.
+  if (state.player.bossRulesFrom == null) {
+    state.player = { ...state.player, bossRulesFrom: Date.now() };
+    await db.set('player', state.player);
+  }
   state.activities = activities ?? [];
   state.strava = strava ?? null;
   state.garmin = garmin ?? null;
@@ -314,3 +320,8 @@ export async function openChestById(id) {
 }
 export const buyCosmeticById = (id) => savePlayer(buyCosmetic(state.player, id, Date.now(), { gold: state.game.gold.balance, badges: new Set(state.game.badges.filter((b) => b.earned).map((b) => b.id)) }));
 export const setStyleItem = (kind, id) => savePlayer(setStyle(state.player, kind, id));
+export function chooseWeeklyBoss(bossId) {
+  const w = state.game.bosses.currentWeek;
+  const choices = chooseBoss(state.player.bossChoice ?? {}, { key: w.key, offeredIds: w.results.map((r) => r.boss.id) }, bossId, Date.now());
+  return savePlayer({ ...state.player, bossChoice: choices });
+}

@@ -11,11 +11,14 @@
 //   chests:    { [kiste-id]: { at, tier, result } }  // åbnede kister
 //   cosmetics: [{ id, at, price, via }]           // ejet kosmetik
 //   style:     { color, hat, frame, title, theme } // kosmetik, der er taget på
+//   bossChoice: { [ugenøgle]: { id, at } }        // valgt boss pr. uge
+//   bossRulesFrom: tidspunkt                      // uger før dette følger de gamle bosregler (alle 3 tæller)
+//   prestige:  antal Ny sæson+-stjerner
 // }
 import { GEAR, GEAR_CAP, gearById, gearPrice } from '../config/gear.js';
 import { dayKey } from '../util/date.js';
 
-export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {} };
+export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0 };
 export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}), style: { ...(p?.style ?? {}) } });
 
 /** Hvad har spilleren på til tidspunktet t? slot → { uid, gear } */

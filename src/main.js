@@ -1,5 +1,5 @@
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss } from './ui/store.js';
 import { renderChests, playChestOpening } from './ui/screens/chests.js';
 import { cosmeticById } from './config/cosmetics.js';
 import { bindContracts } from './ui/screens/contracts.js';
@@ -16,7 +16,7 @@ import { gearById } from './config/gear.js';
 import { toast, html } from './ui/dom.js';
 import { renderHome, renderOnboarding, bindOnboarding } from './ui/screens/home.js';
 import { renderCards, bindCards, bindCardClicks } from './ui/screens/cards.js';
-import { renderBosses } from './ui/screens/bosses.js';
+import { renderBosses, bindBosses } from './ui/screens/bosses.js';
 import { renderBadges } from './ui/screens/badges.js';
 import { renderStats, bindStats } from './ui/screens/stats.js';
 import { renderSettings, bindSettings } from './ui/screens/settings.js';
@@ -103,6 +103,7 @@ const actions = {
   },
   buyCosmetic: (id) => playerAction(() => buyCosmeticById(id), `✨ ${cosmeticById(id)?.name} købt – tag den på under Karakter`),
   setStyle: (kind, id) => playerAction(() => setStyleItem(kind, id)),
+  chooseBoss: (id) => playerAction(() => chooseWeeklyBoss(id), '⚔️ Kampen er i gang!'),
   chooseContract: (id) => playerAction(() => chooseWeeklyContract(id), '📜 Kontrakt valgt – held og lykke!'),
   buy: (id) => playerAction(() => buyGear(id), `🛍️ ${gearById(id)?.name} købt – find den i dit lager under Karakter`),
   equip: (uid) => playerAction(() => equipItem(uid), '✅ Taget på – virker fra din næste tur'),
@@ -252,6 +253,7 @@ function render() {
     bindHero(app, actions, render);
   } else if (r === 'bosses') {
     app.innerHTML = subnav(ADVENTURE_TABS, 'bosser') + renderBosses(g);
+    bindBosses(app, actions, render);
   } else if (r === 'chests') {
     app.innerHTML = renderChests(g);
     app.querySelectorAll('[data-open-chest]').forEach((b) => b.addEventListener('click', () => actions.openChest(b.dataset.openChest)));

@@ -107,12 +107,13 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   });
 
   // 6) Bosser.
-  const weeks = bossWeeks(enriched, bricks, { now, raceScale: race.scale });
-  const bossHistory = weeks.flatMap((w) => w.results.map((r) => ({ ...r, weekStart: w.weekStart, key: w.key, current: w.current })));
+  const weeks = bossWeeks(enriched, bricks, { now, raceScale: race.scale, choices: player.bossChoice ?? {}, rulesFrom: player.bossRulesFrom ?? null, prestige: player.prestige ?? 0 });
+  const bossHistory = weeks.flatMap((w) => w.results.map((r) => ({ ...r, weekStart: w.weekStart, key: w.key, current: w.current, newRules: w.newRules })));
+  const countedBosses = bossHistory.filter((b) => b.counts);
   const currentBosses = weeks.find((w) => w.current)?.results ?? [];
 
   // 7) Point og niveau.
-  const bossPoints = bossHistory.filter((b) => b.defeated).reduce((s, b) => s + b.boss.reward, 0);
+  const bossPoints = countedBosses.filter((b) => b.defeated).reduce((s, b) => s + b.boss.reward, 0);
   const cardPoints = cards.reduce((s, c) => s + c.points, 0);
   const comboPoints = comboCards.reduce((s, c) => s + c.points, 0);
   const trialPoints = trials.length * TRIALS.points;
@@ -120,7 +121,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
 
   // 8) Badges.
   const allCards = [...cards, ...comboCards].sort((a, b) => a.start - b.start);
-  const badges = evaluateBadges({ activities: enriched, bricks, energyDays, cards: allCards, bossHistory, race, maxHr, settings, explorer });
+  const badges = evaluateBadges({ activities: enriched, bricks, energyDays, cards: allCards, bossHistory: countedBosses, race, maxHr, settings, explorer });
 
   // 8a) Ugens kontrakter: tilbuddet afhænger af sæson, klasse og skaderisiko ved ugens start (deterministisk).
   const contractCtx = (ws) => {
@@ -138,14 +139,14 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const offered = drawContracts(curCtx).map((c) => ({ contract: c }));
   const completedContracts = contractResults.filter((r) => r.completed);
 
-  // 8a2) Kister fra prøvelser og kontrakter (bosser kommer til, når en uge bruger de nye bosregler).
-  const chests = earnedChests({ trials, contracts: completedContracts, bosses: [] }).map((c) => ({ ...c, opened: player.chests[c.id] ?? null }));
+  // 8a2) Kister fra prøvelser, kontrakter og bosser (kun uger med de nye bosregler).
+  const chests = earnedChests({ trials, contracts: completedContracts, bosses: countedBosses.filter((b) => b.defeated && b.newRules) }).map((c) => ({ ...c, opened: player.chests[c.id] ?? null }));
 
   // 8b) Guld.
   const newRecordList = [...records.byActivity.values()].flat();
   const gold = computeGold({
     cards: allCards.map((c) => ({ start: c.start, points: c.points, label: c.type === 'combo' ? 'Combo' : c.activity?.name })),
-    bossHistory, badges, records: newRecordList, trials, contracts: completedContracts, chestGold: chestGold(player),
+    bossHistory: countedBosses, badges, records: newRecordList, trials, contracts: completedContracts, chestGold: chestGold(player),
     newCells: explorer.cells.size, newCellsAt: explorer.order.at(-1),
   }, player);
 
@@ -163,7 +164,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     activities: enriched, cards: allCards, activityCards: cards, comboCards, bricks,
     energy: { value: energy, level: energyLevel(energy), hardStreak: lastHard, days: energyDays },
     class: currentClass, season: currentSeason,
-    bosses: { current: currentBosses, weeks, history: bossHistory },
+    bosses: { current: currentBosses, weeks, history: bossHistory, currentWeek: weeks.find((w) => w.current) ?? null },
     badges,
     points: { total: totalPoints, cards: cardPoints, combos: comboPoints, bosses: bossPoints, trials: trialPoints, ...levelFor(totalPoints) },
     weekly: weeklyStats(enriched, allCards, now),

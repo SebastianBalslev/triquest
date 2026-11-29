@@ -66,6 +66,17 @@ function journeyMap(journey, classIcon) {
     ${nodes}</svg></div>`;
 }
 
+function homeBoss(game) {
+  const w = game.bosses.currentWeek;
+  if (!w) return '';
+  if (w.newRules && !w.chosenId) return h`<p class="small">Tre bosser venter: ${w.results.map((r) => `${r.boss.icon} ${r.boss.name}`).join(' · ')}. <a href="#eventyr">Vælg din modstander →</a></p>`;
+  const list = w.results.filter((r) => r.counts);
+  return h`${list.map((b) => h`<div class="row" style="margin-bottom:8px">
+      <span style="font-size:1.4rem" aria-hidden="true">${b.defeated ? '💀' : b.boss.icon}</span>
+      <div style="flex:1;min-width:0"><div class="small"><b>${b.boss.name}</b> <span class="muted">${b.defeated ? 'besejret!' : `${fmtNumber(b.remaining)} ${b.boss.unit} HP tilbage`}</span></div>
+      <div class="bar" style="height:8px;margin-top:4px;background:color-mix(in srgb,var(--bad) 15%,var(--surface-3))"><i style="width:${(1 - b.pct) * 100}%;background:var(--bad)"></i></div></div></div>`)}`;
+}
+
 export function renderHome(game, { go }) {
   const { journey, season, points } = game;
   const cls = game.class;
@@ -124,16 +135,13 @@ export function renderHome(game, { go }) {
     <div class="stat-tiles">
       <div class="tile"><div class="v">${fmtNumber(thisWeek?.points ?? 0)}</div><div class="k">point</div></div>
       <div class="tile"><div class="v">${fmtNumber((thisWeek?.duration ?? 0) / 3600, 1)} t</div><div class="k">træning</div></div>
-      <div class="tile"><div class="v">${game.bosses.current.filter((b) => b.defeated).length}/${game.bosses.current.length}</div><div class="k">bosser fældet</div></div>
+      <div class="tile"><div class="v">${game.bosses.current.filter((b) => b.counts && b.defeated).length}/${Math.max(1, game.bosses.current.filter((b) => b.counts).length)}</div><div class="k">bosser fældet</div></div>
     </div>
   </section>
 
   <section class="panel">
-    <div class="panel-head"><h2>🐉 Ugens bosser</h2><a href="#bosser">Alle →</a></div>
-    ${game.bosses.current.map((b) => h`<div class="row" style="margin-bottom:8px">
-      <span style="font-size:1.4rem" aria-hidden="true">${b.defeated ? '💀' : b.boss.icon}</span>
-      <div style="flex:1;min-width:0"><div class="small"><b>${b.boss.name}</b> <span class="muted">${b.defeated ? 'besejret!' : `${fmtNumber(b.remaining)} ${b.boss.unit} HP tilbage`}</span></div>
-      <div class="bar" style="height:8px;margin-top:4px;background:color-mix(in srgb,var(--bad) 15%,var(--surface-3))"><i style="width:${(1 - b.pct) * 100}%;background:var(--bad)"></i></div></div></div>`)}
+    <div class="panel-head"><h2>🐉 Ugens boss</h2><a href="#eventyr">Til kampen →</a></div>
+    ${homeBoss(game)}
   </section>
 
   <section>
