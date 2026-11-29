@@ -9,6 +9,7 @@ import { summarizeStream } from '../game/streams.js';
 import { STREAMS } from '../config/streams.js';
 import { buy, equip, unequip, useConsumable, normalizePlayer, markTrial, unmarkTrial, chooseContract } from '../game/gear.js';
 import { makeSnapshot, diffEvents, summary } from '../game/events.js';
+import { openChest, buyCosmetic, setStyle } from '../game/chests.js';
 
 const listeners = new Set();
 export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null, snapshot: undefined };
@@ -301,3 +302,15 @@ export function chooseWeeklyContract(contractId) {
   const k = state.game.contracts;
   return savePlayer(chooseContract(state.player, { weekKey: k.weekKey, weekStart: k.weekStart, offeredIds: k.offered.map((o) => o.contract.id) }, contractId, Date.now()));
 }
+
+// ---- Kister og kosmetik ----
+export async function openChestById(id) {
+  const chest = state.game.chests.unopened.find((c) => c.id === id);
+  if (!chest) throw new Error('Kisten findes ikke');
+  const badges = new Set(state.game.badges.filter((b) => b.earned).map((b) => b.id));
+  const { player, result } = openChest(state.player, chest, Date.now(), { badges });
+  await savePlayer(player);
+  return { chest, result };
+}
+export const buyCosmeticById = (id) => savePlayer(buyCosmetic(state.player, id, Date.now(), { gold: state.game.gold.balance, badges: new Set(state.game.badges.filter((b) => b.earned).map((b) => b.id)) }));
+export const setStyleItem = (kind, id) => savePlayer(setStyle(state.player, kind, id));

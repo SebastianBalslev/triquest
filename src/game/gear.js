@@ -8,12 +8,15 @@
 //   coupons:   [{ id, pct, at, usedAt }],    // rabatkuponer fra den tidligere smedje bruges stadig ved næste køb
 //   trials:    [{ activityId, testId, at }],  // aktiviteter markeret som prøvelse
 //   contracts: { [ugenøgle]: { id, weekStart, at } }  // valgt kontrakt pr. uge
+//   chests:    { [kiste-id]: { at, tier, result } }  // åbnede kister
+//   cosmetics: [{ id, at, price, via }]           // ejet kosmetik
+//   style:     { color, hat, frame, title, theme } // kosmetik, der er taget på
 // }
 import { GEAR, GEAR_CAP, gearById, gearPrice } from '../config/gear.js';
 import { dayKey } from '../util/date.js';
 
-export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {} };
-export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}) });
+export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {} };
+export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}), style: { ...(p?.style ?? {}) } });
 
 /** Hvad har spilleren på til tidspunktet t? slot → { uid, gear } */
 export function equippedAt(player, t) {

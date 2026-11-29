@@ -1,5 +1,7 @@
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem } from './ui/store.js';
+import { renderChests, playChestOpening } from './ui/screens/chests.js';
+import { cosmeticById } from './config/cosmetics.js';
 import { bindContracts } from './ui/screens/contracts.js';
 import { playSequence, playSummary, sequenceActive } from './ui/reveal.js';
 import { makeEffects, playSound } from './ui/sfx.js';
@@ -22,13 +24,13 @@ import { renderSettings, bindSettings } from './ui/screens/settings.js';
 const app = document.getElementById('app');
 const ROUTES = {
   '': 'home', rejsen: 'home', kort: 'cards',
-  helt: 'character', karakter: 'character', butik: 'shop', badges: 'badges',
+  helt: 'character', karakter: 'character', butik: 'shop', kister: 'chests', badges: 'badges',
   eventyr: 'bosses', bosser: 'bosses', proevelser: 'trials', udforsker: 'explorer',
   statistik: 'stats', indstillinger: 'settings',
 };
-const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', shop: 'Butik', bosses: 'Bosser', trials: 'Prøvelser', explorer: 'Udforskeren', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
+const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', shop: 'Butik', chests: 'Kister', bosses: 'Bosser', trials: 'Prøvelser', explorer: 'Udforskeren', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
 /** Hvilken fane i bundmenuen hører skærmen til? */
-const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', shop: 'hero', badges: 'hero', bosses: 'adventure', trials: 'adventure', explorer: 'adventure', stats: 'stats' };
+const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', shop: 'hero', chests: 'hero', badges: 'hero', bosses: 'adventure', trials: 'adventure', explorer: 'adventure', stats: 'stats' };
 
 const route = () => ROUTES[location.hash.replace(/^#\/?/, '').split('/')[0]] ?? 'home';
 let lastRoute = null;
@@ -92,6 +94,15 @@ async function playerAction(fn, okMsg) {
 }
 
 const actions = {
+  async openChest(id) {
+    try {
+      const { chest, result } = await openChestById(id);
+      await playChestOpening(chest, result, effects);
+      markSeen();
+    } catch (e) { toast(e.message); }
+  },
+  buyCosmetic: (id) => playerAction(() => buyCosmeticById(id), `✨ ${cosmeticById(id)?.name} købt – tag den på under Karakter`),
+  setStyle: (kind, id) => playerAction(() => setStyleItem(kind, id)),
   chooseContract: (id) => playerAction(() => chooseWeeklyContract(id), '📜 Kontrakt valgt – held og lykke!'),
   buy: (id) => playerAction(() => buyGear(id), `🛍️ ${gearById(id)?.name} købt – find den i dit lager under Karakter`),
   equip: (uid) => playerAction(() => equipItem(uid), '✅ Taget på – virker fra din næste tur'),
@@ -215,6 +226,9 @@ function render() {
   if (r === 'settings') gear.setAttribute('aria-current', 'page'); else gear.removeAttribute('aria-current');
   const g = state.game;
   const scrollTop = r === lastRoute ? window.scrollY : 0;
+  // Kosmetik: farvetema og kortramme gælder hele appen.
+  document.documentElement.dataset.skin = g?.style?.theme ?? '';
+  document.body.dataset.frame = g?.style?.frame ?? '';
 
   if (!isSetUp() && r !== 'settings') {
     document.title = 'TriQuest';
@@ -238,6 +252,9 @@ function render() {
     bindHero(app, actions, render);
   } else if (r === 'bosses') {
     app.innerHTML = subnav(ADVENTURE_TABS, 'bosser') + renderBosses(g);
+  } else if (r === 'chests') {
+    app.innerHTML = renderChests(g);
+    app.querySelectorAll('[data-open-chest]').forEach((b) => b.addEventListener('click', () => actions.openChest(b.dataset.openChest)));
   } else if (r === 'trials') {
     app.innerHTML = subnav(ADVENTURE_TABS, 'proevelser') + renderTrials(g);
   } else if (r === 'explorer') {

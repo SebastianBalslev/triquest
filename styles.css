@@ -573,3 +573,36 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 .contract-row { display: flex; gap: 12px; align-items: flex-start; }
 .contract.done { border-color: var(--good); }
 .rest-note { background: color-mix(in srgb, var(--bad) 14%, var(--surface-2)); border-radius: 10px; padding: 8px 10px; margin-top: -4px; }
+
+/* Kister */
+.chest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.chest-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 10px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface-2); cursor: pointer; text-align: center; }
+.chest-btn.tier-rare { border-color: var(--rare); } .chest-btn.tier-epic { border-color: var(--epic); }
+.chest-icon { font-size: 2.2rem; }
+.chest-banner { display: flex; gap: 12px; align-items: center; border-color: var(--accent); }
+.chest-banner .chest-icon { font-size: 2rem; }
+.odds { margin-bottom: 8px; }
+.chest-anim { font-size: 6rem; line-height: 1; }
+.chest-anim.burst { animation: burst-out .25s ease-in both; }
+@keyframes burst-out { to { transform: scale(1.6); opacity: 0; } }
+.chest-loot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.loot-icon { font-size: 5rem; line-height: 1; filter: drop-shadow(0 0 18px currentColor); }
+
+/* Garderobe og kosmetik */
+.hero-title { font-size: .9rem; font-style: italic; color: #fde68a; margin: 2px 0 4px; }
+.wardrobe-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.wardrobe-row:last-child { border-bottom: 0; }
+.shop-sections a { cursor: pointer; }
+.cos-color { width: 34px; height: 34px; border-radius: 50%; background: var(--c, conic-gradient(#22d3ee, #a78bfa, #34d399, #22d3ee)); display: inline-grid; place-items: center; font-size: 0; }
+
+/* Kortrammer (kosmetik) */
+body[data-frame="skov"] .tq-card { background: linear-gradient(145deg, #1f8a4c, #0f3d24 45%, #1f8a4c); }
+body[data-frame="is"] .tq-card { background: linear-gradient(145deg, #a5f3fc, #0e7490 45%, #e0f2fe); }
+body[data-frame="ild"] .tq-card { background: linear-gradient(145deg, #f97316, #7f1d1d 45%, #facc15); }
+body[data-frame="stjerne"] .tq-card { background: linear-gradient(145deg, #a78bfa, #1e1b4b 30%, #f0abfc 60%, #22d3ee); }
+
+/* Farvetemaer (kosmetik) */
+:root[data-skin="skov"] { --bg: #08140e; --surface: #10241a; --surface-2: #163222; --surface-3: #1f422e; --border: #285a3e; --accent: #4ade80; --accent-ink: #052e16; }
+:root[data-skin="is"] { --bg: #06121c; --surface: #0c2030; --surface-2: #122c40; --surface-3: #1a3a52; --border: #24506e; --accent: #67e8f9; --accent-ink: #083344; }
+:root[data-skin="solnedgang"] { --bg: #1a0b16; --surface: #2a1222; --surface-2: #3a1830; --surface-3: #4c2040; --border: #6a2c56; --accent: #fb923c; --accent-ink: #431407; }
+:root[data-skin="kongelig"] { --bg: #0d0a1f; --surface: #181333; --surface-2: #221a47; --surface-3: #2e2360; --border: #43347f; --accent: #e9c46a; --accent-ink: #2a1d00; }

@@ -45,6 +45,8 @@ function slide(ev, game) {
     case 'contract':
       return html`<div class="rv-big pop">${ev.contract.contract.icon}</div><div class="rv-kicker">Kontrakt gennemført</div><div class="rv-title">${ev.contract.contract.name}</div>
         <div class="rv-sub">${ev.contract.contract.text}</div><div class="rv-sub">🪙 +${fmtNumber(ev.contract.contract.reward.gold)}${ev.contract.contract.reward.chest ? ' · 🎁 kiste' : ''}</div>`;
+    case 'chest':
+      return html`<div class="rv-big pop">${{ common: '📦', rare: '🧰', epic: '🎁' }[ev.chest.tier] ?? '🎁'}</div><div class="rv-kicker">Ny kiste</div><div class="rv-title">${ev.chest.label}</div><div class="rv-sub">Åbn den under Helt → Kister</div>`;
     case 'badge':
       return html`<div class="rv-kicker">Nyt badge</div><div class="badge-icon rv-badge pop" style="--b:${ev.badge.color}">${ev.badge.icon}</div><div class="rv-title">${ev.badge.name}</div><div class="rv-sub">${ev.badge.description}</div>`;
     case 'xp': {

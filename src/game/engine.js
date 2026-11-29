@@ -25,6 +25,7 @@ import { TRIALS } from '../config/trials.js';
 import { exploreCells, explorePoints, visibleCells } from './explorer.js';
 import { drawContracts, contractProgress, contractById } from './contracts.js';
 import { weekKey } from '../util/date.js';
+import { earnedChests, chestGold, resolveStyle, ownedCosmetics } from './chests.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null, sound: false, vibrate: true };
 
@@ -137,11 +138,14 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const offered = drawContracts(curCtx).map((c) => ({ contract: c }));
   const completedContracts = contractResults.filter((r) => r.completed);
 
+  // 8a2) Kister fra prøvelser og kontrakter (bosser kommer til, når en uge bruger de nye bosregler).
+  const chests = earnedChests({ trials, contracts: completedContracts, bosses: [] }).map((c) => ({ ...c, opened: player.chests[c.id] ?? null }));
+
   // 8b) Guld.
   const newRecordList = [...records.byActivity.values()].flat();
   const gold = computeGold({
     cards: allCards.map((c) => ({ start: c.start, points: c.points, label: c.type === 'combo' ? 'Combo' : c.activity?.name })),
-    bossHistory, badges, records: newRecordList, trials, contracts: completedContracts,
+    bossHistory, badges, records: newRecordList, trials, contracts: completedContracts, chestGold: chestGold(player),
     newCells: explorer.cells.size, newCellsAt: explorer.order.at(-1),
   }, player);
 
@@ -168,6 +172,9 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     player,
     gear: { equipped: equippedAt(player, now), inventory: inventory(player, now), coupon: activeCoupon(player) },
     attributes: computeAttributes({ load: { current: acwr(daily, now, firstDay) }, records: recordBoard(records.board), aerobic, activities: enriched, trialBonus: trialAttributeBonus(trials) }),
+    chests: { list: chests, unopened: chests.filter((c) => !c.opened) },
+    style: resolveStyle(player),
+    cosmetics: ownedCosmetics(player),
     contracts: {
       weekKey: curCtx.weekKey, weekStart: thisWeek, offered, restOnly: curCtx.acwrStatus === 'red',
       chosen: contractResults.find((r) => r.weekKey === curCtx.weekKey) ?? null,

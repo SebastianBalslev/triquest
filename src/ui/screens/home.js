@@ -89,6 +89,8 @@ export function renderHome(game, { go }) {
     </div>
   </section>
 
+  ${game.chests.unopened.length ? h`<a class="panel panel-link chest-banner" href="#kister"><span class="chest-icon pop" aria-hidden="true">🎁</span><span><b>Du har ${game.chests.unopened.length} ${game.chests.unopened.length === 1 ? 'uåbnet kiste' : 'uåbnede kister'}</b><br><span class="small muted">Tryk for at åbne</span></span></a>` : ''}
+
   ${raw(renderContracts(game))}
 
   <section class="panel">
