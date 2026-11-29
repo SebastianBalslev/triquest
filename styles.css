@@ -475,7 +475,7 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 
 /* Udforskeren */
 .explore-map-wrap { margin-bottom: 14px; }
-.explore-map { height: min(62vh, 520px); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; background: #0b1020; }
+.explore-map { position: relative; z-index: 0; isolation: isolate; height: min(62vh, 520px); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; background: #0b1020; }
 .explore-fallback { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
 .explore-map .leaflet-control-attribution { background: rgba(11, 16, 32, .8); color: var(--text-2); font-size: 10px; }
 .explore-map .leaflet-control-attribution a { color: #93c5fd; }
