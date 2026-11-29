@@ -3,6 +3,7 @@ import { RACE_DISTANCES } from '../../config/distances.js';
 import { zoneBounds } from '../../game/zones.js';
 import { importers } from '../../data/importers/index.js';
 import { fmtDate, fmtTime } from '../../util/date.js';
+import { EXPLORER } from '../../config/explorer.js';
 
 function garminPanel(state) {
   const c = state.garmin;
@@ -153,11 +154,19 @@ export function renderSettings(state) {
 
     <section class="panel">
       <h2>🔒 Privatzone</h2>
-      <p class="small muted">Skjul felterne omkring fx dit hjem på Udforskerens kort. GPS forlader aldrig din enhed.</p>
-      ${s.privacyZone ? h`<p class="small">Aktiv: ${String(s.privacyZone.lat).replace('.', ',')}, ${String(s.privacyZone.lon).replace('.', ',')} · radius ${s.privacyZone.radius} m</p>` : h`<p class="small">Ingen privatzone.</p>`}
+      <p class="small muted">Skjul felterne omkring fx dit hjem på Udforskerens kort. Felterne tæller stadig med. Din GPS og position forlader aldrig din enhed.</p>
+      ${s.privacyZone ? h`<p class="small">Aktiv: radius <b>${s.privacyZone.radius} m</b>.</p>` : h`<p class="small">Ingen privatzone.</p>`}
+      <div class="grid2">
+        <div class="field"><label for="pz-lat">Breddegrad</label><input id="pz-lat" inputmode="decimal" autocomplete="off" value="${s.privacyZone ? String(s.privacyZone.lat).replace('.', ',') : ''}" placeholder="fx 56,15"></div>
+        <div class="field"><label for="pz-lon">Længdegrad</label><input id="pz-lon" inputmode="decimal" autocomplete="off" value="${s.privacyZone ? String(s.privacyZone.lon).replace('.', ',') : ''}" placeholder="fx 10,20"></div>
+      </div>
+      <div class="field"><label for="pz-radius">Radius</label>
+        <select id="pz-radius">${EXPLORER.privacyRadii.map((r) => h`<option value="${r}" ${(s.privacyZone?.radius ?? 500) === r ? 'selected' : ''}>${r.toLocaleString('da-DK')} m</option>`)}</select></div>
+      <p id="pz-error" class="small" hidden style="color:#fca5a5"></p>
       <div class="row">
-        <a class="btn" href="#udforsker">📍 Vælg på kortet</a>
-        ${s.privacyZone ? h`<button class="btn" id="pz-remove" type="button">Fjern privatzone</button>` : ''}
+        <button class="btn" id="pz-here" type="button">📍 Brug min position</button>
+        <button class="btn btn-primary" id="pz-save" type="button">Gem privatzone</button>
+        ${s.privacyZone ? h`<button class="btn" id="pz-remove" type="button">Fjern</button>` : ''}
       </div>
     </section>
 
@@ -229,6 +238,23 @@ export function bindSettings(root, actions) {
   });
   root.querySelector('#export').addEventListener('click', actions.exportJson);
   root.querySelector('#pz-remove')?.addEventListener('click', () => actions.setPrivacyZone(null));
+  const pzErr = root.querySelector('#pz-error');
+  const showErr = (msg) => { pzErr.textContent = msg; pzErr.hidden = !msg; };
+  root.querySelector('#pz-here')?.addEventListener('click', () => {
+    if (!navigator.geolocation) { showErr('Din browser kan ikke give din position. Skriv koordinaterne i stedet.'); return; }
+    navigator.geolocation.getCurrentPosition((pos) => {
+      root.querySelector('#pz-lat').value = String(Math.round(pos.coords.latitude * 1e5) / 1e5).replace('.', ',');
+      root.querySelector('#pz-lon').value = String(Math.round(pos.coords.longitude * 1e5) / 1e5).replace('.', ',');
+      showErr('');
+    }, () => showErr('Kunne ikke finde din position. Giv adgang til placering, eller skriv koordinaterne.'), { enableHighAccuracy: false, timeout: 10000 });
+  });
+  root.querySelector('#pz-save')?.addEventListener('click', () => {
+    const num = (id) => Number(String(root.querySelector(id).value).trim().replace(',', '.'));
+    const lat = num('#pz-lat'); const lon = num('#pz-lon');
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (!lat && !lon)) { showErr('Angiv en gyldig bredde- og længdegrad, fx 56,15 og 10,20.'); return; }
+    showErr('');
+    actions.setPrivacyZone({ lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, radius: Number(root.querySelector('#pz-radius').value) });
+  });
   root.querySelector('#restore-input').addEventListener('change', (e) => e.target.files[0] && actions.restore(e.target.files[0]));
   const confirmBox = root.querySelector('#reset-confirm');
   root.querySelector('#reset').addEventListener('click', () => { confirmBox.hidden = false; });

@@ -2,7 +2,7 @@
 // GPS forlader aldrig enheden – kun kortbillederne hentes fra OpenStreetMap.
 import { html, h, raw } from '../dom.js';
 import { EXPLORER } from '../../config/explorer.js';
-import { cellBounds, cellCenter, regionOf } from '../../game/geo.js';
+import { cellBounds, regionOf } from '../../game/geo.js';
 import { needsStreams } from '../components.js';
 import { fmtNumber } from '../../util/format.js';
 
@@ -30,7 +30,6 @@ const nextBadge = (total) => EXPLORER.badges.find((n) => n > total) ?? null;
 
 export function renderExplorer(game) {
   const ex = game.explorer;
-  const zone = game.settings.privacyZone;
   const next = nextBadge(ex.total);
   return html`
     <section class="panel">
@@ -43,18 +42,7 @@ export function renderExplorer(game) {
       </div>
       ${next ? h`<div style="margin-top:10px"><div class="small">Næste badge ved <b>${fmtNumber(next)}</b> felter</div><div class="bar" style="height:8px;margin-top:4px"><i style="width:${(ex.total / next) * 100}%"></i></div></div>` : ''}
     </section>
-    ${ex.total ? h`<div class="explore-map-wrap"><div id="explore-map" class="explore-map" role="region" aria-label="Kort over udforskede felter"></div><div id="explore-fallback" class="explore-fallback" hidden></div></div>
-      <section class="panel" id="privatzone">
-        <h2>🔒 Privatzone</h2>
-        <p class="small muted">Skjul felterne omkring fx dit hjem på kortet. Din GPS forlader aldrig din enhed; kortbillederne hentes fra OpenStreetMap ud fra det område, du kigger på.</p>
-        ${zone ? h`<p class="small">Aktiv: radius <b>${fmtNumber(zone.radius)} m</b> (vist som stiplet cirkel). Felterne i zonen tæller stadig med.</p>` : h`<p class="small">Ingen privatzone.</p>`}
-        <div class="row">
-          <label class="small" for="pz-radius">Radius</label>
-          <select id="pz-radius" class="pz-select">${EXPLORER.privacyRadii.map((r) => h`<option value="${r}" ${(zone?.radius ?? 500) === r ? 'selected' : ''}>${fmtNumber(r)} m</option>`)}</select>
-          <button class="btn btn-sm btn-primary" id="pz-set">📍 Sæt ved kortets midte</button>
-          ${zone ? h`<button class="btn btn-sm" id="pz-clear">Fjern</button>` : ''}
-        </div>
-      </section>`
+    ${ex.total ? h`<div class="explore-map-wrap"><div id="explore-map" class="explore-map" role="region" aria-label="Kort over udforskede felter"></div><div id="explore-fallback" class="explore-fallback" hidden></div></div>`
       : raw(needsStreams('Udforskeren bruger GPS-ruterne i dine dataserier.'))}`;
 }
 
@@ -88,13 +76,6 @@ export async function bindExplorer(root, game, actions) {
   if (!el) return;
   const cells = game.explorer.visible;
   const zone = game.settings.privacyZone;
-  root.querySelector('#pz-set')?.addEventListener('click', () => {
-    const radius = Number(root.querySelector('#pz-radius').value);
-    const c = map ? map.getCenter() : (cells.length ? cellCenter(cells[0]) : null);
-    if (!c) return;
-    actions.setPrivacyZone({ lat: Math.round(c.lat * 1e5) / 1e5, lon: Math.round((c.lng ?? c.lon) * 1e5) / 1e5, radius });
-  });
-  root.querySelector('#pz-clear')?.addEventListener('click', () => actions.setPrivacyZone(null));
   const fallback = root.querySelector('#explore-fallback');
   if (!navigator.onLine) { el.hidden = true; drawFallback(fallback, cells, zone); return; }
   let L;
