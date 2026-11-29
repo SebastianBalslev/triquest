@@ -1,0 +1,167 @@
+// Spilmotoren: beregner hele spiltilstanden ud fra aktiviteter + indstillinger.
+// Den er en ren funktion, så den er nem at teste og altid i sync med data.
+import { HISTORY_DAYS, BONUS, BRICK, levelFor } from '../config/game.js';
+import { RACE_DISTANCES, SPORTS, TRI_SPORTS } from '../config/distances.js';
+import { DAY, WEEK, dayKey, startOfWeek, startOfDay } from '../util/date.js';
+import { effectiveMaxHr } from './zones.js';
+import { rawPoints, normalizedPoints, baselineFrom, progressBonus, stabilityBonus, finalPoints } from './points.js';
+import { classFor } from './classes.js';
+import { seasonFor } from './seasons.js';
+import { findBricks } from './combos.js';
+import { energyTimeline, energyLevel } from './energy.js';
+import { rarityFor } from './cards.js';
+import { bossWeeks } from './bosses.js';
+import { evaluateBadges } from './badges.js';
+
+export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, playerName: '', createdAt: null };
+
+export function computeGame(rawActivities, settingsIn = {}, now = Date.now()) {
+  const settings = { ...DEFAULT_SETTINGS, ...settingsIn };
+  const race = RACE_DISTANCES[settings.raceDistance] ?? RACE_DISTANCES.olympic;
+  const raceDate = settings.raceDate ? new Date(settings.raceDate).getTime() : null;
+  const activities = [...rawActivities].filter((a) => a.start <= now).sort((a, b) => a.start - b.start);
+  const maxHr = effectiveMaxHr(settings, activities);
+
+  // 1) Berig aktiviteter med zone og råpoint.
+  const enriched = activities.map((a) => ({ ...a, ...rawPoints(a, maxHr) }));
+
+  // 2) Brick/combo.
+  const bricks = findBricks(enriched);
+  const brickIds = new Set(bricks.flatMap((b) => [b.bike.id, b.run.id]));
+  enriched.forEach((a) => { a.isBrick = brickIds.has(a.id); });
+
+  // 3) Energi dag for dag.
+  const energyDays = energyTimeline(enriched, { until: now, raceDate });
+  const energyByDay = new Map(energyDays.map((d) => [d.key, d]));
+
+  // 4) Aktivitetskort.
+  const cards = [];
+  let lo = 0;
+  for (let i = 0; i < enriched.length; i++) {
+    const a = enriched[i];
+    while (enriched[lo].start < a.start - HISTORY_DAYS * DAY) lo++;
+    const history = enriched.slice(lo, i);
+    const base = normalizedPoints(a.raw, baselineFrom(history));
+    const bonuses = [];
+    const cls = classFor(history);
+    if (cls.weakest && a.sport === cls.weakest) bonuses.push({ label: `Svagest disciplin (${SPORTS[a.sport].short})`, pct: BONUS.weakestSport });
+    const season = seasonFor(a.start, raceDate);
+    if (season.bonus.test(a, { maxHr })) bonuses.push({ label: season.bonus.label, pct: season.bonus.pct });
+    if (progressBonus(a, history)) bonuses.push({ label: 'Sund fremgang', pct: BONUS.progress });
+    if (stabilityBonus(a, history)) bonuses.push({ label: 'Stabilitet', pct: BONUS.stability });
+    const day = energyByDay.get(dayKey(a.start));
+    const energyFactor = day?.factor ?? 1;
+    const points = finalPoints(base, bonuses, energyFactor);
+    cards.push({
+      id: a.id, type: 'activity', activity: a, sport: a.sport, start: a.start,
+      zone: a.zone, method: a.method, raw: a.raw, base: Math.round(base), bonuses,
+      energyFactor, energyLabel: day?.label ?? 'Frisk', points,
+      rarity: rarityFor(points, bonuses.length), season: season.id, classId: cls.id, isBrick: a.isBrick,
+    });
+  }
+  const cardById = new Map(cards.map((c) => [c.id, c]));
+
+  // 5) Combo-kort.
+  const comboCards = bricks.map((b) => {
+    const sum = (cardById.get(b.bike.id)?.points ?? 0) + (cardById.get(b.run.id)?.points ?? 0);
+    const points = Math.max(BRICK.minPoints, Math.round(sum * BRICK.shareOfPoints));
+    return { id: b.id, type: 'combo', start: b.run.start, sport: 'combo', brick: b, points, rarity: points >= 120 ? 'legendary' : 'epic', bonuses: [] };
+  });
+
+  // 6) Bosser.
+  const weeks = bossWeeks(enriched, bricks, { now, raceScale: race.scale });
+  const bossHistory = weeks.flatMap((w) => w.results.map((r) => ({ ...r, weekStart: w.weekStart, key: w.key, current: w.current })));
+  const currentBosses = weeks.find((w) => w.current)?.results ?? [];
+
+  // 7) Point og niveau.
+  const bossPoints = bossHistory.filter((b) => b.defeated).reduce((s, b) => s + b.boss.reward, 0);
+  const cardPoints = cards.reduce((s, c) => s + c.points, 0);
+  const comboPoints = comboCards.reduce((s, c) => s + c.points, 0);
+  const totalPoints = cardPoints + comboPoints + bossPoints;
+
+  // 8) Badges.
+  const allCards = [...cards, ...comboCards].sort((a, b) => a.start - b.start);
+  const badges = evaluateBadges({ activities: enriched, bricks, energyDays, cards: allCards, bossHistory, race, maxHr, settings });
+
+  // 9) Aktuel status.
+  const recent = enriched.filter((a) => a.start > now - HISTORY_DAYS * DAY);
+  const currentClass = classFor(recent);
+  const currentSeason = seasonFor(now, raceDate);
+  const today = energyDays[energyDays.length - 1];
+  const energy = today ? today.end : 80;
+  const lastHard = today?.hardStreak ?? 0;
+
+  return {
+    settings, race, raceDate, maxHr, now,
+    activities: enriched, cards: allCards, activityCards: cards, comboCards, bricks,
+    energy: { value: energy, level: energyLevel(energy), hardStreak: lastHard, days: energyDays },
+    class: currentClass, season: currentSeason,
+    bosses: { current: currentBosses, weeks, history: bossHistory },
+    badges,
+    points: { total: totalPoints, cards: cardPoints, combos: comboPoints, bosses: bossPoints, ...levelFor(totalPoints) },
+    weekly: weeklyStats(enriched, allCards, now),
+    journey: journey(allCards, settings, raceDate, now, enriched),
+  };
+}
+
+/** Ugestatistik (op til 26 uger tilbage). */
+export function weeklyStats(activities, cards, now, maxWeeks = 26) {
+  if (!activities.length) return [];
+  const first = Math.max(startOfWeek(activities[0].start), startOfWeek(now) - (maxWeeks - 1) * WEEK);
+  const out = [];
+  for (let w = first; w <= startOfWeek(now); w += WEEK) {
+    const ws = startOfWeek(w + 3 * DAY);
+    const we = ws + WEEK;
+    const row = { weekStart: ws, points: 0, duration: 0, count: 0, sports: {} };
+    for (const s of [...TRI_SPORTS, 'other']) row.sports[s] = { duration: 0, distance: 0, count: 0 };
+    for (const a of activities) {
+      if (a.start < ws || a.start >= we) continue;
+      row.sports[a.sport].duration += a.duration;
+      row.sports[a.sport].distance += a.distance;
+      row.sports[a.sport].count++;
+      row.duration += a.duration;
+      row.count++;
+    }
+    row.points = cards.filter((c) => c.start >= ws && c.start < we).reduce((s, c) => s + c.points, 0);
+    out.push(row);
+    w = ws;
+  }
+  return out;
+}
+
+const STAGE_NAMES = {
+  base: ['Basislejren', 'Skovstien', 'Lyngheden', 'Klitterne', 'Fjordstien', 'Engen', 'Bøgeskoven', 'Moselandet'],
+  build: ['Bjergpasset', 'Stenbruddet', 'Vindmøllebakken', 'Ørnereden', 'Kløften', 'Højderyggen'],
+  peak: ['Toppen', 'Skyborgen', 'Tindernes Kam'],
+  taper: ['Nedstigningen', 'Havnen'],
+};
+
+/** Rejsen mod løbsdagen: én etape pr. uge. */
+export function journey(cards, settings, raceDate, now, activities = []) {
+  if (!raceDate) return { stages: [], progress: 0, raceDate: null };
+  const raceWeek = startOfWeek(raceDate);
+  let startT = settings.createdAt ? Math.min(settings.createdAt, now) : now;
+  if (activities.length) startT = Math.min(startT, activities[0].start);
+  let start = startOfWeek(startT);
+  start = Math.max(start, raceWeek - 29 * WEEK); // højst 30 etaper
+  if (start > raceWeek) start = raceWeek;
+  const stages = [];
+  const counters = {};
+  for (let w = start; w <= raceWeek; w += WEEK) {
+    const ws = startOfWeek(w + 3 * DAY);
+    const season = seasonFor(ws, raceDate);
+    const names = STAGE_NAMES[season.id];
+    counters[season.id] ??= 0;
+    const name = ws === raceWeek ? 'Målstregen' : names[counters[season.id]++ % names.length];
+    const points = cards.filter((c) => c.start >= ws && c.start < ws + WEEK).reduce((s, c) => s + c.points, 0);
+    stages.push({
+      weekStart: ws, name, season: season.id, points,
+      status: ws + WEEK <= startOfWeek(now) ? 'done' : ws === startOfWeek(now) ? 'current' : 'future',
+      isRace: ws === raceWeek,
+    });
+    w = ws;
+  }
+  const total = raceDate - start;
+  const progress = total > 0 ? Math.min(1, Math.max(0, (now - start) / total)) : 1;
+  return { stages, progress, raceDate, daysToRace: Math.round((startOfDay(raceDate) - startOfDay(now)) / DAY) };
+}
