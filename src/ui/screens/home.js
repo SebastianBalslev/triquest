@@ -113,7 +113,7 @@ export function renderHome(game, { go }) {
   </section>
 
   <section class="panel" style="margin-top:14px">
-    <div class="panel-head"><h2>Denne uge</h2><a href="#/statistik">Statistik →</a></div>
+    <div class="panel-head"><h2>Denne uge</h2><a href="#statistik">Statistik →</a></div>
     <div class="stat-tiles">
       <div class="tile"><div class="v">${fmtNumber(thisWeek?.points ?? 0)}</div><div class="k">point</div></div>
       <div class="tile"><div class="v">${fmtNumber((thisWeek?.duration ?? 0) / 3600, 1)} t</div><div class="k">træning</div></div>
@@ -122,7 +122,7 @@ export function renderHome(game, { go }) {
   </section>
 
   <section class="panel">
-    <div class="panel-head"><h2>🐉 Ugens bosser</h2><a href="#/bosser">Alle →</a></div>
+    <div class="panel-head"><h2>🐉 Ugens bosser</h2><a href="#bosser">Alle →</a></div>
     ${game.bosses.current.map((b) => h`<div class="row" style="margin-bottom:8px">
       <span style="font-size:1.4rem" aria-hidden="true">${b.defeated ? '💀' : b.boss.icon}</span>
       <div style="flex:1;min-width:0"><div class="small"><b>${b.boss.name}</b> <span class="muted">${b.defeated ? 'besejret!' : `${fmtNumber(b.remaining)} ${b.boss.unit} HP tilbage`}</span></div>
@@ -130,9 +130,9 @@ export function renderHome(game, { go }) {
   </section>
 
   <section>
-    <div class="panel-head"><h2>Seneste kort</h2><a href="#/kort">Se alle ${game.cards.length} →</a></div>
+    <div class="panel-head"><h2>Seneste kort</h2><a href="#kort">Se alle ${game.cards.length} →</a></div>
     ${latest.length ? h`<div class="card-grid">${latest.map((c) => raw(activityCard(c)))}</div>`
-      : raw(emptyState('🃏', 'Ingen kort endnu', 'Importér dine træninger fra Garmin, eller prøv med eksempeldata.', '<a class="btn btn-primary" href="#/indstillinger">Importér træning</a>'))}
+      : raw(emptyState('🃏', 'Ingen kort endnu', 'Importér dine træninger fra Garmin, eller prøv med eksempeldata.', '<a class="btn btn-primary" href="#indstillinger">Importér træning</a>'))}
   </section>`;
 }
 

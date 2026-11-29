@@ -10,7 +10,7 @@ import { renderSettings, bindSettings } from './ui/screens/settings.js';
 
 const app = document.getElementById('app');
 const ROUTES = {
-  '': 'home', kort: 'cards', bosser: 'bosses', badges: 'badges', statistik: 'stats', indstillinger: 'settings',
+  '': 'home', rejsen: 'home', kort: 'cards', bosser: 'bosses', badges: 'badges', statistik: 'stats', indstillinger: 'settings',
 };
 const TITLES = { home: 'Rejsen', cards: 'Kortsamling', bosses: 'Bosser', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
 
@@ -63,9 +63,8 @@ const actions = {
     }
   },
   async reset() {
-    if (!confirm('Vil du slette alle aktiviteter og indstillinger? Det kan ikke fortrydes.')) return;
     await resetAll();
-    location.hash = '#/';
+    location.hash = '#rejsen';
     toast('Alt er nulstillet');
   },
 };

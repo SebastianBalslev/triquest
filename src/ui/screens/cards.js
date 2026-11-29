@@ -7,7 +7,7 @@ const view = { sport: 'all', rarity: 'all', limit: 30 };
 
 export function renderCards(game) {
   if (!game.cards.length) {
-    return emptyState('🃏', 'Ingen kort endnu', 'Hver træning bliver til et samlekort. Importér dine træninger for at komme i gang.', '<a class="btn btn-primary" href="#/indstillinger">Importér træning</a>');
+    return emptyState('🃏', 'Ingen kort endnu', 'Hver træning bliver til et samlekort. Importér dine træninger for at komme i gang.', '<a class="btn btn-primary" href="#indstillinger">Importér træning</a>');
   }
   const list = [...game.cards].reverse().filter((c) => (view.sport === 'all' || c.sport === view.sport) && (view.rarity === 'all' || c.rarity === view.rarity));
   const counts = Object.fromEntries(RARITY.map((r) => [r.id, game.cards.filter((c) => c.rarity === r.id).length]));

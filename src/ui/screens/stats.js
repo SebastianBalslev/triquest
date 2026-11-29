@@ -9,7 +9,7 @@ const SERIES = ['swim', 'bike', 'run', 'other'].map((k) => ({ key: k, name: SPOR
 const wk = (t) => `U${isoWeek(t).week}`;
 
 export function renderStats(game) {
-  if (!game.activities.length) return emptyState('📊', 'Ingen statistik endnu', 'Importér træning for at se dine uger.', '<a class="btn btn-primary" href="#/indstillinger">Importér træning</a>');
+  if (!game.activities.length) return emptyState('📊', 'Ingen statistik endnu', 'Importér træning for at se dine uger.', '<a class="btn btn-primary" href="#indstillinger">Importér træning</a>');
   const weeks = game.weekly.slice(-12);
   const last4 = game.weekly.slice(-5, -1).length ? game.weekly.slice(-5, -1) : game.weekly.slice(-4);
   const avgHours = last4.reduce((s, w) => s + w.duration, 0) / last4.length / 3600;

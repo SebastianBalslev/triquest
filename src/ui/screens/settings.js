@@ -55,6 +55,11 @@ export function renderSettings(state) {
       <h2>⚠️ Nulstil</h2>
       <p class="small muted">Sletter alle aktiviteter og indstillinger på denne enhed. Det kan ikke fortrydes.</p>
       <button class="btn btn-danger" id="reset">Nulstil alt</button>
+      <div id="reset-confirm" class="row" hidden style="margin-top:10px">
+        <span class="small">Er du sikker? Alt slettes.</span>
+        <button class="btn btn-danger" id="reset-yes">Ja, slet alt</button>
+        <button class="btn" id="reset-no">Fortryd</button>
+      </div>
     </section>
 
     <p class="tiny muted" style="text-align:center">TriQuest v0.1 · ${state.activities.length} aktiviteter gemt lokalt</p>`;
@@ -81,5 +86,8 @@ export function bindSettings(root, actions) {
   });
   root.querySelector('#export').addEventListener('click', actions.exportJson);
   root.querySelector('#restore-input').addEventListener('change', (e) => e.target.files[0] && actions.restore(e.target.files[0]));
-  root.querySelector('#reset').addEventListener('click', actions.reset);
+  const confirmBox = root.querySelector('#reset-confirm');
+  root.querySelector('#reset').addEventListener('click', () => { confirmBox.hidden = false; });
+  root.querySelector('#reset-no').addEventListener('click', () => { confirmBox.hidden = true; });
+  root.querySelector('#reset-yes').addEventListener('click', actions.reset);
 }
