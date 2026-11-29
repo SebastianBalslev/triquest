@@ -1,6 +1,6 @@
 // TriQuest service worker: app-skallen caches, så appen virker offline.
 // Fillisten og VERSION genereres af `npm run sw` (scripts/build-sw.js).
-const VERSION = 'triquest-02b109f61b';
+const VERSION = 'triquest-a8e1fb71d6';
 const ASSETS = [
   './',
   './icons/icon-192.png',

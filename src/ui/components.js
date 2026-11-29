@@ -68,6 +68,8 @@ export function activityCard(card) {
 }
 
 /** Kompakt samlekort til kortsamlingen. Hele kortet vises ved tryk. */
+const fmtClockShort = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+
 export function miniCard(card) {
   const isCombo = card.type === 'combo';
   const a = isCombo ? card.brick.bike : card.activity;
@@ -76,12 +78,16 @@ export function miniCard(card) {
   const title = isCombo ? 'Combo: Brick' : activityTitle(a);
   let main;
   let sub;
+  let extra = '';
   if (isCombo) {
     main = `${fmtDistance(card.brick.bike.distance, 'bike')} + ${fmtDistance(card.brick.run.distance, 'run')}`;
     sub = `${card.brick.gapMin} min skift`;
   } else {
     main = a.distance ? fmtDistance(a.distance, a.sport) : fmtDuration(a.duration);
     sub = [a.distance ? fmtDuration(a.duration) : null, card.zone ? `Z${card.zone}` : null].filter(Boolean).join(' · ');
+    const sp = a.distance && a.duration ? a.distance / a.duration : null;
+    const pace = !sp || a.sport === 'other' ? null : a.sport === 'bike' ? `${fmtNumber(sp * 3.6, 1)} km/t` : a.sport === 'swim' ? `${fmtClockShort(100 / sp)}/100m` : `${fmtClockShort(1000 / sp)}/km`;
+    extra = [pace, a.avgHr ? `♥ ${a.avgHr}` : null, a.ascent ? `↑ ${fmtNumber(a.ascent)} m` : null].filter(Boolean).join(' · ');
   }
   const extras = isCombo ? 0 : card.bonuses.length + (card.isBrick ? 1 : 0);
   return html`<button class="tq-card tq-mini s-${sport}" data-rarity="${card.rarity}" data-card="${card.id}" aria-label="${rarityName(card.rarity)} kort: ${title}, ${card.points} point">
@@ -95,6 +101,7 @@ export function miniCard(card) {
       <span class="mini-date">${fmtDate(a.start)}</span>
       <div class="mini-main">${main}</div>
       <div class="mini-sub">${sub || ' '}</div>
+      ${extra ? h`<div class="mini-sub mini-extra">${extra}</div>` : ''}
       <div class="mini-foot">
         <span class="rarity-label">${rarityName(card.rarity)}</span>
         ${extras ? h`<span class="mini-bonus" title="${extras} bonusser">+${extras}</span>` : ''}

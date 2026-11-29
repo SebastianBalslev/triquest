@@ -679,3 +679,18 @@ body[data-frame="stjerne"] .tq-card { background: linear-gradient(145deg, #a78bf
 .best-split td { color: var(--good); font-weight: 800; }
 .route-svg { width: 100%; height: auto; display: block; background: var(--surface-2); border-radius: 12px; }
 @media (max-width: 360px) { .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Kortsamling: listevisning */
+.view-toggle { display: flex; gap: 6px; }
+.view-toggle .chip { min-height: 34px; padding: 4px 12px; }
+.mini-extra { color: var(--text-2); font-size: .68rem; }
+.card-table-wrap { margin: 0 -4px; }
+.card-table { font-size: .8rem; }
+.card-table th, .card-table td { white-space: nowrap; padding: 8px 6px; }
+.card-table td:nth-child(2) { max-width: 160px; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.card-table th:nth-child(2) { text-align: left; }
+.card-table tbody tr { cursor: pointer; }
+.card-table tbody tr:hover td, .card-table tbody tr:focus-visible td { background: var(--surface-2); }
+.card-table tr.r-rare td:last-child { color: var(--rare); } .card-table tr.r-epic td:last-child { color: var(--epic); } .card-table tr.r-legendary td:last-child { color: var(--legendary); font-weight: 800; }
+.sort-btn { background: none; border: 0; padding: 0; color: var(--text-2); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.sort-btn[aria-sort="ascending"], .sort-btn[aria-sort="descending"] { color: var(--text); }
