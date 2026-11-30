@@ -712,3 +712,22 @@ body[data-frame] .tq-card.archived { background: linear-gradient(145deg, #4b5563
 .mat-gain li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--border); }
 .mat-cost { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .mat-cost .short { color: var(--danger, #f87171); }
+
+/* Værksted */
+.bike-svg { display: block; width: 100%; max-width: 360px; margin: 6px auto; height: auto; }
+.bike-svg.small { max-width: 160px; margin: 0 auto 6px; }
+.comp-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.comp-item { padding: 10px; border-radius: 12px; background: var(--surface-2); }
+.comp-top { display: flex; gap: 10px; align-items: flex-start; }
+.comp-icon { font-size: 1.4rem; line-height: 1.2; }
+.comp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.lvl-pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+.lvl-pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-3, #2a3358); }
+.lvl-pips i.on { background: var(--accent, #facc15); }
+.wear-row { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin-top: 6px; }
+.bar.wear { height: 6px; }
+.bar.wear i { background: #34d399; }
+.bar.wear.warn i { background: #f59e0b; }
+.bar.wear.worn i { background: #ef4444; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(255,255,255,.3); }
+.slot-tile.bike-tile { text-decoration: none; color: inherit; }

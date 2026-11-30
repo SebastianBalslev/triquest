@@ -30,6 +30,8 @@ import { chapters, mentorMessages } from './story.js';
 import { prognosisFromGame, prepFromGame, finaleState } from './finale.js';
 import { gameStartOf, isPrehistory } from './startpack.js';
 import { computeMaterials } from './materials.js';
+import { simulateWorkshop, shoeWear } from './workshop.js';
+import { GEAR_CAP } from '../config/gear.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null, sound: false, vibrate: true, avatar: null, avatarColor: null };
 
@@ -63,8 +65,19 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const brickIds = new Set(bricks.flatMap((b) => [b.bike.id, b.run.id]));
   enriched.forEach((a) => { a.isBrick = brickIds.has(a.id); });
 
-  // 3) Energi dag for dag.
-  const energyDays = energyTimeline(enriched, { until: now, raceDate, boosts: energyBoosts(player) });
+  const post = enriched.filter((a) => !isPrehistory(a, gameStart));
+  const bricksPost = bricks.filter((b) => !isPrehistory(b.bike, gameStart));
+
+  // 2a) Værkstedet: hvilken cykel, slid, cykeldele og mesterskab (kun ture efter startdatoen).
+  const shop = simulateWorkshop(post, player, now);
+
+  // 3) Energi dag for dag (engangsudstyr + sadlen efter lange ture).
+  const boosts = energyBoosts(player);
+  for (const a of post) {
+    const e = shop.byActivity.get(a.id)?.energy;
+    if (e) boosts.set(dayKey(a.start), (boosts.get(dayKey(a.start)) ?? 0) + e);
+  }
+  const energyDays = energyTimeline(enriched, { until: now, raceDate, boosts });
   const energyByDay = new Map(energyDays.map((d) => [d.key, d]));
 
   // 3a) Udforskeren: nye felter pr. tur.
@@ -72,9 +85,6 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
 
   // 3b) Personlige rekorder (kronologisk, så hvert kort ved, om det satte en ny rekord).
   const records = computeRecords(enriched);
-
-  const post = enriched.filter((a) => !isPrehistory(a, gameStart));
-  const bricksPost = bricks.filter((b) => !isPrehistory(b.bike, gameStart));
 
   // 4) Aktivitetskort.
   const cards = [];
@@ -91,8 +101,9 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     if (season.bonus.test(a, { maxHr })) bonuses.push({ label: season.bonus.label, pct: season.bonus.pct });
     if (progressBonus(a, history)) bonuses.push({ label: 'Sund fremgang', pct: BONUS.progress });
     if (stabilityBonus(a, history)) bonuses.push({ label: 'Stabilitet', pct: BONUS.stability });
-    // Udstyr virker kun, hvis det var taget på, før turen startede (ingen point bagud).
-    bonuses.push(...gearBonuses(a, player).filter((b) => b.pct > 0));
+    // Udstyr virker kun, hvis det var taget på, før turen startede (ingen point bagud). Cykel og cykeldele deler loftet.
+    const fx = shop.byActivity.get(a.id);
+    bonuses.push(...gearBonuses(a, player, GEAR_CAP, { extra: fx?.points ?? [], worn: fx?.wornShoes }).filter((b) => b.pct > 0));
     const archived = isPrehistory(a, gameStart);
     // Rekorder i forhistorien er udgangspunktet – kun nye rekorder efter start giver bonus.
     const newRecords = archived ? [] : records.byActivity.get(a.id) ?? [];
@@ -110,6 +121,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
       // Sjældenheden afspejler træningen, ikke nye felter i Udforskeren.
       rarity: rarityFor(wouldPoints - explore, bonuses.length), season: season.id, classId: cls.id, isBrick: a.isBrick,
       newRecords, newCells, explorePoints: explore, archived, wouldPoints,
+      bike: fx?.bike ?? null, goldPct: fx?.goldPct ?? 0, wornParts: fx?.worn ?? [],
     });
   }
   const cardById = new Map(cards.map((c) => [c.id, c]));
@@ -177,7 +189,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
 
   // 8a3) Materialer (kun efter startdatoen).
   const materials = computeMaterials({
-    activities: post, maxHr,
+    activities: post, maxHr, modsFor: (a) => shop.byActivity.get(a.id)?.mats,
     restDays: energyDays.filter((d) => d.type === 'rest' && d.t >= gameStart && d.t + DAY <= now),
     bosses: countedBosses.filter((b) => b.defeated), chests: chests.filter((c) => !c.carried),
     extra: carry?.materials ? [{ at: carry.at, mats: carry.materials, label: 'Tidligere sæsoner' }] : [],
@@ -187,7 +199,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const newRecordList = [...records.byActivity.values()].flat().filter((r) => r.start >= gameStart);
   const newCellsPost = explorerPost.order.length;
   const gold = computeGold({
-    cards: allCards.map((c) => ({ start: c.start, points: c.points, label: c.type === 'combo' ? 'Combo' : c.activity?.name })),
+    cards: allCards.map((c) => ({ start: c.start, points: c.points, goldPct: c.goldPct ?? 0, label: c.type === 'combo' ? 'Combo' : c.activity?.name })),
     bossHistory: countedBosses, badges: badges.filter((b) => !b.carried), records: newRecordList, trials: trialsPost, contracts: completedContracts, chestGold: chestGold(player),
     newCells: newCellsPost, newCellsAt: explorerPost.order.at(-1), carriedGold: carry?.goldEarned ?? 0, carriedAt: carry?.at ?? 0,
   }, player);
@@ -215,6 +227,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     materials,
     player,
     gear: { equipped: equippedAt(player, now), inventory: inventory(player, now), coupon: activeCoupon(player) },
+    workshop: { ...shop, shoes: shoeWear(shop, inventory(player, now)) },
     attributes: computeAttributes({ load: { current: acwr(daily, now, firstDay) }, records: recordBoard(records.board), aerobic, activities: enriched, trialBonus: trialAttributeBonus(trials) }),
     chests: { list: chests, unopened: chests.filter((c) => !c.opened) },
     style: resolveStyle(player),

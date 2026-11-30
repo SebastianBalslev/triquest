@@ -46,6 +46,7 @@ export function stravaToActivity(s) {
   if (subSport) a.subSport = subSport;
   if (a.sport !== 'swim') a.waterTemp = null;
   a.stravaId = s.id;
+  if (s.gear_id) a.gearId = String(s.gear_id); // Stravas cykel/sko – kan kobles til en cykel i værkstedet
   return a;
 }
 

@@ -1,7 +1,7 @@
 // Fælles aktivitetsformat for alle kilder (FIT, CSV, eksempeldata og senere Garmin API).
 //
 // Activity = {
-//   id, source, sport: 'swim'|'bike'|'run'|'other', subSport: 'pool'|'openwater'|'road'|'indoor'|'mtb'|'trail'|'treadmill'|null,
+//   id, source, sport: 'swim'|'bike'|'run'|'other', subSport: 'pool'|'openwater'|'road'|'gravel'|'indoor'|'mtb'|'trail'|'treadmill'|null,
 //   name, start (epoch ms), duration (sek.), distance (m), avgHr, maxHr, ascent (m), waterTemp (°C), rawType
 // }
 
@@ -12,7 +12,8 @@ const RULES = [
   { re: /(swim|svøm|bassin|pool)/, sport: 'swim', sub: 'pool' },
   { re: /(mountain|mtb|bjergcykl)/, sport: 'bike', sub: 'mtb' },
   { re: /(indoor[ _-]?cycl|indendørs[ _-]?cykl|virtual[ _-]?ride|virtuel|spinning|hometrainer|trainer|zwift)/, sport: 'bike', sub: 'indoor' },
-  { re: /(cykl|cycl|bik(e|ing)|ride|gravel|landevej|road|e-?bike)/, sport: 'bike', sub: 'road' },
+  { re: /(gravel|grus)/, sport: 'bike', sub: 'gravel' },
+  { re: /(cykl|cycl|bik(e|ing)|ride|landevej|road|e-?bike)/, sport: 'bike', sub: 'road' },
   { re: /(trail)/, sport: 'run', sub: 'trail' },
   { re: /(treadmill|løbebånd)/, sport: 'run', sub: 'treadmill' },
   { re: /(run|løb|jog)/, sport: 'run', sub: 'road' },

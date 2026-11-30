@@ -1,6 +1,8 @@
 // Guld: optjent ud fra spillet minus brugt i butikken. Ren JS.
 import { ECONOMY } from '../config/economy.js';
 import { normalizePlayer } from './gear.js';
+import { gearById } from '../config/gear.js';
+import { workshopGoldSpent } from './workshop.js';
 
 /**
  * parts = { cards, bossHistory, badges, records, trials, contracts, newCells }
@@ -9,7 +11,7 @@ import { normalizePlayer } from './gear.js';
 export function computeGold(parts, player, rates = ECONOMY) {
   const ledger = [];
   for (const c of parts.cards ?? []) {
-    const g = Math.floor((c.points ?? 0) * rates.goldPerPoint);
+    const g = Math.floor((c.points ?? 0) * rates.goldPerPoint * (1 + (c.goldPct ?? 0)));
     if (g > 0) ledger.push({ at: c.start, amount: g, kind: 'card', label: c.label ?? 'Træning' });
   }
   for (const b of (parts.bossHistory ?? []).filter((x) => x.defeated)) ledger.push({ at: b.defeatedAt, amount: rates.boss, kind: 'boss', label: `Boss: ${b.boss.name}` });
@@ -22,6 +24,8 @@ export function computeGold(parts, player, rates = ECONOMY) {
   const pl = normalizePlayer(player);
   for (const c of parts.chestGold ?? []) ledger.push({ at: c.at, amount: c.amount, kind: 'chest', label: 'Kiste' });
   const earnedNow = ledger.reduce((s, x) => s + x.amount, 0);
-  const spent = pl.purchases.reduce((s, p) => s + (p.price ?? 0), 0) + pl.cosmetics.reduce((s, c) => s + (c.price ?? 0), 0);
+  // Udstyr, der ikke længere findes (fx de gamle cykeldele, der er flyttet til værkstedet), refunderes.
+  const spent = pl.purchases.filter((p) => gearById(p.gearId)).reduce((s, p) => s + (p.price ?? 0), 0)
+    + pl.cosmetics.reduce((s, c) => s + (c.price ?? 0), 0) + workshopGoldSpent(pl);
   return { earned: earnedNow, spent, balance: earnedNow - spent, ledger: ledger.sort((a, b) => b.at - a.at) };
 }

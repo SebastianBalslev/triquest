@@ -16,13 +16,16 @@
 //   prestige:  antal Ny sæson+-stjerner
 //   races:     [{ raceDate, distance, finish, splits, prognosis, grade, prepGrade, ... }]  // Hall of Fame
 //   startPack: { xp, veteran, months, chest, at }  // startpakke ved første import (gemt én gang)
-//   carry:     { xp, goldEarned, badges, chests, at } // overført fra tidligere sæsoner (Ny sæson+)
+//   carry:     { xp, goldEarned, badges, chests, materials, at } // overført fra tidligere sæsoner (Ny sæson+)
+//   workshop:  { bikes: [{ id, at, price }], active: [{ at, bike }], upgrades: [{ at, bike, comp, level, cost }],
+//                services: [{ at, bike, comp } | { at, uid }], links: { [stravaGearId]: cykel }, paint: { [cykel]: lak } }
 // }
 import { GEAR, GEAR_CAP, gearById, gearPrice } from '../config/gear.js';
 import { dayKey } from '../util/date.js';
 
-export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0, races: [], startPack: null, carry: null };
-export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}), style: { ...(p?.style ?? {}) } });
+export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0, races: [], startPack: null, carry: null, workshop: null };
+export const EMPTY_WORKSHOP = { bikes: [], active: [], upgrades: [], services: [], links: {}, paint: {} };
+export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}), style: { ...(p?.style ?? {}) }, workshop: { ...EMPTY_WORKSHOP, ...(p?.workshop ?? {}) } });
 
 /** Hvad har spilleren på til tidspunktet t? slot → { uid, gear } */
 export function equippedAt(player, t) {
@@ -62,6 +65,7 @@ export function gearApplies(gear, a) {
   if (w.cold && !isCold(a)) return false;
   if (w.minMinutes && (a.duration ?? 0) < w.minMinutes * 60) return false;
   if (w.hasHr && !a.avgHr) return false;
+  if (w.maxAscentPerKm != null && (!(a.distance > 0) || ((a.ascent ?? 0) / (a.distance / 1000)) >= w.maxAscentPerKm)) return false;
   if (w.brick && !a.isBrick) return false;
   if (w.early || w.late) {
     const h = new Date(a.start).getHours();
@@ -72,20 +76,32 @@ export function gearApplies(gear, a) {
 
 /**
  * Udstyrsbonusser for en aktivitet ud fra det udstyr, spilleren havde på, da turen startede.
- * Den samlede bonus holdes under GEAR_CAP (fx +30 %), så balancen holder.
+ * `extra` er andre rene pointbonusser (cykel, cykeldele, færdigheder, underklasse, sæt) – de deler loftet.
+ * `worn` er uid'er på slidt udstyr (halv bonus). Den samlede bonus holdes under GEAR_CAP (fx +30 %).
  */
-export function gearBonuses(a, player, cap = GEAR_CAP) {
+export function gearBonuses(a, player, cap = GEAR_CAP, { extra = [], worn = null } = {}) {
   const eq = equippedAt(player, a.start);
+  const list = [];
+  for (const { uid, gear } of Object.values(eq)) {
+    if (!gear?.bonus || !gearApplies(gear, a)) continue;
+    const isWorn = worn?.has(uid);
+    list.push({ label: `Udstyr: ${gear.name}${isWorn ? ' (slidt)' : ''}`, pct: isWorn ? gear.bonus.pct / 2 : gear.bonus.pct, gear: gear.id, worn: isWorn || undefined });
+  }
+  list.push(...extra.filter((b) => b.pct > 0));
+  return capBonuses(list, cap);
+}
+
+/** Læg bonusser sammen (største først) under et fælles loft. Beskårne bonusser markeres. */
+export function capBonuses(list, cap = GEAR_CAP) {
   const out = [];
   let total = 0;
-  for (const { gear } of Object.values(eq).sort((x, y) => (y.gear.bonus?.pct ?? 0) - (x.gear.bonus?.pct ?? 0))) {
-    if (!gear?.bonus || !gearApplies(gear, a)) continue;
-    const pct = Math.min(gear.bonus.pct, Math.max(0, cap - total));
-    if (pct <= 0) { out.push({ label: `Udstyr: ${gear.name}`, pct: 0, gear: gear.id, capped: true }); continue; }
+  for (const b of [...list].sort((x, y) => y.pct - x.pct)) {
+    const pct = Math.min(b.pct, Math.max(0, cap - total));
+    if (pct <= 0) { out.push({ ...b, pct: 0, capped: true }); continue; }
     total += pct;
-    out.push({ label: `Udstyr: ${gear.name}`, pct: Math.round(pct * 1000) / 1000, gear: gear.id, capped: pct < gear.bonus.pct });
+    out.push({ ...b, pct: Math.round(pct * 1000) / 1000, capped: pct < b.pct - 1e-9 });
   }
-  return out.filter((b) => b.pct > 0 || b.capped);
+  return out;
 }
 
 /** Energi fra brugt engangsudstyr: dayKey → ekstra energi (lægges til ved dagens slutning). */

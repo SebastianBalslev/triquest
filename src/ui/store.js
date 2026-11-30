@@ -13,6 +13,7 @@ import { openChest, buyCosmetic, setStyle } from '../game/chests.js';
 import { chooseBoss } from '../game/bosses.js';
 import { recordRace, newSeasonPlus, parseClock, carryFromGame } from '../game/finale.js';
 import { computeStartPack } from '../game/startpack.js';
+import { buyBike, setActiveBike, upgradeComponent, serviceComponent, serviceShoes, linkStravaGear, setPaint } from '../game/workshop.js';
 
 const listeners = new Set();
 export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null, snapshot: undefined };
@@ -378,3 +379,22 @@ export async function startNewSeason(goal) {
   await db.set('player', next.player);
   await saveSettings({ raceDistance: next.settings.raceDistance, raceDate: next.settings.raceDate, createdAt: next.settings.createdAt });
 }
+
+// ---- Værkstedet ----
+/** Det, værkstedet skal vide om spilleren lige nu. */
+export function workshopContext() {
+  const g = state.game;
+  return {
+    gold: g.gold.balance, materials: g.materials.balance, level: g.points.level,
+    bikes: g.workshop.bikes, shoes: g.workshop.shoes,
+    areas: new Set((g.areas?.list ?? []).filter((a) => a.unlocked).map((a) => a.area.id)),
+    areaNames: Object.fromEntries((g.areas?.list ?? []).map((a) => [a.area.id, a.area.name])),
+  };
+}
+export const buyBikeById = (id) => savePlayer(buyBike(state.player, id, Date.now(), workshopContext()));
+export const activateBike = (id) => savePlayer(setActiveBike(state.player, id, Date.now()));
+export const upgradeBikePart = (bike, comp) => savePlayer(upgradeComponent(state.player, bike, comp, Date.now(), workshopContext()));
+export const serviceBikePart = (bike, comp) => savePlayer(serviceComponent(state.player, bike, comp, Date.now(), workshopContext()));
+export const serviceShoesById = (uid) => savePlayer(serviceShoes(state.player, uid, Date.now(), workshopContext()));
+export const linkGear = (gearId, bike) => savePlayer(linkStravaGear(state.player, gearId, bike));
+export const paintBike = (bike, paint) => savePlayer(setPaint(state.player, bike, paint, workshopContext()));

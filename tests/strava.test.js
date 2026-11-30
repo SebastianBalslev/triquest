@@ -8,7 +8,7 @@ const base = { id: 111, name: 'Morgenløb', start_date: '2026-11-02T05:30:00Z', 
 test('Strava-sportsgrene normaliseres', () => {
   const cases = [
     ['Run', 'run', 'road'], ['TrailRun', 'run', 'trail'], ['VirtualRun', 'run', 'road'],
-    ['Ride', 'bike', 'road'], ['VirtualRide', 'bike', 'indoor'], ['GravelRide', 'bike', 'road'], ['MountainBikeRide', 'bike', 'mtb'], ['EBikeRide', 'bike', 'road'],
+    ['Ride', 'bike', 'road'], ['VirtualRide', 'bike', 'indoor'], ['GravelRide', 'bike', 'gravel'], ['MountainBikeRide', 'bike', 'mtb'], ['EBikeRide', 'bike', 'road'],
     ['Swim', 'swim', 'openwater'], ['WeightTraining', 'other', null], ['Walk', 'other', null], ['Workout', 'other', null], ['Rowing', 'other', null],
   ];
   for (const [type, sport, sub] of cases) {

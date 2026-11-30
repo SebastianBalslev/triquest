@@ -78,13 +78,13 @@ test('udstyrsbetingelser: sportsgren, åbent vand, zone, kulde og tid på dagen'
 });
 
 test('loft over den samlede udstyrsbonus', () => {
-  // Cykel: Aerohjelm 6 + Trisuit 6 + Klikpedalsko 6 + Tidskørselscykel 15 + Multisport-ur 7 = 40 % → loft 30 %
+  // Cykel: Aerohjelm 6 + Trisuit 6 + Klikpedalsko 6 + Multisport-ur 7 + TT-cykel fra værkstedet 10 = 35 % → loft 30 %
   let p = EMPTY_PLAYER;
-  for (const id of ['aerohjelm', 'trisuit', 'cykelsko', 'tt-cykel', 'gps-ur']) {
+  for (const id of ['aerohjelm', 'trisuit', 'cykelsko', 'gps-ur']) {
     p = buy(p, id, T, ctx(10000, { level: 20 }));
     p = equip(p, p.purchases.at(-1).uid, T + 1);
   }
-  const b = gearBonuses({ sport: 'bike', start: T + 10, duration: 3600 }, p);
+  const b = gearBonuses({ sport: 'bike', start: T + 10, duration: 3600 }, p, GEAR_CAP, { extra: [{ label: 'Cykel: TT-cykel', pct: 0.1 }] });
   const total = b.reduce((s, x) => s + x.pct, 0);
   assert.ok(Math.abs(total - GEAR_CAP) < 1e-9, `samlet ${total}`);
   assert.ok(b.some((x) => x.capped), 'mindst én bonus er beskåret');

@@ -12,7 +12,7 @@ import { cosmeticLock } from '../../game/chests.js';
 import { renderHallOfFame } from './finale.js';
 import { MATERIALS } from '../../config/materials.js';
 
-export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges']];
+export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['vaerksted', 'vaerksted', 'Værksted'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges']];
 export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser'], ['udforsker', 'udforsker', 'Udforsker']];
 
 export function subnav(tabs, current) {
@@ -52,6 +52,14 @@ function slotTile(game, slot) {
   </div>`;
 }
 
+/** Den aktive cykel – fører til værkstedet. */
+function bikeTile(game) {
+  const b = game.workshop.bikes.find((x) => x.active);
+  const worn = b.components.some((c) => c.worn);
+  return h`<a href="#vaerksted" class="slot-tile filled bike-tile" style="--r:var(--rare)" title="Cykel: ${b.bike.name}">
+    <span class="slot-icon" aria-hidden="true">${b.bike.icon}</span><span class="slot-name">Cykel${worn ? ' ⚠️' : ''}</span><span class="slot-item">${b.bike.name}</span></a>`;
+}
+
 /** Samlet aktiv udstyrsbonus pr. sportsgren (en tænkt typisk tur – betingelser som kulde/zone vises separat). */
 function gearSummary(game) {
   const items = Object.values(game.gear.equipped).map((e) => e.gear).filter((g) => g.bonus);
@@ -78,7 +86,7 @@ export function renderCharacter(game) {
       <div class="paperdoll">
         <div class="slot-col">${SLOTS.slice(0, 3).map((s) => slotTile(game, s))}</div>
         <div class="figure-wrap">${raw(figure(game))}</div>
-        <div class="slot-col">${SLOTS.slice(3).map((s) => slotTile(game, s))}</div>
+        <div class="slot-col">${SLOTS.slice(3).map((s) => slotTile(game, s))}${bikeTile(game)}</div>
       </div>
       <div class="hero-meta">
         <h1 style="margin:0">${game.settings.playerName || game.class.name}${game.prestige ? h` <span class="prestige" title="Prestige ${game.prestige}">${'✦'.repeat(Math.min(game.prestige, 5))}${game.prestige > 5 ? game.prestige : ''}</span>` : ''}</h1>

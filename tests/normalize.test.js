@@ -12,7 +12,7 @@ const cases = [
   ['Indendørs cykling', 'bike', 'indoor'],
   ['Virtual Ride', 'bike', 'indoor'],
   ['Mountainbike', 'bike', 'mtb'],
-  ['Gravel Cycling', 'bike', 'road'],
+  ['Gravel Cycling', 'bike', 'gravel'],
   ['Løb', 'run', 'road'],
   ['Trailløb', 'run', 'trail'],
   ['Løbebånd', 'run', 'treadmill'],
