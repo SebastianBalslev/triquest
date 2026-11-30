@@ -41,13 +41,14 @@ test('slid: drivlinjen slides efter 3.000 km og giver halv effekt, indtil den se
 test('opgraderingspriser stiger og kræver guld + materialer', () => {
   const drive = componentById('drivlinje');
   const costs = [2, 3, 4, 5].map((l) => upgradeCost(drive, l));
-  assert.deepEqual(costs[0], { gold: 150, mats: { bolte: 20 } });
+  assert.deepEqual(costs.map((c) => c.mats.bolte), [40, 90, 180, 320]);
+  assert.deepEqual(costs[0], { gold: 150, mats: { bolte: 40 } });
   assert.ok(costs.every((c, i) => i === 0 || (c.gold > costs[i - 1].gold && c.mats.bolte > costs[i - 1].mats.bolte)));
-  assert.deepEqual(upgradeCost(componentById('stel'), 2), { gold: 150, mats: { kulfiber: 20, bolte: 10 } });
+  assert.deepEqual(upgradeCost(componentById('stel'), 2), { gold: 150, mats: { kulfiber: 40, bolte: 20 } });
   assert.equal(upgradeCost(drive, 6), null);
   const sim = simulateWorkshop([], null, T0);
   assert.throws(() => upgradeComponent(null, 'landevej', 'drivlinje', T0, rich(sim, { gold: 100 })), /Mangler 50 guld/);
-  assert.throws(() => upgradeComponent(null, 'landevej', 'drivlinje', T0, rich(sim, { materials: { bolte: 5 } })), /Mangler 15 bolte/);
+  assert.throws(() => upgradeComponent(null, 'landevej', 'drivlinje', T0, rich(sim, { materials: { bolte: 5 } })), /Mangler 35 bolte/);
   assert.throws(() => upgradeComponent(null, 'gravel', 'drivlinje', T0, rich(sim)), /ejer ikke/);
   assert.ok(serviceCost(4).gold > serviceCost(1).gold);
 });

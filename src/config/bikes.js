@@ -31,7 +31,7 @@ export const MAX_COMPONENT_LEVEL = 5;
 /** Pris for at opgradere TIL et niveau: guld + materialer (første materiale fuldt, de øvrige halvt). */
 export const UPGRADE_COST = {
   gold: { 2: 150, 3: 350, 4: 700, 5: 1400 },
-  mats: { 2: 20, 3: 45, 4: 90, 5: 160 },
+  mats: { 2: 40, 3: 90, 4: 180, 5: 320 },
 };
 
 /** Service af en slidt komponent (nulstiller slid). Prisen stiger med komponentens niveau. */
