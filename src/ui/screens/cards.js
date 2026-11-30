@@ -11,7 +11,9 @@ const FILTERS = [['all', 'Alle'], ['swim', '🏊 Svøm'], ['bike', '🚴 Cykel']
 const RARITY_RANK = { common: 1, rare: 2, epic: 3, legendary: 4 };
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('triquest-kortvisning') ?? '{}'); } catch { /* ingen lagring */ }
-const view = { sport: 'all', rarity: 'all', limit: 40, mode: saved.mode ?? 'cards', sort: 'start', dir: -1 };
+// Arkivkort (forhistorie) er skjult, indtil man selv trykker dem frem.
+const view = { sport: 'all', rarity: 'all', limit: 40, mode: saved.mode ?? 'cards', sort: 'start', dir: -1, showArchive: saved.showArchive ?? false };
+const saveView = () => { try { localStorage.setItem('triquest-kortvisning', JSON.stringify({ mode: view.mode, showArchive: view.showArchive })); } catch { /* ingen lagring */ } };
 
 /** Tempo/fart pr. sportsgren som tekst og som tal til sortering (højere = hurtigere). */
 export function paceOf(a) {
@@ -53,7 +55,7 @@ export function renderCards(game) {
   if (!game.cards.length) {
     return emptyState('🃏', 'Ingen kort endnu', 'Hver træning bliver til et samlekort. Importér dine træninger for at komme i gang.', '<a class="btn btn-primary" href="#indstillinger">Importér træning</a>');
   }
-  const rarityOk = (c) => (view.rarity === 'all' ? true : view.rarity === 'archive' ? c.archived : !c.archived && c.rarity === view.rarity);
+  const rarityOk = (c) => (view.rarity === 'all' ? view.showArchive || !c.archived : view.rarity === 'archive' ? c.archived : !c.archived && c.rarity === view.rarity);
   const list = [...game.cards].reverse().filter((c) => (view.sport === 'all' || c.sport === view.sport) && rarityOk(c));
   const live = game.cards.filter((c) => !c.archived);
   const archivedCount = game.cards.length - live.length;
@@ -68,13 +70,15 @@ export function renderCards(game) {
       </div>
     </div>
     <p class="muted small" style="margin-top:6px">${live.length} kort · ${RARITY.slice().reverse().map((r) => `${counts[r.id]} ${r.name.toLowerCase()}`).join(' · ')}${archivedCount ? ` · ${archivedCount} arkivkort` : ''}</p>
-    ${archivedCount ? h`<details class="archive-note"><summary>🗄️ ${archivedCount} arkivkort fra før din startdato${game.prehistory?.gameStart ? ` (${fmtShortDate(game.prehistory.gameStart)})` : ''}</summary>
+    ${archivedCount ? h`<div class="archive-toggle"><span class="small muted">${view.showArchive || view.rarity === 'archive' ? `${archivedCount} arkivkort vises` : `${archivedCount} arkivkort er skjult`}</span>
+      <button class="btn btn-sm" id="toggle-archive" aria-pressed="${view.showArchive}">${view.showArchive ? 'Skjul arkivkort' : 'Vis arkivkort'}</button></div>` : ''}
+    ${archivedCount && (view.showArchive || view.rarity === 'archive') ? h`<details class="archive-note"><summary>🗄️ ${archivedCount} arkivkort fra før din startdato${game.prehistory?.gameStart ? ` (${fmtShortDate(game.prehistory.gameStart)})` : ''}</summary>
       <p class="small" style="margin:6px 0 0">Ture fra før du startede spillet er din forhistorie. De bruges til dine zoner, din klasse, skaderisiko, statistik, egenskaber og rekorder – men giver ingen point, guld, boss-skade, badges eller udforskning. Sådan kan gamle filer ikke give et kæmpe forspring. Til gengæld gav din forhistorie en startpakke${game.startPack ? h` (+${fmtNumber(game.startPack.xp)} XP${game.startPack.veteran ? ', titlen «Veteran»' : ''} og en kiste)` : ''}.</p></details>` : ''}
     <div class="chips" role="group" aria-label="Filtrér på sportsgren">${FILTERS.map(([id, label]) => h`<button class="chip" data-sport="${id}" aria-pressed="${view.sport === id}">${label}</button>`)}</div>
     <div class="chips" role="group" aria-label="Filtrér på sjældenhed">
       <button class="chip" data-rarity="all" aria-pressed="${view.rarity === 'all'}">Alle grader</button>
       ${RARITY.slice().reverse().map((r) => h`<button class="chip" data-rarity="${r.id}" aria-pressed="${view.rarity === r.id}">${r.name}</button>`)}
-      ${archivedCount ? h`<button class="chip" data-rarity="archive" aria-pressed="${view.rarity === 'archive'}">🗄️ Arkiv</button>` : ''}
+      ${archivedCount && view.showArchive ? h`<button class="chip" data-rarity="archive" aria-pressed="${view.rarity === 'archive'}">🗄️ Arkiv</button>` : ''}
     </div>
     ${list.length ? h`<p class="small muted" style="margin:-4px 0 10px">${list.length} vist · ${fmtDuration(totals.sec)} · ${fmtNumber(totals.dist / 1000)} km · ${fmtNumber(totals.pts)} point</p>` : ''}
     ${!list.length ? raw(emptyState('🔍', 'Ingen kort her', 'Prøv et andet filter.'))
@@ -88,7 +92,7 @@ export function bindCards(root, game, rerender) {
   root.querySelectorAll('.chip[data-rarity]').forEach((b) => b.addEventListener('click', () => { view.rarity = b.dataset.rarity; view.limit = 40; rerender(); }));
   root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
     view.mode = b.dataset.mode;
-    try { localStorage.setItem('triquest-kortvisning', JSON.stringify({ mode: view.mode })); } catch { /* ingen lagring */ }
+    saveView();
     rerender();
   }));
   root.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => {
@@ -97,6 +101,13 @@ export function bindCards(root, game, rerender) {
     else { view.sort = key; view.dir = key === 'name' ? 1 : -1; }
     rerender();
   }));
+  root.querySelector('#toggle-archive')?.addEventListener('click', () => {
+    view.showArchive = !view.showArchive;
+    if (!view.showArchive && view.rarity === 'archive') view.rarity = 'all';
+    view.limit = 40;
+    saveView();
+    rerender();
+  });
   root.querySelector('#more')?.addEventListener('click', () => { view.limit += 40; rerender(); });
   bindCardClicks(root, game);
 }
