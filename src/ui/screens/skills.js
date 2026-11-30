@@ -10,7 +10,7 @@ import { GEAR } from '../../config/gear.js';
 /** Milepæle: hvad låser hvert mesterskabsniveau op (udstyr og færdigheder med krav). */
 export function milestones(sport) {
   const out = [];
-  for (const g of GEAR) if (g.unlock?.mastery?.[sport]) out.push({ level: g.unlock.mastery[sport], icon: g.icon, label: `Udstyr: ${g.name}` });
+  for (const g of GEAR) if (g.unlock?.mastery?.[sport]) out.push({ level: g.unlock.mastery[sport], icon: '', label: `Udstyr: ${g.name}` });
   for (const s of SKILLS) if (s.unlock?.mastery?.[sport]) out.push({ level: s.unlock.mastery[sport], icon: s.icon, label: `Færdighed: ${s.name}` });
   return out.sort((a, b) => a.level - b.level);
 }

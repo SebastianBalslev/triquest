@@ -111,7 +111,7 @@ export function areaTrack(game) {
           <p class="tiny muted" style="margin:2px 0 6px">${a.area.text}</p>
           ${a.reqs.length && !a.unlocked ? h`<ul class="req-list">${a.reqs.map((r) => h`<li class="${r.done ? 'done' : ''}"><span>${r.done ? '✓' : '○'} ${r.label}</span><span class="num tiny">${fmtNumber(Math.min(r.have, r.need))}/${fmtNumber(r.need)}</span></li>`)}</ul>` : ''}
           <div class="tiny">Bosser: ${a.area.bosses.map((id) => `${bossName[id]?.icon ?? ''} ${bossName[id]?.name ?? id}`).join(' · ')}</div>
-          ${items.length || bikes.length ? h`<div class="tiny">Varer: ${[...bikes.map((b) => `${b.icon} ${b.name}`), ...items.map((g) => `${g.icon} ${g.name}`)].join(' · ')}</div>` : ''}
+          ${items.length || bikes.length ? h`<div class="tiny">Varer: ${[...bikes.map((b) => `${b.icon} ${b.name}`), ...items.map((g) => g.name)].join(' · ')}</div>` : ''}
         </li>`;
       })}</ul>
       <p class="tiny muted">Ugens 3 bosser trækkes fra de områder, du havde låst op, da ugen startede. Kun træning efter startdatoen tæller mod kravene.</p>

@@ -7,14 +7,16 @@ import { MATERIALS } from '../../config/materials.js';
 import { upgradeCost, serviceCost, bikeLockReason } from '../../game/workshop.js';
 import { canAfford } from '../../game/materials.js';
 import { fmtNumber } from '../../util/format.js';
+import { gearIcon } from '../art/gearIcons.js';
+import { uiIcon, coin } from '../art/uiIcons.js';
 
 const view = { bike: null, confirm: null };
 
 const matName = Object.fromEntries(MATERIALS.map((m) => [m.id, m]));
 export function costLabel(cost, have) {
   const parts = [];
-  if (cost.gold) parts.push(h`<span class="${have && have.gold < cost.gold ? 'short' : ''}">🪙 ${fmtNumber(cost.gold)}</span>`);
-  for (const [k, v] of Object.entries(cost.mats ?? {})) parts.push(h`<span class="${have && (have.materials[k] ?? 0) < v ? 'short' : ''}" title="${matName[k]?.name}">${matName[k]?.icon} ${fmtNumber(v)}</span>`);
+  if (cost.gold) parts.push(h`<span class="${have && have.gold < cost.gold ? 'short' : ''}">${raw(coin(16))} ${fmtNumber(cost.gold)}</span>`);
+  for (const [k, v] of Object.entries(cost.mats ?? {})) parts.push(h`<span class="${have && (have.materials[k] ?? 0) < v ? 'short' : ''}" title="${matName[k]?.name}">${raw(uiIcon(k, 16))} ${fmtNumber(v)}</span>`);
   return h`<span class="mat-cost">${parts}</span>`;
 }
 
@@ -110,7 +112,7 @@ export function renderWorkshop(game, ctx) {
     <section class="panel">
       <h2>👟 Løbesko</h2>
       ${game.workshop.shoes.length ? h`<ul class="comp-list">${game.workshop.shoes.map((s) => h`<li class="comp-item">
-        <div class="comp-top"><span class="comp-icon" aria-hidden="true">${s.gear.icon}</span><div style="flex:1"><b>${s.gear.name}</b>${s.equipped ? h` <span class="pill">På</span>` : ''}<div class="tiny muted">${s.worn ? 'Slidt – halv bonus, indtil de får nye såler' : s.gear.text}</div></div></div>
+        <div class="comp-top"><span class="comp-icon">${raw(gearIcon(s.gear, { size: 32 }))}</span><div style="flex:1"><b>${s.gear.name}</b>${s.equipped ? h` <span class="pill">På</span>` : ''}<div class="tiny muted">${s.worn ? 'Slidt – halv bonus, indtil de får nye såler' : s.gear.text}</div></div></div>
         <div class="tiny muted wear-row"><span>Slid ${fmtNumber(Math.round(s.km))}/${fmtNumber(s.gear.wearKm)} km</span>${wearBar(s.wear, s.worn)}</div>
         ${s.km > 0 ? h`<div class="comp-actions"><button class="btn btn-sm ${s.worn ? 'btn-primary' : ''}" data-ws-shoe="${s.uid}" ${canAfford(SHOE_SERVICE_COST, have).ok ? '' : 'disabled'}>🛠️ Nye såler</button> ${costLabel(SHOE_SERVICE_COST, have)}</div>` : ''}
       </li>`)}</ul>` : h`<p class="small muted">Løbesko fra butikken slides efter ca. 700 km. Du har ingen endnu.</p>`}

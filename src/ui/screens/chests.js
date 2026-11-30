@@ -3,6 +3,7 @@ import { html, h, raw } from '../dom.js';
 import { CHESTS } from '../../config/chests.js';
 import { cosmeticById, COSMETIC_KINDS } from '../../config/cosmetics.js';
 import { gearById, GEAR_RARITY } from '../../config/gear.js';
+import { gearIcon } from '../art/gearIcons.js';
 import { fmtNumber } from '../../util/format.js';
 import { fmtDate } from '../../util/date.js';
 import { countUp, wait } from '../fx.js';
@@ -19,7 +20,7 @@ export function describeResult(r) {
     return { icon: c?.kind === 'hat' ? c.value : kind?.icon ?? '✨', name: c?.name ?? r.id, sub: `${kind?.name ?? 'Kosmetik'} · ${GEAR_RARITY[c?.rarity]?.name ?? ''}`, rarity: c?.rarity };
   }
   const g = gearById(r.id);
-  return { icon: g?.icon ?? '🎒', name: g?.name ?? r.id, sub: `Udstyr · ${GEAR_RARITY[g?.rarity]?.name ?? ''} · ${g?.text ?? ''}`, rarity: g?.rarity };
+  return { icon: g?.icon ?? '🎒', svg: g ? gearIcon(g, { size: 56 }) : null, name: g?.name ?? r.id, sub: `Udstyr · ${GEAR_RARITY[g?.rarity]?.name ?? ''} · ${g?.text ?? ''}`, rarity: g?.rarity };
 }
 
 function oddsTable(tier) {
@@ -47,7 +48,7 @@ export function renderChests(game) {
     </section>
     ${opened.length ? h`<section class="panel"><h2>Åbnede kister</h2><ul class="history-list">${opened.slice(0, 12).map((c) => {
       const d = describeResult(c.opened.result);
-      return h`<li><span aria-hidden="true">${CHESTS[c.tier].icon}</span><span style="flex:1">${d.icon} ${d.name}<br><span class="tiny muted">${c.label}</span></span><span class="tiny muted">${fmtDate(c.opened.at)}</span></li>`;
+      return h`<li><span aria-hidden="true">${CHESTS[c.tier].icon}</span><span style="flex:1">${d.svg ? raw(d.svg.replace('width="56" height="56"', 'width="20" height="20"')) : d.icon} ${d.name}<br><span class="tiny muted">${c.label}</span></span><span class="tiny muted">${fmtDate(c.opened.at)}</span></li>`;
     })}</ul></section>` : ''}`;
 }
 
@@ -63,7 +64,7 @@ export function playChestOpening(chest, result, hooks = {}) {
       <div class="rv-kicker">${CHESTS[chest.tier].name}</div>
       <div class="chest-anim"><span class="chest-big">${CHESTS[chest.tier].icon}</span></div>
       <div class="chest-loot" hidden>
-        <div class="loot-icon rv-rarity pop" data-rarity="${d.rarity ?? 'common'}">${d.icon}</div>
+        <div class="loot-icon rv-rarity pop" data-rarity="${d.rarity ?? 'common'}">${d.svg ? raw(d.svg) : d.icon}</div>
         <div class="rv-title">${result.kind === 'gold' ? h`<span data-gold>0</span> guld` : d.name}</div>
         <div class="rv-sub">${d.sub}</div>
       </div>
