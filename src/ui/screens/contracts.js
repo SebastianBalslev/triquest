@@ -31,11 +31,10 @@ export function renderContracts(game) {
     <div class="contract-options">${k.offered.map((o) => {
       const c = o.contract;
       const confirming = view.confirm === c.id;
-      return h`<button class="contract-opt tier-${c.tier} ${confirming ? 'confirm' : ''}" data-contract="${c.id}">
-        <div class="contract-top"><span class="contract-icon" aria-hidden="true">${c.icon}</span><span class="pill">${TIER[c.tier]}</span></div>
-        <b>${c.name}</b><span class="small">${c.text}</span>
-        <span class="small contract-reward">${reward(c)}</span>
-        <span class="contract-cta">${confirming ? 'Tryk igen for at vælge' : 'Vælg'}</span>
+      return h`<button class="contract-opt compact tier-${c.tier} ${confirming ? 'confirm' : ''}" data-contract="${c.id}">
+        <span class="contract-icon" aria-hidden="true">${c.icon}</span>
+        <span class="contract-body"><span class="c-title"><b>${c.name}</b><span class="pill tiny">${TIER[c.tier]}</span></span><span class="small">${c.text}</span><span class="small contract-reward">${reward(c)}</span></span>
+        <span class="contract-cta">${confirming ? 'Bekræft' : 'Vælg'}</span>
       </button>`;
     })}</div>
   </section>`;

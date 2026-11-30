@@ -826,3 +826,26 @@ h2.ico-h { display: flex; }
 .seg-badge { display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: rgba(148, 163, 184, .25); font-size: .68rem; line-height: 18px; }
 .segmented button[aria-selected="true"] .seg-badge { background: rgba(17, 24, 39, .2); }
 .chip-ico { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Rejsen: samlet top med nøgletal */
+.home-top .hero { margin-bottom: 12px; }
+.home-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.home-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: var(--surface-2); text-decoration: none; color: inherit; min-width: 0; }
+.home-stat .k { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); }
+.home-stat .v { font-size: 1.25rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.home-stat .s { font-size: .72rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-stat .st-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--st); flex: none; }
+.mini-bar { height: 4px; border-radius: 2px; background: var(--surface-3, #2a3358); overflow: hidden; }
+.mini-bar i { display: block; height: 100%; background: var(--accent, #facc15); }
+.home-sub { font-size: .9rem; margin: 14px 0 8px; }
+.home-chapter { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.home-chapter summary { cursor: pointer; }
+.home-status { display: grid; gap: 10px; }
+.status-row { display: flex; gap: 10px; align-items: center; }
+.status-ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--surface-2); font-size: 1.3rem; flex: none; }
+.contract-opt.compact { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; }
+.contract-opt.compact .contract-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.contract-opt.compact .contract-body .pill { align-self: flex-start; }
+.contract-opt.compact .contract-cta { margin: 0; white-space: nowrap; }
+.contract-opt.compact .contract-icon { font-size: 1.5rem; }
+.contract-opt.compact .c-title { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

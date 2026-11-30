@@ -1,5 +1,6 @@
 import { html, h, raw } from '../dom.js';
-import { activityCard, energyWidget, emptyState, loadIndicator } from '../components.js';
+import { emptyState } from '../components.js';
+import { ACWR_STATUS } from '../../config/load.js';
 import { renderContracts } from './contracts.js';
 import { MENTOR } from '../../config/story.js';
 import { renderFinale, renderNewSeason } from './finale.js';
@@ -71,18 +72,6 @@ function journeyMap(journey, classIcon) {
     ${nodes}</svg></div>`;
 }
 
-function chapterCard(game) {
-  const cur = game.chapters.find((c) => c.current) ?? game.chapters.find((c) => c.unlocked);
-  if (!cur) return '';
-  return html`<section class="panel chapter">
-    <div class="panel-head"><h2>📖 ${cur.title}</h2><span class="muted small">${game.chapters.filter((c) => c.unlocked).length}/${game.chapters.length} kapitler</span></div>
-    <p class="small chapter-text">${cur.text}</p>
-    <details><summary>Alle kapitler</summary>
-      <ul class="chapter-list">${game.chapters.map((c) => h`<li class="${c.unlocked ? '' : 'locked'}"><b>${c.unlocked ? '📖' : '🔒'} ${c.title}</b>${c.unlocked ? h`<p class="small muted">${c.text}</p>` : h`<p class="tiny muted">${c.area ? 'Låses op sammen med området.' : 'Låses op, når sæsonen starter.'}</p>`}</li>`)}</ul>
-    </details>
-  </section>`;
-}
-
 function homeBoss(game) {
   const w = game.bosses.currentWeek;
   if (!w) return '';
@@ -122,83 +111,74 @@ export function renderHome(game, { finaleSkipped = false } = {}) {
   const { journey, season, points } = game;
   const cls = game.class;
   const thisWeek = game.weekly.at(-1);
-  const latest = [...game.cards].reverse().slice(0, 3);
   const curStage = journey.stages.find((s) => s.status === 'current');
   const days = journey.daysToRace;
   const seasonOrder = SEASONS.slice().reverse();
   const weakest = cls.weakest ? SPORTS[cls.weakest] : null;
+  const e = Math.round(game.energy.value);
+  const lvl = game.energy.level;
+  const load = game.load.current;
+  const st = ACWR_STATUS[load.status] ?? ACWR_STATUS.unknown;
+  const chapter = game.chapters.find((c) => c.current) ?? game.chapters.find((c) => c.unlocked);
+  const showNewSeason = (game.finale.active && finaleSkipped) || game.finale.awaitingNewSeason || (game.raceDate && game.journey.daysToRace < 0 && !game.finale.active);
 
   return html`
-  <section class="panel">
+  <section class="panel home-top">
     <div class="hero">
       <div class="avatar" aria-hidden="true" style="${game.settings.avatarColor ? `background:radial-gradient(circle at 30% 30%, ${game.settings.avatarColor}, var(--surface-2))` : ''}">${game.settings.avatar || cls.icon}</div>
-      <div>
-        <div class="level">Niveau <b>${points.level}</b> · ${fmtNumber(points.total)} point i alt</div>
-        <h1 style="margin:2px 0">${game.settings.playerName || cls.name}</h1>
+      <div style="min-width:0;flex:1">
+        <h1 style="margin:0">${game.settings.playerName || cls.name}</h1>
+        <div class="level">Niveau <b>${points.level}</b> · ${fmtNumber(points.needed - points.current)} point til niveau ${points.level + 1}</div>
         <div class="bar xpbar" role="meter" aria-label="Fremgang mod næste niveau" aria-valuenow="${Math.round((points.current / points.needed) * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${(points.current / points.needed) * 100}%"></i></div>
-        <div class="tiny muted" style="margin-top:3px">${fmtNumber(points.needed - points.current)} point til niveau ${points.level + 1}</div>
       </div>
+    </div>
+    <div class="home-stats">
+      <a href="#statistik" class="home-stat" title="Energi: ${lvl.label}${lvl.factor < 1 ? ` – point ×${fmtNumber(lvl.factor, 2)}` : ''}">
+        <span class="k">Energi</span><b class="v">${e}</b><span class="mini-bar"><i style="width:${e}%"></i></span><span class="s">${lvl.label}</span></a>
+      <a href="#statistik" class="home-stat" style="--st:${st.color}" title="${st.hint}">
+        <span class="k">Skaderisiko</span><b class="v"><i class="st-dot"></i>${st.label}</b><span class="s">${load.ratio != null ? `Ratio ${fmtNumber(load.ratio, 2)}` : 'Mindst 3 ugers data'}</span></a>
+      <div class="home-stat"><span class="k">Løbsdag</span><b class="v">${days != null && days >= 0 ? fmtNumber(days) : '–'}</b><span class="s">${days != null && days >= 0 ? 'dage tilbage' : days < 0 ? 'overstået' : 'ingen dato'}</span></div>
     </div>
   </section>
 
   ${game.finale.active && !finaleSkipped ? raw(renderFinale(game)) : ''}
-  ${(game.finale.active && finaleSkipped) || game.finale.awaitingNewSeason || (game.raceDate && game.journey.daysToRace < 0 && !game.finale.active) ? raw(renderNewSeason(game, { skipped: finaleSkipped })) : ''}
+  ${showNewSeason ? raw(renderNewSeason(game, { skipped: finaleSkipped })) : ''}
 
   <section class="mentor" aria-label="${MENTOR.name}">
     <span class="mentor-face" aria-hidden="true">${MENTOR.icon}</span>
-    <div class="mentor-bubble"><b>${MENTOR.name}</b>${game.mentor.slice(0, 2).map((m) => h`<p>${m.text}</p>`)}</div>
+    <div class="mentor-bubble"><b>${MENTOR.name}</b><p>${game.mentor[0]?.text ?? ''}</p></div>
   </section>
 
-  ${raw(chapterCard(game))}
-
   ${game.chests.unopened.length ? h`<a class="panel panel-link chest-banner" href="#kister"><span class="chest-icon pop" aria-hidden="true">🎁</span><span><b>Du har ${game.chests.unopened.length} ${game.chests.unopened.length === 1 ? 'uåbnet kiste' : 'uåbnede kister'}</b><br><span class="small muted">Tryk for at åbne</span></span></a>` : ''}
+
+  <section class="panel">
+    <div class="panel-head"><h2>Denne uge</h2><a href="#eventyr">Til kampen →</a></div>
+    <div class="stat-tiles">
+      <div class="tile"><div class="v">${fmtNumber(thisWeek?.points ?? 0)}</div><div class="k">point</div></div>
+      <div class="tile"><div class="v">${fmtNumber((thisWeek?.duration ?? 0) / 3600, 1)} t</div><div class="k">træning</div></div>
+      <div class="tile"><div class="v">${thisWeek?.count ?? 0}</div><div class="k">ture</div></div>
+    </div>
+    <h3 class="home-sub">Ugens boss</h3>
+    ${homeBoss(game) || h`<p class="small muted">Ingen boss i denne uge endnu.</p>`}
+  </section>
 
   ${raw(renderContracts(game))}
 
   <section class="panel">
-    <div class="panel-head"><h2>🗺️ Rejsen mod ${game.race.name}</h2><span class="muted small">${days != null && days >= 0 ? `${days} dage tilbage` : days < 0 ? 'Løbet er overstået' : ''}</span></div>
-    <p class="small muted">Løbsdag: <b style="color:var(--text)">${fmtDate(game.raceDate, true)}</b>${curStage ? h` · Du er på etapen <b style="color:var(--text)">${curStage.name}</b>` : ''}</p>
+    <div class="panel-head"><h2>Rejsen mod ${game.race.name}</h2>${curStage ? h`<span class="muted small">${curStage.name}</span>` : ''}</div>
+    <p class="small muted" style="margin-top:-2px">Løbsdag: <b style="color:var(--text)">${fmtDate(game.raceDate, true)}</b></p>
     ${raw(areaTrack(game))}
     ${raw(journeyMap(journey, cls.icon))}
     <div class="legend map-legend">${seasonOrder.map((s) => h`<span><i style="background:${SEASON_COLOR[s.id]}"></i>${s.name}</span>`)}<span>★ = 600+ point i ugen</span></div>
+    ${chapter ? h`<details class="home-chapter"><summary><b>${chapter.title}</b> <span class="tiny muted">${game.chapters.filter((c) => c.unlocked).length}/${game.chapters.length} kapitler</span></summary>
+      <p class="small chapter-text">${chapter.text}</p>
+      <ul class="chapter-list">${game.chapters.filter((c) => c.id !== chapter.id).map((c) => h`<li class="${c.unlocked ? '' : 'locked'}"><b>${c.unlocked ? '' : '🔒 '}${c.title}</b>${c.unlocked ? h`<p class="small muted">${c.text}</p>` : h`<p class="tiny muted">${c.area ? 'Låses op sammen med området.' : 'Låses op, når sæsonen starter.'}</p>`}</li>`)}</ul>
+    </details>` : ''}
   </section>
 
-  <section class="panel">${raw(energyWidget(game))}</section>
-
-  <a class="panel panel-link" href="#statistik">${raw(loadIndicator(game.load, { compact: true }))}</a>
-
-  <section class="status-cards">
-    <div class="status-card">
-      <div class="big" aria-hidden="true">${cls.icon}</div>
-      <h3>${cls.name}</h3>
-      <p>${cls.text}</p>
-      ${weakest ? h`<p style="margin-top:6px;color:#fde68a">+25 % på ${weakest.name.toLowerCase()} ${weakest.icon} (din svageste disciplin)</p>` : ''}
-    </div>
-    <div class="status-card">
-      <div class="big" aria-hidden="true">${season.icon}</div>
-      <h3>Sæson: ${season.name}</h3>
-      <p>${season.afterRace ? 'Løbet er overstået – vælg et nyt mål under Mere. ' : ''}${season.text}</p>
-      <p style="margin-top:6px;color:#fde68a">Bonus: ${season.bonus.label} +${Math.round(season.bonus.pct * 100)} %</p>
-    </div>
-  </section>
-
-  <section class="panel" style="margin-top:14px">
-    <div class="panel-head"><h2>Denne uge</h2><a href="#statistik">Statistik →</a></div>
-    <div class="stat-tiles">
-      <div class="tile"><div class="v">${fmtNumber(thisWeek?.points ?? 0)}</div><div class="k">point</div></div>
-      <div class="tile"><div class="v">${fmtNumber((thisWeek?.duration ?? 0) / 3600, 1)} t</div><div class="k">træning</div></div>
-      <div class="tile"><div class="v">${game.bosses.current.filter((b) => b.counts && b.defeated).length}/${Math.max(1, game.bosses.current.filter((b) => b.counts).length)}</div><div class="k">bosser fældet</div></div>
-    </div>
-  </section>
-
-  <section class="panel">
-    <div class="panel-head"><h2>🐉 Ugens boss</h2><a href="#eventyr">Til kampen →</a></div>
-    ${homeBoss(game)}
-  </section>
-
-  <section>
-    <div class="panel-head"><h2>Seneste kort</h2><a href="#kort">Se alle ${game.cards.length} →</a></div>
-    ${latest.length ? h`<div class="card-grid">${latest.map((c) => raw(activityCard(c)))}</div>`
-      : raw(emptyState('🃏', 'Ingen kort endnu', 'Importér dine træninger fra Garmin, eller prøv med eksempeldata.', '<a class="btn btn-primary" href="#indstillinger">Importér træning</a>'))}
+  <section class="panel home-status">
+    <div class="status-row"><span class="status-ic" aria-hidden="true">${cls.icon}</span><div><b>${cls.name}</b><div class="small muted">${weakest ? `Svageste disciplin: ${weakest.name.toLowerCase()} giver +25 %` : cls.text}</div></div></div>
+    <div class="status-row"><span class="status-ic" aria-hidden="true">${season.icon}</span><div><b>Sæson: ${season.name}</b><div class="small muted">${season.afterRace ? 'Løbet er overstået – vælg et nyt mål. ' : ''}Bonus: ${season.bonus.label} +${Math.round(season.bonus.pct * 100)} %</div></div></div>
+    ${game.cards.length ? '' : raw(emptyState('🃏', 'Ingen træning endnu', 'Importér dine træninger fra Garmin, eller prøv med eksempeldata.', '<a class="btn btn-primary" href="#indstillinger">Importér træning</a>'))}
   </section>`;
 }
