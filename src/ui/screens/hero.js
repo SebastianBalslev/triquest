@@ -9,10 +9,14 @@ import { activityTitle } from '../components.js';
 import { trialRow } from './trials.js';
 import { COSMETICS, COSMETIC_KINDS, cosmeticPrice } from '../../config/cosmetics.js';
 import { cosmeticLock } from '../../game/chests.js';
-import { renderHallOfFame } from './finale.js';
 import { MATERIALS } from '../../config/materials.js';
+import { SETS } from '../../config/gear.js';
+import { SUBCLASSES } from '../../config/subclasses.js';
+import { CLASSES } from '../../config/classes.js';
+import { MERCHANT } from '../../config/merchant.js';
+import { offerInfo } from '../../game/unlocks.js';
 
-export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['vaerksted', 'vaerksted', 'Værksted'], ['faerdigheder', 'faerdigheder', 'Færdigheder'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges']];
+export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['vaerksted', 'vaerksted', 'Værksted'], ['faerdigheder', 'faerdigheder', 'Færdigheder'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges'], ['trofaeer', 'trofaeer', 'Trofæer']];
 export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser'], ['udforsker', 'udforsker', 'Udforsker']];
 
 export function subnav(tabs, current) {
@@ -26,7 +30,9 @@ function figure(game) {
   const eq = game.gear.equipped;
   const suit = game.style.color ?? game.settings.avatarColor ?? '#3b4a7a';
   const col = (slot, fallback = 'var(--surface-3)') => (eq[slot] ? RARITY_COLOR[eq[slot].gear.rarity] : fallback);
-  return `<svg class="hero-figure" viewBox="0 0 120 170" role="img" aria-label="Din figur med ${Object.keys(eq).length} stykker udstyr">
+  const auras = game.sets?.active ?? [];
+  return `<svg class="hero-figure${auras.length ? ' has-aura' : ''}" viewBox="0 0 120 170" role="img" aria-label="Din figur med ${Object.keys(eq).length} stykker udstyr${auras.length ? ' og aura fra ' + auras.map((a) => a.name).join(', ') : ''}">
+    ${auras.map((a, i) => `<ellipse class="aura" cx="60" cy="92" rx="${52 + i * 6}" ry="${78 + i * 6}" fill="none" stroke="${a.aura}" stroke-width="3" opacity=".7" style="--d:${i * 0.4}s"/>`).join('')}
     <defs><linearGradient id="nordlys" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs>
     <ellipse cx="60" cy="162" rx="34" ry="6" fill="#000" opacity=".35"/>
     <circle cx="60" cy="34" r="20" fill="#f1c9a5" stroke="${col('head')}" stroke-width="${eq.head ? 6 : 2}"/>
@@ -98,6 +104,7 @@ export function renderCharacter(game) {
     </section>
 
     ${raw(materialsPanel(game))}
+    ${raw(subclassPanel(game))}
 
     <section class="panel">
       <h2>Egenskaber</h2>
@@ -144,12 +151,59 @@ export function renderCharacter(game) {
         </li>`)}
       </ul>
     </section>
-    ${raw(renderHallOfFame(game))}
+    ${raw(setsPanel(game))}
     <section class="panel">
       <div class="panel-head"><h2>Seneste prøvelser</h2><a href="#proevelser">Alle →</a></div>
       ${game.trials.results.length ? h`<ul class="trial-list">${[...game.trials.results].reverse().slice(0, 3).map((r) => trialRow(r, game, { compact: true }))}</ul>`
         : h`<p class="small muted">Ingen prøvelser endnu. ${game.trials.nextWeek ? `Næste prøvelsesuge starter ${fmtDate(game.trials.nextWeek)}.` : ''}</p>`}
     </section>`;
+}
+
+/** Underklasser: fra niveau 15 vælger hver klasse en retning. */
+function subclassPanel(game) {
+  const sc = game.subclass;
+  const locked = game.points.level < sc.level;
+  return html`<section class="panel">
+    <h2>🧬 Underklasse</h2>
+    <p class="tiny muted" style="margin-top:-4px">${locked ? `Låses op på niveau ${sc.level} (du er niveau ${game.points.level}).` : 'Vælg en retning for hver klasse. Effekten gælder på ture, hvor du er klassen, og kun fremover. Du kan skifte når som helst.'}</p>
+    ${Object.entries(SUBCLASSES).map(([cid, list]) => {
+      const cur = sc.all[cid];
+      const isCur = cid === game.class.id;
+      return h`<div class="wardrobe-row"><span class="small"><b>${CLASSES[cid].icon} ${CLASSES[cid].name}</b>${isCur ? h` <span class="pill tiny">Din klasse nu</span>` : ''}</span>
+        <div class="chips" style="margin:4px 0 0">${list.map((x) => h`<button class="chip" data-subclass="${cid}|${x.id}" aria-pressed="${cur?.id === x.id}" ${locked ? 'disabled' : ''} title="${x.text}">${x.icon} ${x.name}</button>`)}</div>
+        <div class="tiny muted">${list.map((x) => `${x.name}: ${x.text}`).join(' · ')}</div></div>`;
+    })}
+  </section>`;
+}
+
+/** Udstyrssæt: hvor mange dele man har på, og hvad sættet giver. */
+function setsPanel(game) {
+  const owned = new Set(game.gear.inventory.map((x) => x.gearId));
+  return html`<section class="panel">
+    <h2>✨ Udstyrssæt</h2>
+    <p class="tiny muted" style="margin-top:-4px">3 dele af samme sæt på én gang giver en ekstra effekt og en aura om din figur.</p>
+    <ul class="history-list">${SETS.map((st) => {
+      const n = game.sets.counts[st.id] ?? 0;
+      const parts = GEAR.filter((g) => g.set === st.id);
+      return h`<li style="display:block"><div class="row" style="justify-content:space-between"><b>${st.icon} ${st.name}</b><span class="pill" style="${n >= st.pieces ? `border-color:${st.aura};color:${st.aura}` : ''}">${n}/${st.pieces} på${n >= st.pieces ? ' ✓' : ''}</span></div>
+        <div class="tiny muted">${st.text}</div>
+        <div class="tiny">${parts.map((g) => h`<span class="set-part ${owned.has(g.id) ? 'owned' : ''}">${g.icon} ${g.name}</span> `)}</div></li>`;
+    })}</ul>
+  </section>`;
+}
+
+/** Den rejsende købmand: én sjælden vare pr. uge. */
+function merchantPanel(game, ctx) {
+  const m = game.merchant;
+  const info = offerInfo(m.offer);
+  return html`<section class="panel merchant" style="--r:${RARITY_COLOR[info.rarity]}">
+    <div class="panel-head"><h2>${MERCHANT.icon} ${MERCHANT.name}</h2><span class="tiny muted">Ny vare hver mandag</span></div>
+    <div class="row" style="gap:12px;align-items:center">
+      <span class="shop-icon" style="font-size:2.2rem" aria-hidden="true">${info.icon}</span>
+      <div style="flex:1;min-width:0"><b>${info.name}</b><div class="tiny muted">${info.text}${m.offer.mats ? ': ' + Object.entries(m.offer.mats).map(([k, v]) => `${v} ${MATERIALS.find((x) => x.id === k).name.toLowerCase()}`).join(', ') : ''}</div></div>
+      ${m.bought ? h`<span class="pill">✓ Købt</span>` : h`<button class="btn btn-sm ${shopView.confirm === 'merchant' ? 'btn-primary' : ''}" data-merchant ${ctx.gold >= m.offer.price ? '' : 'disabled'}>${shopView.confirm === 'merchant' ? `Bekræft (${fmtNumber(m.offer.price)})` : `🪙 ${fmtNumber(m.offer.price)}`}</button>`}
+    </div>
+  </section>`;
 }
 
 /** Materialer: beholdning og hvordan de findes. */
@@ -166,7 +220,7 @@ export function materialsPanel(game, { compact = false } = {}) {
 const shopView = { slot: 'all', confirm: null, section: 'gear', kind: 'all' };
 
 export function renderShop(game, ctx) {
-  const items = GEAR.filter((g) => shopView.slot === 'all' || g.slot === shopView.slot);
+  const items = GEAR.filter((g) => !g.merchant && (shopView.slot === 'all' || g.slot === shopView.slot));
   return html`
     ${raw(subnav(HERO_TABS, 'butik'))}
     <section class="panel shop-head">
@@ -178,6 +232,7 @@ export function renderShop(game, ctx) {
       <a href="#butik" data-section="gear" ${shopView.section === 'gear' ? raw('aria-current="page"') : ''}>🎒 Udstyr</a>
       <a href="#butik" data-section="cosmetic" ${shopView.section === 'cosmetic' ? raw('aria-current="page"') : ''}>✨ Kosmetik</a>
     </div>
+    ${raw(merchantPanel(game, ctx))}
     ${shopView.section === 'cosmetic' ? raw(cosmeticShop(game, ctx)) : raw(gearShop(game, ctx, items))}`;
 }
 
@@ -195,7 +250,7 @@ function gearShop(game, ctx, items) {
       return h`<article class="shop-item ${check.locked ? 'locked' : ''}" style="--r:${RARITY_COLOR[g.rarity]}">
         <div class="shop-top"><span class="shop-icon" aria-hidden="true">${g.icon}</span><span class="rarity-label" style="color:var(--r)">${GEAR_RARITY[g.rarity].name}</span></div>
         <b>${g.name}</b>
-        <span class="tiny muted">${SLOTS.find((s) => s.id === g.slot).name}${g.consumable ? ' · engangs' : ''}</span>
+        <span class="tiny muted">${SLOTS.find((s) => s.id === g.slot).name}${g.consumable ? ' · engangs' : ''}${g.set ? ` · ${SETS.find((x) => x.id === g.set).name}` : ''}</span>
         <p class="small" style="margin:6px 0 10px">${g.text}</p>
         ${owned ? h`<span class="pill" style="margin-top:auto">✓ I dit lager</span>`
           : check.locked ? h`<span class="pill" style="margin-top:auto">🔒 ${check.reason}</span>`
@@ -208,7 +263,7 @@ function gearShop(game, ctx, items) {
 }
 
 function cosmeticShop(game, ctx) {
-  const list = COSMETICS.filter((c) => !c.starter && (shopView.kind === 'all' || c.kind === shopView.kind));
+  const list = COSMETICS.filter((c) => !c.starter && !c.merchant && (shopView.kind === 'all' || c.kind === shopView.kind));
   return html`
     <div class="chips" role="group" aria-label="Type">
       <button class="chip" data-kind="all" aria-pressed="${shopView.kind === 'all'}">Alle</button>
@@ -255,6 +310,12 @@ export function bindHero(root, actions, rerender) {
     shopView.confirm = null;
     await actions.buyCosmetic(id);
   }));
+  root.querySelectorAll('[data-subclass]').forEach((b) => b.addEventListener('click', () => { const [cid, id] = b.dataset.subclass.split('|'); actions.chooseSubclass(cid, id); }));
+  root.querySelector('[data-merchant]')?.addEventListener('click', async () => {
+    if (shopView.confirm !== 'merchant') { shopView.confirm = 'merchant'; rerender(); return; }
+    shopView.confirm = null;
+    await actions.buyMerchant();
+  });
   root.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', async () => {
     const id = b.dataset.buy;
     if (shopView.confirm !== id) { shopView.confirm = id; rerender(); return; }

@@ -5,6 +5,15 @@ import { SKILLS, SKILL_BRANCHES } from '../../config/skills.js';
 import { SPORTS } from '../../config/distances.js';
 import { skillLockReason } from '../../game/skills.js';
 import { fmtNumber } from '../../util/format.js';
+import { GEAR } from '../../config/gear.js';
+
+/** Milepæle: hvad låser hvert mesterskabsniveau op (udstyr og færdigheder med krav). */
+export function milestones(sport) {
+  const out = [];
+  for (const g of GEAR) if (g.unlock?.mastery?.[sport]) out.push({ level: g.unlock.mastery[sport], icon: g.icon, label: `Udstyr: ${g.name}` });
+  for (const s of SKILLS) if (s.unlock?.mastery?.[sport]) out.push({ level: s.unlock.mastery[sport], icon: s.icon, label: `Færdighed: ${s.name}` });
+  return out.sort((a, b) => a.level - b.level);
+}
 
 const view = { confirm: null };
 
@@ -16,7 +25,8 @@ export function masteryPanel(game) {
       const m = game.mastery[sp];
       return h`<div class="attr"><div class="attr-top"><span>${SPORTS[sp].icon} <b>${SPORTS[sp].short}</b></span><span class="num">Niveau <b>${m.level}</b></span></div>
         <div class="bar" style="height:8px"><i style="width:${m.max ? 100 : (m.current / m.needed) * 100}%"></i></div>
-        <div class="tiny muted">${m.max ? 'Maks-niveau' : `${fmtNumber(m.current)}/${fmtNumber(m.needed)} XP til niveau ${m.level + 1}`}</div></div>`;
+        <div class="tiny muted">${m.max ? 'Maks-niveau' : `${fmtNumber(m.current)}/${fmtNumber(m.needed)} XP til niveau ${m.level + 1}`}</div>
+        <details class="tiny"><summary class="muted">Milepæle</summary><ul class="milestones">${milestones(sp).map((x) => h`<li class="${m.level >= x.level ? 'done' : ''}"><b>Niv. ${x.level}</b><span>${x.icon} ${x.label}</span>${m.level >= x.level ? ' ✓' : ''}</li>`)}</ul></details></div>`;
     })}
   </section>`;
 }

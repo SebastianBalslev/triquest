@@ -198,4 +198,25 @@ export const BADGES = [
       return won.length >= 10 ? { earned: true, at: won[9].defeatedAt, progress: [10, 10] } : { earned: false, progress: [won.length, 10] };
     },
   },
+  // Hemmelige badges: vises som "???", indtil de er låst op.
+  {
+    id: 'juleaften', name: 'Juleaftensånd', icon: '🎄', color: '#dc2626', secret: true,
+    description: 'Træn juleaften.',
+    check: ({ activities }) => first(activities, (a) => { const d = new Date(a.start); return d.getMonth() === 11 && d.getDate() === 24; }),
+  },
+  {
+    id: 'praecis-maraton', name: 'Præcis maraton', icon: '🎯', color: '#0ea5e9', secret: true,
+    description: 'Løb præcis 42,2 km.',
+    check: ({ activities }) => first(activities, (a) => a.sport === 'run' && a.distance >= 42150 && a.distance < 42250),
+  },
+  {
+    id: 'midnatsstart', name: 'Midnatsstarten', icon: '🌑', color: '#6366f1', secret: true,
+    description: 'Start en træning kl. 00:00.',
+    check: ({ activities }) => first(activities, (a) => { const d = new Date(a.start); return d.getHours() === 0 && d.getMinutes() === 0; }),
+  },
+  {
+    id: 'nytaarsforsaet', name: 'Nytårsforsættet', icon: '🎆', color: '#f472b6', secret: true,
+    description: 'Træn nytårsdag.',
+    check: ({ activities }) => first(activities, (a) => { const d = new Date(a.start); return d.getMonth() === 0 && d.getDate() === 1; }),
+  },
 ];

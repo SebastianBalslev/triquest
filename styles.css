@@ -742,3 +742,23 @@ body[data-frame] .tq-card.archived { background: linear-gradient(145deg, #4b5563
 .skill .btn, .skill .pill { margin-top: auto; align-self: flex-start; }
 .skill-top { display: flex; gap: 6px; align-items: center; }
 .skill-icon { font-size: 1.2rem; }
+
+/* Trofærum, sæt og købmand */
+.trophy-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.trophy-bikes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.trophy-bike { margin: 0; text-align: center; }
+.trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.trophy { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 12px; background: var(--surface-2); border: 2px solid var(--boss); text-align: center; }
+.trophy.locked { border-color: var(--border); opacity: .55; }
+.trophy-icon { font-size: 1.8rem; }
+.trophy-count { position: absolute; top: 4px; right: 6px; font-size: .75rem; font-weight: 700; color: var(--boss); }
+.set-part { display: inline-block; margin: 4px 4px 0 0; padding: 2px 6px; border-radius: 8px; background: var(--surface-2); opacity: .6; }
+.set-part.owned { opacity: 1; }
+.merchant { border-color: var(--r); }
+.hero-figure .aura { animation: aura-pulse 2.4s ease-in-out infinite; animation-delay: var(--d); transform-origin: 60px 92px; }
+@keyframes aura-pulse { 0%, 100% { opacity: .35; transform: scale(.97); } 50% { opacity: .85; transform: scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { .hero-figure .aura { animation: none; } }
+.badge.secret h3 { letter-spacing: .2em; }
+.milestones { list-style: none; padding: 0; margin: 8px 0 0; }
+.milestones li { display: flex; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
+.milestones li.done { opacity: .6; }

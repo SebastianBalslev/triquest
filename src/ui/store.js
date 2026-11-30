@@ -14,6 +14,7 @@ import { chooseBoss } from '../game/bosses.js';
 import { recordRace, newSeasonPlus, parseClock, carryFromGame } from '../game/finale.js';
 import { computeStartPack } from '../game/startpack.js';
 import { learnSkill, respecSkills } from '../game/skills.js';
+import { chooseSubclass, buyFromMerchant } from '../game/unlocks.js';
 import { buyBike, setActiveBike, upgradeComponent, serviceComponent, serviceShoes, linkStravaGear, setPaint } from '../game/workshop.js';
 
 const listeners = new Set();
@@ -320,6 +321,9 @@ export function shopContext() {
     gold: g.gold.balance, level: g.points.level, classId: g.class.id,
     badges: new Set(g.badges.filter((b) => b.earned).map((b) => b.id)),
     badgeNames: Object.fromEntries(g.badges.map((b) => [b.id, b.name])),
+    mastery: g.mastery,
+    areas: new Set((g.areas?.list ?? []).filter((a) => a.unlocked).map((a) => a.area.id)),
+    areaNames: Object.fromEntries((g.areas?.list ?? []).map((a) => [a.area.id, a.area.name])),
     player: state.player,
   };
 }
@@ -404,3 +408,7 @@ export const paintBike = (bike, paint) => savePlayer(setPaint(state.player, bike
 // ---- Færdigheder ----
 export const learnSkillById = (id) => savePlayer(learnSkill(state.player, id, Date.now(), { level: state.game.skills.points, mastery: state.game.mastery }));
 export const respecAll = () => savePlayer(respecSkills(state.player, Date.now(), { gold: state.game.gold.balance }));
+
+// ---- Underklasser og købmanden ----
+export const chooseSubclassById = (classId, id) => savePlayer(chooseSubclass(state.player, classId, id, Date.now(), { level: state.game.points.level }));
+export const buyMerchantOffer = () => savePlayer(buyFromMerchant(state.player, state.game.merchant.weekKey, Date.now(), { gold: state.game.gold.balance }));

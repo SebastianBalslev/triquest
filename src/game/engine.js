@@ -31,6 +31,8 @@ import { prognosisFromGame, prepFromGame, finaleState } from './finale.js';
 import { gameStartOf, isPrehistory } from './startpack.js';
 import { computeMaterials } from './materials.js';
 import { simulateWorkshop, shoeWear } from './workshop.js';
+import { subclassEffects, setEffects, setCounts, activeSets, subclassAt, merchantOffer, merchantMaterials } from './unlocks.js';
+import { SUBCLASSES, SUBCLASS_LEVEL } from '../config/subclasses.js';
 import { skillsAt, skillEffects, restEffects, sportMastery, respecPrice } from './skills.js';
 import { GEAR_CAP } from '../config/gear.js';
 
@@ -95,6 +97,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
 
   // 4) Aktivitetskort.
   const cards = [];
+  const cardMods = new Map(); // materialebonus fra underklasse og sæt pr. tur
   let lo = 0;
   for (let i = 0; i < enriched.length; i++) {
     const a = enriched[i];
@@ -111,7 +114,11 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     // Udstyr virker kun, hvis det var taget på, før turen startede (ingen point bagud). Cykel og cykeldele deler loftet.
     const fx = shop.byActivity.get(a.id);
     const sk = skillFx.get(a.id);
-    bonuses.push(...gearBonuses(a, player, GEAR_CAP, { extra: [...(fx?.points ?? []), ...(sk?.points ?? [])], worn: fx?.wornShoes }).filter((b) => b.pct > 0));
+    const sc = subclassEffects(a, cls.id, player);
+    const st = setEffects(a, player);
+    cardMods.set(a.id, mergeMods(sc?.mats, st.mats));
+    const extra = [...(fx?.points ?? []), ...(sk?.points ?? []), ...(sc?.points ?? []), ...st.points];
+    bonuses.push(...gearBonuses(a, player, GEAR_CAP, { extra, worn: fx?.wornShoes }).filter((b) => b.pct > 0));
     const archived = isPrehistory(a, gameStart);
     // Rekorder i forhistorien er udgangspunktet – kun nye rekorder efter start giver bonus.
     const newRecords = archived ? [] : records.byActivity.get(a.id) ?? [];
@@ -129,7 +136,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
       // Sjældenheden afspejler træningen, ikke nye felter i Udforskeren.
       rarity: rarityFor(wouldPoints - explore, bonuses.length), season: season.id, classId: cls.id, isBrick: a.isBrick,
       newRecords, newCells, explorePoints: explore, archived, wouldPoints,
-      bike: fx?.bike ?? null, goldPct: (fx?.goldPct ?? 0) + (sk?.goldPct ?? 0), wornParts: fx?.worn ?? [],
+      bike: fx?.bike ?? null, goldPct: (fx?.goldPct ?? 0) + (sk?.goldPct ?? 0) + (sc?.goldPct ?? 0) + st.goldPct, wornParts: fx?.worn ?? [],
     });
   }
   const cardById = new Map(cards.map((c) => [c.id, c]));
@@ -197,10 +204,10 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
 
   // 8a3) Materialer (kun efter startdatoen).
   const materials = computeMaterials({
-    activities: post, maxHr, modsFor: (a) => mergeMods(shop.byActivity.get(a.id)?.mats, skillFx.get(a.id)?.mats),
+    activities: post, maxHr, modsFor: (a) => mergeMods(mergeMods(shop.byActivity.get(a.id)?.mats, skillFx.get(a.id)?.mats), cardMods.get(a.id)),
     restDays: energyDays.filter((d) => d.type === 'rest' && d.t >= gameStart && d.t + DAY <= now).map((d) => ({ t: d.t, mod: restFx(d.t).water })),
     bosses: countedBosses.filter((b) => b.defeated), chests: chests.filter((c) => !c.carried),
-    extra: carry?.materials ? [{ at: carry.at, mats: carry.materials, label: 'Tidligere sæsoner' }] : [],
+    extra: [...(carry?.materials ? [{ at: carry.at, mats: carry.materials, label: 'Tidligere sæsoner' }] : []), ...merchantMaterials(player)],
   }, player);
 
   // 8b) Guld.
@@ -240,6 +247,9 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     materials,
     mastery,
     skills: skillState,
+    sets: { counts: setCounts(player, now), active: activeSets(player, now) },
+    subclass: { level: SUBCLASS_LEVEL, current: subclassAt(player, currentClass.id, now), choices: SUBCLASSES[currentClass.id] ?? [], all: Object.fromEntries(Object.keys(SUBCLASSES).map((k) => [k, subclassAt(player, k, now)])) },
+    merchant: { weekKey: weekKey(thisWeek), offer: merchantOffer(weekKey(thisWeek), player), bought: player.merchant.find((m) => m.weekKey === weekKey(thisWeek)) ?? null },
     player,
     gear: { equipped: equippedAt(player, now), inventory: inventory(player, now), coupon: activeCoupon(player) },
     workshop: { ...shop, shoes: shoeWear(shop, inventory(player, now)) },

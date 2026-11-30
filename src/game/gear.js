@@ -19,13 +19,15 @@
 //   carry:     { xp, goldEarned, badges, chests, materials, at } // overført fra tidligere sæsoner (Ny sæson+)
 //   skillLog:  [{ at, skills: [id] }]   // lærte færdigheder fra tidspunktet (kun fremover)
 //   respecs:   [{ at, price }]          // omfordelinger af færdighedspoint
+//   subclassLog: [{ at, classId, id }]  // valgt underklasse (kun fremover)
+//   merchant:  [{ weekKey, offerId, at, price }] // køb hos den rejsende købmand
 //   workshop:  { bikes: [{ id, at, price }], active: [{ at, bike }], upgrades: [{ at, bike, comp, level, cost }],
 //                services: [{ at, bike, comp } | { at, uid }], links: { [stravaGearId]: cykel }, paint: { [cykel]: lak } }
 // }
 import { GEAR, GEAR_CAP, gearById, gearPrice } from '../config/gear.js';
 import { dayKey } from '../util/date.js';
 
-export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0, races: [], startPack: null, carry: null, workshop: null, skillLog: [], respecs: [] };
+export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0, races: [], startPack: null, carry: null, workshop: null, skillLog: [], respecs: [], subclassLog: [], merchant: [] };
 export const EMPTY_WORKSHOP = { bikes: [], active: [], upgrades: [], services: [], links: {}, paint: {} };
 export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}), style: { ...(p?.style ?? {}) }, workshop: { ...EMPTY_WORKSHOP, ...(p?.workshop ?? {}) } });
 
@@ -135,12 +137,16 @@ export function energyBoosts(player) {
 }
 
 /** Hvorfor kan udstyret (ikke) købes? ctx = { level, classId, badges: Set, gold, player } */
-export function lockReason(gear, { level, classId, badges, badgeNames }) {
+export function lockReason(gear, { level, classId, badges, badgeNames, mastery, areas, areaNames }) {
   const u = gear.unlock;
   if (!u) return null;
   if (u.level && level < u.level) return `Kræver niveau ${u.level}`;
   if (u.classId && classId !== u.classId) return `Kræver klassen ${{ shark: 'Hajen', rider: 'Rytteren', gazelle: 'Gazellen', allrounder: 'Allrounderen' }[u.classId]}`;
   if (u.badge && !badges.has(u.badge)) return `Kræver badget ${badgeNames?.[u.badge] ?? u.badge}`;
+  for (const [sp, lvl] of Object.entries(u.mastery ?? {})) {
+    if ((mastery?.[sp]?.level ?? 1) < lvl) return `Kræver ${{ swim: 'svøm', bike: 'cykel', run: 'løb' }[sp]}-mesterskab ${lvl}`;
+  }
+  if (u.area && !areas?.has(u.area)) return `Kræver området ${areaNames?.[u.area] ?? u.area}`;
   return null;
 }
 
@@ -157,6 +163,7 @@ export function priceFor(gear, player) {
 
 export function canBuy(gear, ctx) {
   if (!gear) return { ok: false, reason: 'Ukendt udstyr' };
+  if (gear.merchant) return { ok: false, reason: 'Kun hos den rejsende købmand', locked: true };
   const owned = inventory(ctx.player).some((x) => x.gearId === gear.id);
   if (owned && !gear.consumable) return { ok: false, reason: 'Du har den allerede' };
   const lock = lockReason(gear, ctx);

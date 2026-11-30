@@ -46,12 +46,12 @@ export function rollChest(chest, player, { u = (hash(chest.id) % 10000) / 10000,
   if (row.kind === 'gold') return { kind: 'gold', amount: row.min + (h2 % (row.max - row.min + 1)) };
   if (row.kind === 'cosmetic') {
     const owned = ownedCosmetics(player);
-    const pool = COSMETICS.filter((c) => c.rarity === row.rarity && !c.starter && !owned.has(c.id) && (!c.unlock?.badge || badges.has(c.unlock.badge)));
+    const pool = COSMETICS.filter((c) => c.rarity === row.rarity && !c.starter && !c.merchant && !owned.has(c.id) && (!c.unlock?.badge || badges.has(c.unlock.badge)));
     if (!pool.length) return { kind: 'gold', amount: DUPLICATE_GOLD[row.rarity], duplicate: true };
     return { kind: 'cosmetic', id: pool[h2 % pool.length].id };
   }
   const ownedGear = new Set(normalizePlayer(player).purchases.map((x) => x.gearId));
-  const pool = GEAR.filter((g) => g.rarity === row.rarity && !g.consumable && !g.unlock && !ownedGear.has(g.id));
+  const pool = GEAR.filter((g) => g.rarity === row.rarity && !g.consumable && !g.unlock && !g.merchant && !ownedGear.has(g.id));
   if (!pool.length) return { kind: 'gold', amount: DUPLICATE_GOLD[row.rarity], duplicate: true };
   return { kind: 'gear', id: pool[h2 % pool.length].id };
 }
@@ -84,7 +84,7 @@ export function buyCosmetic(player, id, now, { gold, badges = new Set() }) {
   const p = normalizePlayer(player);
   const c = cosmeticById(id);
   if (!c) throw new Error('Ukendt kosmetik');
-  if (c.starter) throw new Error('Kan ikke købes');
+  if (c.starter || c.merchant) throw new Error('Kan ikke købes');
   if (ownedCosmetics(p).has(id)) throw new Error('Du har den allerede');
   const lock = cosmeticLock(c, badges);
   if (lock) throw new Error(lock);

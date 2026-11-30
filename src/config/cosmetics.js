@@ -2,6 +2,7 @@
 // kind: color (dragtfarve) | hat | frame (kortramme) | title (titel under navnet) | theme (appens farvetema)
 // unlock: { badge } – kan først købes/findes, når badget er låst op
 // starter: kun fra startpakken
+// merchant: kun hos den rejsende købmand
 export const COSMETIC_KINDS = [
   { id: 'color', name: 'Dragtfarve', icon: '🎨' },
   { id: 'hat', name: 'Hat', icon: '🎩' },
@@ -40,6 +41,9 @@ export const COSMETICS = [
   // Kun fra startpakken (starter: kan ikke købes eller findes i kister)
   { id: 'titel-veteran', kind: 'title', name: 'Veteran', value: 'Veteran', rarity: 'epic', starter: true },
   { id: 'titel-jernvilje', kind: 'title', name: 'Jernviljen', value: 'Jernviljen', rarity: 'legendary', unlock: { badge: 'jernvilje' } },
+  // Kun hos den rejsende købmand (merchant: kan ikke købes i butikken eller findes i kister)
+  { id: 'ramme-koebmand', kind: 'frame', name: 'Købmandens messing', value: 'messing', rarity: 'epic', merchant: true },
+  { id: 'titel-eventyreren', kind: 'title', name: 'Eventyreren', value: 'Eventyreren', rarity: 'epic', merchant: true },
   // Farvetemaer (ændrer appens accentfarve og baggrund)
   { id: 'tema-skov', kind: 'theme', name: 'Skovtema', value: 'skov', rarity: 'common' },
   { id: 'tema-is', kind: 'theme', name: 'Istema', value: 'is', rarity: 'rare' },
