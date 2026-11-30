@@ -23,6 +23,7 @@ test('skalaen holdes mellem gulv og loft', () => {
   assert.equal(personalScale(1, cfg, 7), 0.35);
   assert.equal(personalScale(30, cfg, 7), 1.5);
   assert.equal(personalScale(null, cfg), null);
+  assert.equal(personalScale(7.5, { floor: 0.1, ceiling: 2, refHours: 7.5 }), 1, 'egen referencemængde pr. del');
 });
 
 test('kontraktkrav skaleres, og teksten følger med; hvilekontrakter skaleres ikke', () => {
@@ -55,8 +56,8 @@ test('motoren: mere træning før ugen giver bosser med mere liv og større kont
   const low = computeGame(block(3), settings, now, { player: { bossRulesFrom: T0 - 100 * DAYMS } });
   const high = computeGame(block(12), settings, now, { player: { bossRulesFrom: T0 - 100 * DAYMS } });
   const lw = low.bosses.currentWeek, hw = high.bosses.currentWeek;
-  assert.ok(Math.abs(lw.scale - 3 / PERSONAL_SCALE.refHours) < 1e-9);
-  assert.equal(hw.scale, PERSONAL_SCALE.boss.ceiling * 0 + Math.min(PERSONAL_SCALE.boss.ceiling, 12 / PERSONAL_SCALE.refHours));
+  assert.ok(Math.abs(lw.scale - 3 / PERSONAL_SCALE.boss.refHours) < 1e-9);
+  assert.equal(hw.scale, Math.min(PERSONAL_SCALE.boss.ceiling, 12 / PERSONAL_SCALE.boss.refHours));
   const hp = (w, id) => w.results.find((r) => r.boss.id === id)?.hp;
   const scaled = lw.results.find((r) => r.boss.scale !== false);
   if (scaled) assert.ok(hp(hw, scaled.boss.id) > hp(lw, scaled.boss.id));

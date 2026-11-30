@@ -21,7 +21,7 @@ export function weeklyHoursBefore(activities, ws, weeks = PERSONAL_SCALE.weeks) 
 }
 
 /** Skala ud fra timer pr. uge, holdt mellem gulv og loft. null (ingen historik) → null. */
-export function personalScale(hours, { floor, ceiling }, refHours = PERSONAL_SCALE.refHours) {
+export function personalScale(hours, { floor, ceiling, refHours: own }, refHours = own ?? PERSONAL_SCALE.refHours) {
   if (hours == null) return null;
   return Math.min(ceiling, Math.max(floor, hours / refHours));
 }
