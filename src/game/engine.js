@@ -33,6 +33,8 @@ import { computeMaterials } from './materials.js';
 import { simulateWorkshop, shoeWear } from './workshop.js';
 import { subclassEffects, setEffects, setCounts, activeSets, subclassAt, merchantOffer, merchantMaterials } from './unlocks.js';
 import { SUBCLASSES, SUBCLASS_LEVEL } from '../config/subclasses.js';
+import { weeklyHoursBefore, personalScale, scaleContract } from './scaling.js';
+import { PERSONAL_SCALE } from '../config/scaling.js';
 import { AREAS, areaRequirements, areaUnlocked, bossPool, kmBefore, currentArea } from './areas.js';
 import { skillsAt, skillEffects, restEffects, sportMastery, respecPrice, pointsSpent } from './skills.js';
 import { GEAR_CAP } from '../config/gear.js';
@@ -170,7 +172,12 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     for (const id of set) if (!areaFirst.has(id)) areaFirst.set(id, ws);
     return bossPool(set);
   };
-  const weeks = bossWeeks(post, bricksPost, { now, raceScale: race.scale, list: poolFor, choices: player.bossChoice ?? {}, rulesFrom: player.bossRulesFrom ?? null, prestige: player.prestige ?? 0 });
+  // Personlig skala: bosser og kontrakter følger spillerens gennemsnitlige træning de sidste 4 uger.
+  const hoursCache = new Map();
+  const hoursBefore = (ws) => { if (!hoursCache.has(ws)) hoursCache.set(ws, weeklyHoursBefore(enriched, ws)); return hoursCache.get(ws); };
+  const bossScaleFor = (ws) => personalScale(hoursBefore(ws), PERSONAL_SCALE.boss);
+  const contractScaleFor = (ws) => personalScale(hoursBefore(ws), PERSONAL_SCALE.contract) ?? 1;
+  const weeks = bossWeeks(post, bricksPost, { now, raceScale: race.scale, scaleFor: bossScaleFor, list: poolFor, choices: player.bossChoice ?? {}, rulesFrom: player.bossRulesFrom ?? null, prestige: player.prestige ?? 0 });
   const bossHistory = weeks.flatMap((w) => w.results.map((r) => ({ ...r, weekStart: w.weekStart, key: w.key, current: w.current, newRules: w.newRules })));
   const countedBosses = bossHistory.filter((b) => b.counts);
   const currentBosses = weeks.find((w) => w.current)?.results ?? [];
@@ -202,16 +209,17 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const contractCtx = (ws) => {
     const before = enriched.filter((a) => a.start >= ws - HISTORY_DAYS * DAY && a.start < ws);
     const cls = classFor(before);
-    return { weekKey: weekKey(ws), season: seasonFor(ws, raceDate).id, classId: cls.id, weakest: cls.weakest, acwrStatus: acwr(daily, ws - 1, firstDay).status };
+    return { weekKey: weekKey(ws), season: seasonFor(ws, raceDate).id, classId: cls.id, weakest: cls.weakest, acwrStatus: acwr(daily, ws - 1, firstDay).status, scale: contractScaleFor(ws) };
   };
   const contractResults = Object.entries(player.contracts ?? {}).map(([key, choice]) => {
-    const c = contractById(choice.id);
-    if (!c) return null;
+    const base = contractById(choice.id);
+    if (!base) return null;
+    const c = scaleContract(base, contractScaleFor(choice.weekStart)); // kravet, som det var i ugen
     return { weekKey: key, weekStart: choice.weekStart, contract: c, chosenAt: choice.at, ...contractProgress(c, { activities: post, bricks: bricksPost, weekStart: choice.weekStart, now, from: choice.at }) };
   }).filter(Boolean).sort((a, b) => a.weekStart - b.weekStart);
   const thisWeek = startOfWeek(now);
   const curCtx = contractCtx(thisWeek);
-  const offered = drawContracts(curCtx).map((c) => ({ contract: c }));
+  const offered = drawContracts(curCtx).map((c) => ({ contract: scaleContract(c, curCtx.scale) }));
   const completedContracts = contractResults.filter((r) => r.completed);
 
   // 8a2) Kister fra prøvelser, kontrakter og bosser (kun uger med de nye bosregler).
@@ -285,7 +293,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     style: resolveStyle(player),
     cosmetics: ownedCosmetics(player),
     contracts: {
-      weekKey: curCtx.weekKey, weekStart: thisWeek, offered, restOnly: curCtx.acwrStatus === 'red',
+      weekKey: curCtx.weekKey, weekStart: thisWeek, offered, restOnly: curCtx.acwrStatus === 'red', scale: curCtx.scale, hours: hoursBefore(thisWeek),
       chosen: contractResults.find((r) => r.weekKey === curCtx.weekKey) ?? null,
       history: contractResults, completed: completedContracts,
     },

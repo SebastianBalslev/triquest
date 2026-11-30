@@ -69,7 +69,7 @@ export function renderBosses(game, now = Date.now()) {
   }
   return html`
     <h1>Ugens boss</h1>
-    <p class="muted small">Nye bosser hver mandag. ${daysLeft} ${daysLeft === 1 ? 'dag' : 'dage'} tilbage af denne uge. Al din træning i ugen gør skade – men pas på bossens særevne.</p>
+    <p class="muted small">Nye bosser hver mandag. ${daysLeft} ${daysLeft === 1 ? 'dag' : 'dage'} tilbage af denne uge. Al din træning i ugen gør skade – men pas på bossens særevne.${game.bosses.currentWeek?.scale != null && game.contracts.hours != null ? ` Bossernes liv er tilpasset din træning (${fmtNumber(game.contracts.hours, 1)} t/uge de sidste 4 uger).` : ''}</p>
     ${body}
     <section class="panel">
       <div class="panel-head"><h2>Tidligere uger</h2><span class="muted small">${won} af ${counted.length} besejret</span></div>

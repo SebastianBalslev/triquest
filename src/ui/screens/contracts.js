@@ -27,7 +27,7 @@ export function renderContracts(game) {
   }
   return html`<section class="panel contract">
     <div class="panel-head"><h2>📜 Vælg ugens kontrakt</h2><span class="muted small">til ${fmtShortDate(ends)}</span></div>
-    ${k.restOnly ? h`<p class="small rest-note">🛑 Din skaderisiko er rød. I denne uge tilbydes kun hvilekontrakter – også helte hviler.</p>` : h`<p class="small muted" style="margin-top:-4px">Vælg én. Kun ture efter dit valg tæller, så vælg tidligt i ugen. Sværere kontrakter giver mere.</p>`}
+    ${k.restOnly ? h`<p class="small rest-note">🛑 Din skaderisiko er rød. I denne uge tilbydes kun hvilekontrakter – også helte hviler.</p>` : h`<p class="small muted" style="margin-top:-4px">Vælg én. Kun ture efter dit valg tæller, så vælg tidligt i ugen. Sværere kontrakter giver mere.${k.hours != null ? ` Kravene er tilpasset din træning (${String(Math.round(k.hours * 10) / 10).replace('.', ',')} t/uge de sidste 4 uger).` : ''}</p>`}
     <div class="contract-options">${k.offered.map((o) => {
       const c = o.contract;
       const confirming = view.confirm === c.id;

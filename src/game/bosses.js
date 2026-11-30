@@ -122,7 +122,7 @@ export function evaluateBoss(boss, weekActivities, weekBricks, raceScale = 1, op
  * (player.bossChoice[ugenøgle]); er der ikke valgt, når ugen er slut, tæller den, spilleren var tættest på at besejre.
  * Resultaterne får feltet counts (true/false) og current.
  */
-export function bossWeeks(activities, bricks, { now = Date.now(), raceScale = 1, list = BOSSES, choices = {}, rulesFrom = null, prestige = 0 } = {}) {
+export function bossWeeks(activities, bricks, { now = Date.now(), raceScale = 1, scaleFor = null, list = BOSSES, choices = {}, rulesFrom = null, prestige = 0 } = {}) {
   const weeks = [];
   const firstT = activities.length ? Math.min(...activities.map((a) => a.start)) : now;
   for (let w = startOfWeek(firstT); w <= startOfWeek(now); w += WEEK) {
@@ -135,7 +135,9 @@ export function bossWeeks(activities, bricks, { now = Date.now(), raceScale = 1,
     const brs = bricks.filter((b) => b.run.start >= ws && b.run.start < we);
     // list kan være en funktion af ugen (områder: kun bosser fra de områder, der var låst op ved ugens start).
     const pool = typeof list === 'function' ? list(ws, weeks) : list;
-    const results = bossesForWeek(ws, pool).map((b) => evaluateBoss(b, acts, brs, raceScale, { prestige, weekStart: ws, now }));
+    // HP-skala: spillerens egen træningsmængde før ugen (scaleFor) – ellers måldistancens skala.
+    const scale = scaleFor?.(ws) ?? raceScale;
+    const results = bossesForWeek(ws, pool).map((b) => evaluateBoss(b, acts, brs, scale, { prestige, weekStart: ws, now }));
     const newRules = rulesFrom != null && ws >= startOfWeek(rulesFrom);
     let chosenId = null; let auto = false;
     if (newRules) {
@@ -146,7 +148,7 @@ export function bossWeeks(activities, bricks, { now = Date.now(), raceScale = 1,
       }
     }
     for (const r of results) r.counts = !newRules || r.boss.id === chosenId;
-    weeks.push({ weekStart: ws, key, current, newRules, chosenId, auto, results });
+    weeks.push({ weekStart: ws, key, current, newRules, chosenId, auto, results, scale });
     w = ws;
   }
   return weeks;

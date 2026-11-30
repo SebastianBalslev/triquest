@@ -47,7 +47,7 @@ export function pickBoss(game) {
   const weeks = pastWeeks(game, w.weekStart);
   let best = null;
   for (const r of w.results) {
-    const pct = weeks.reduce((s, x) => s + evaluateBoss(r.boss, x.acts, x.bricks, game.race.scale, { prestige: game.prestige, weekStart: x.start, now: x.start + WEEK }).pct, 0) / Math.max(1, weeks.length);
+    const pct = weeks.reduce((s, x) => s + evaluateBoss(r.boss, x.acts, x.bricks, w.scale ?? game.race.scale, { prestige: game.prestige, weekStart: x.start, now: x.start + WEEK }).pct, 0) / Math.max(1, weeks.length);
     if (!best || pct > best.pct) best = { id: r.boss.id, pct };
   }
   return best;
