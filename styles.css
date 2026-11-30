@@ -412,8 +412,8 @@ code { background: var(--surface-3); padding: 1px 6px; border-radius: 6px; font-
 .topbar-right { display: flex; align-items: center; gap: 10px; }
 .topbar-gear { text-decoration: none; font-size: 1.2rem; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; }
 .topbar-gear[aria-current="page"] { background: var(--surface-3); }
-.subnav { display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 14px; }
-.subnav a { flex: 1; text-align: center; text-decoration: none; padding: 9px 6px; border-radius: 10px; font-weight: 600; font-size: .9rem; color: var(--text-2); white-space: nowrap; }
+.subnav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 14px; }
+.subnav a { flex: 1 0 auto; text-align: center; text-decoration: none; padding: 9px 6px; border-radius: 10px; font-weight: 600; font-size: .9rem; color: var(--text-2); white-space: nowrap; }
 .subnav a[aria-current="page"] { background: var(--surface-3); color: var(--text); }
 
 /* Karakter */
@@ -731,3 +731,14 @@ body[data-frame] .tq-card.archived { background: linear-gradient(145deg, #4b5563
 .bar.wear.worn i { background: #ef4444; }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(255,255,255,.3); }
 .slot-tile.bike-tile { text-decoration: none; color: inherit; }
+
+/* Færdigheder */
+.skill-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.skill-tiers { display: grid; gap: 10px; }
+.skill-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.skill { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; hyphens: auto; padding: 10px; border-radius: 12px; background: var(--surface-2); border: 2px solid transparent; }
+.skill.learned { border-color: var(--accent, #facc15); }
+.skill.locked { opacity: .6; }
+.skill .btn, .skill .pill { margin-top: auto; align-self: flex-start; }
+.skill-top { display: flex; gap: 6px; align-items: center; }
+.skill-icon { font-size: 1.2rem; }

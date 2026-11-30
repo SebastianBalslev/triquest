@@ -12,7 +12,7 @@ import { cosmeticLock } from '../../game/chests.js';
 import { renderHallOfFame } from './finale.js';
 import { MATERIALS } from '../../config/materials.js';
 
-export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['vaerksted', 'vaerksted', 'Værksted'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges']];
+export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['vaerksted', 'vaerksted', 'Værksted'], ['faerdigheder', 'faerdigheder', 'Færdigheder'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges']];
 export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser'], ['udforsker', 'udforsker', 'Udforsker']];
 
 export function subnav(tabs, current) {

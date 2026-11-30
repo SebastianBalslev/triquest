@@ -3,6 +3,7 @@ import { ECONOMY } from '../config/economy.js';
 import { normalizePlayer } from './gear.js';
 import { gearById } from '../config/gear.js';
 import { workshopGoldSpent } from './workshop.js';
+import { respecGoldSpent } from './skills.js';
 
 /**
  * parts = { cards, bossHistory, badges, records, trials, contracts, newCells }
@@ -26,6 +27,6 @@ export function computeGold(parts, player, rates = ECONOMY) {
   const earnedNow = ledger.reduce((s, x) => s + x.amount, 0);
   // Udstyr, der ikke længere findes (fx de gamle cykeldele, der er flyttet til værkstedet), refunderes.
   const spent = pl.purchases.filter((p) => gearById(p.gearId)).reduce((s, p) => s + (p.price ?? 0), 0)
-    + pl.cosmetics.reduce((s, c) => s + (c.price ?? 0), 0) + workshopGoldSpent(pl);
+    + pl.cosmetics.reduce((s, c) => s + (c.price ?? 0), 0) + workshopGoldSpent(pl) + respecGoldSpent(pl);
   return { earned: earnedNow, spent, balance: earnedNow - spent, ledger: ledger.sort((a, b) => b.at - a.at) };
 }

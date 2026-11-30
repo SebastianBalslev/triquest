@@ -3,7 +3,7 @@ export const STREAMS = {
   intervalSec: 5, // højst ét punkt pr. 5 sekunder
   channels: ['hr', 'spd', 'dist', 'pwr', 'cad', 'alt', 'temp', 'lat', 'lon'],
   // Hæv versionen, når resuméberegningen ændres – så genberegnes resuméer automatisk ud fra de gemte serier.
-  summaryVersion: 1,
+  summaryVersion: 2, // 2: halvdele (negativ split) og gns. kadence
 };
 
 /** Udforskerens gitter. */

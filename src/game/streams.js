@@ -5,7 +5,7 @@
 //
 // Resumé (gemmes på aktiviteten som a.summary, så spilmotoren ikke skal læse rå serier):
 // { v, n, hasHr, hasGps, hasPower, hrHist: {min, sec: []}, hrSpeed: {bucket, bins: {bpm: [sek, sumFart]}},
-//   avgSpeed, avgPower, avgHr, ef, drift, best: { dist: {meter: sek}, win: {sek: {spd, pwr, hr}} }, cells: [] }
+//   avgSpeed, avgPower, avgHr, ef, drift, halves: {first, second}, avgCad, best: { dist: {meter: sek}, win: {sek: {spd, pwr, hr}} }, cells: [] }
 import { STREAMS, EFFORTS } from '../config/streams.js';
 import { cellsFromTrack } from './geo.js';
 
@@ -171,6 +171,24 @@ export function heartRateDrift(stream, minSec = EFFORTS.minDriftSec) {
   return Math.round(((r1 - r2) / r1) * 1000) / 10;
 }
 
+/** Tid (sek.) for første og anden halvdel af distancen – til negativ split. */
+export function distanceHalves(stream) {
+  const { t, dist } = stream;
+  if (!dist || t.length < 4) return null;
+  const pts = [];
+  for (let i = 0; i < t.length; i++) if (dist[i] != null) pts.push([t[i], dist[i]]);
+  if (pts.length < 4) return null;
+  const total = pts.at(-1)[1] - pts[0][1];
+  if (total <= 0) return null;
+  const mid = pts[0][1] + total / 2;
+  const k = pts.findIndex((p) => p[1] >= mid);
+  if (k <= 0) return null;
+  const [t0, d0] = pts[k - 1];
+  const [t1, d1] = pts[k];
+  const tm = d1 > d0 ? t0 + ((mid - d0) / (d1 - d0)) * (t1 - t0) : t1;
+  return { first: Math.round(tm - pts[0][0]), second: Math.round(pts.at(-1)[0] - tm) };
+}
+
 /** Beregn resuméet for én aktivitets dataserie. */
 export function summarizeStream(stream, activity = {}) {
   const d = dts(stream.t);
@@ -189,6 +207,7 @@ export function summarizeStream(stream, activity = {}) {
     if (r) best.win[w] = r;
   }
   const out = hasPower ? avgPower : avgSpeed;
+  const avgCad = stream.cad ? weightedMean(stream.cad.map((c) => (c > 0 ? c : null)), d) : null;
   return {
     v: STREAMS.summaryVersion,
     n: stream.t.length,
@@ -202,6 +221,8 @@ export function summarizeStream(stream, activity = {}) {
     avgPower: avgPower ? Math.round(avgPower) : null,
     ef: out && avgHr ? Math.round((out / avgHr) * 10000) / 10000 : null,
     drift: heartRateDrift(stream),
+    halves: distanceHalves(stream),
+    avgCad: avgCad ? Math.round(avgCad) : null,
     best,
     cells: stream.lat && stream.lon ? cellsFromTrack(stream.lat, stream.lon) : [],
   };

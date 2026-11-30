@@ -17,13 +17,15 @@
 //   races:     [{ raceDate, distance, finish, splits, prognosis, grade, prepGrade, ... }]  // Hall of Fame
 //   startPack: { xp, veteran, months, chest, at }  // startpakke ved første import (gemt én gang)
 //   carry:     { xp, goldEarned, badges, chests, materials, at } // overført fra tidligere sæsoner (Ny sæson+)
+//   skillLog:  [{ at, skills: [id] }]   // lærte færdigheder fra tidspunktet (kun fremover)
+//   respecs:   [{ at, price }]          // omfordelinger af færdighedspoint
 //   workshop:  { bikes: [{ id, at, price }], active: [{ at, bike }], upgrades: [{ at, bike, comp, level, cost }],
 //                services: [{ at, bike, comp } | { at, uid }], links: { [stravaGearId]: cykel }, paint: { [cykel]: lak } }
 // }
 import { GEAR, GEAR_CAP, gearById, gearPrice } from '../config/gear.js';
 import { dayKey } from '../util/date.js';
 
-export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0, races: [], startPack: null, carry: null, workshop: null };
+export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0, races: [], startPack: null, carry: null, workshop: null, skillLog: [], respecs: [] };
 export const EMPTY_WORKSHOP = { bikes: [], active: [], upgrades: [], services: [], links: {}, paint: {} };
 export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}), style: { ...(p?.style ?? {}) }, workshop: { ...EMPTY_WORKSHOP, ...(p?.workshop ?? {}) } });
 
@@ -55,6 +57,16 @@ export function isCold(a) {
   return [10, 11, 0, 1].includes(new Date(a.start).getMonth());
 }
 
+/** Anden halvdel hurtigere end første (fra dataseriens halvdele). */
+export const isNegativeSplit = (a) => Boolean(a.summary?.halves && a.summary.halves.second < a.summary.halves.first);
+
+/** Gns. kadence (løb: skridt pr. min – ure, der måler ét ben, ganges med 2). */
+export function cadenceOf(a) {
+  const c = a.summary?.avgCad ?? a.avgCad ?? null;
+  if (!c) return null;
+  return a.sport === 'run' && c < 120 ? c * 2 : c;
+}
+
 /** Opfylder aktiviteten udstyrets betingelser? a skal have zone og isBrick fra motoren. */
 export function gearApplies(gear, a) {
   const w = gear.bonus?.when;
@@ -65,6 +77,12 @@ export function gearApplies(gear, a) {
   if (w.cold && !isCold(a)) return false;
   if (w.minMinutes && (a.duration ?? 0) < w.minMinutes * 60) return false;
   if (w.hasHr && !a.avgHr) return false;
+  if (w.minAscentPerKm != null && (!(a.distance > 0) || ((a.ascent ?? 0) / (a.distance / 1000)) < w.minAscentPerKm)) return false;
+  if (w.negativeSplit && !isNegativeSplit(a)) return false;
+  if (w.minCadence) {
+    const min = w.minCadence[a.sport];
+    if (min == null || !(cadenceOf(a) >= min)) return false;
+  }
   if (w.maxAscentPerKm != null && (!(a.distance > 0) || ((a.ascent ?? 0) / (a.distance / 1000)) >= w.maxAscentPerKm)) return false;
   if (w.brick && !a.isBrick) return false;
   if (w.early || w.late) {

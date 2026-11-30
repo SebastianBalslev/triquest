@@ -70,7 +70,8 @@ export function computeMaterials(parts, player) {
   const rest = rate('restDay');
   const restDays = parts.restDays ?? [];
   if (restDays.length) {
-    const mats = { [rest.id]: Math.floor(restDays.length * rest.drop.rate * (1 + (parts.restMod ?? 0))) };
+    // restDays: [{ t, mod }] – mod er ekstra andel kildevand fra færdigheder den dag
+    const mats = { [rest.id]: Math.floor(restDays.reduce((s, d) => s + rest.drop.rate * (1 + (d.mod ?? 0)), 0) + 1e-9) };
     addBag(earned, mats);
     ledger.push({ at: restDays.at(-1).t, mats, label: `${restDays.length} hviledage` });
   }

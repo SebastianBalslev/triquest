@@ -13,6 +13,7 @@ import { openChest, buyCosmetic, setStyle } from '../game/chests.js';
 import { chooseBoss } from '../game/bosses.js';
 import { recordRace, newSeasonPlus, parseClock, carryFromGame } from '../game/finale.js';
 import { computeStartPack } from '../game/startpack.js';
+import { learnSkill, respecSkills } from '../game/skills.js';
 import { buyBike, setActiveBike, upgradeComponent, serviceComponent, serviceShoes, linkStravaGear, setPaint } from '../game/workshop.js';
 
 const listeners = new Set();
@@ -35,6 +36,7 @@ export async function load() {
     await db.set('player', state.player);
   }
   state.activities = activities ?? [];
+  await refreshSummaries(); // ny resuméversion → genberegn fra de gemte dataserier
   state.strava = strava ?? null;
   state.garmin = garmin ?? null;
   state.settings = { ...DEFAULT_SETTINGS, ...(settings ?? {}) };
@@ -398,3 +400,7 @@ export const serviceBikePart = (bike, comp) => savePlayer(serviceComponent(state
 export const serviceShoesById = (uid) => savePlayer(serviceShoes(state.player, uid, Date.now(), workshopContext()));
 export const linkGear = (gearId, bike) => savePlayer(linkStravaGear(state.player, gearId, bike));
 export const paintBike = (bike, paint) => savePlayer(setPaint(state.player, bike, paint, workshopContext()));
+
+// ---- Færdigheder ----
+export const learnSkillById = (id) => savePlayer(learnSkill(state.player, id, Date.now(), { level: state.game.skills.points, mastery: state.game.mastery }));
+export const respecAll = () => savePlayer(respecSkills(state.player, Date.now(), { gold: state.game.gold.balance }));

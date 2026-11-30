@@ -1,6 +1,8 @@
 import { openCardDetail } from './ui/activityDetail.js';
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss, finishRace, startNewSeason, workshopContext, buyBikeById, activateBike, upgradeBikePart, serviceBikePart, serviceShoesById, linkGear, paintBike } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss, finishRace, startNewSeason, workshopContext, buyBikeById, activateBike, upgradeBikePart, serviceBikePart, serviceShoesById, linkGear, paintBike, learnSkillById, respecAll } from './ui/store.js';
+import { renderSkills, bindSkills } from './ui/screens/skills.js';
+import { skillById } from './config/skills.js';
 import { renderWorkshop, bindWorkshop } from './ui/screens/workshop.js';
 import { bikeById, componentById } from './config/bikes.js';
 import { bindFinale, playFinale } from './ui/screens/finale.js';
@@ -29,13 +31,13 @@ import { renderSettings, bindSettings } from './ui/screens/settings.js';
 const app = document.getElementById('app');
 const ROUTES = {
   '': 'home', rejsen: 'home', kort: 'cards',
-  helt: 'character', karakter: 'character', vaerksted: 'workshop', butik: 'shop', kister: 'chests', badges: 'badges',
+  helt: 'character', karakter: 'character', vaerksted: 'workshop', faerdigheder: 'skills', butik: 'shop', kister: 'chests', badges: 'badges',
   eventyr: 'bosses', bosser: 'bosses', proevelser: 'trials', udforsker: 'explorer',
   statistik: 'stats', indstillinger: 'settings',
 };
-const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', workshop: 'Værksted', shop: 'Butik', chests: 'Kister', bosses: 'Bosser', trials: 'Prøvelser', explorer: 'Udforskeren', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
+const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', workshop: 'Værksted', skills: 'Færdigheder', shop: 'Butik', chests: 'Kister', bosses: 'Bosser', trials: 'Prøvelser', explorer: 'Udforskeren', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
 /** Hvilken fane i bundmenuen hører skærmen til? */
-const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', workshop: 'hero', shop: 'hero', chests: 'hero', badges: 'hero', bosses: 'adventure', trials: 'adventure', explorer: 'adventure', stats: 'stats' };
+const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', workshop: 'hero', skills: 'hero', shop: 'hero', chests: 'hero', badges: 'hero', bosses: 'adventure', trials: 'adventure', explorer: 'adventure', stats: 'stats' };
 
 const route = () => ROUTES[location.hash.replace(/^#\/?/, '').split('/')[0]] ?? 'home';
 let lastRoute = null;
@@ -138,6 +140,8 @@ const actions = {
   serviceComponent: (bike, comp) => playerAction(() => serviceBikePart(bike, comp), `🛠️ ${componentById(comp)?.name} er som ny`),
   serviceShoes: (uid) => playerAction(() => serviceShoesById(uid), '🛠️ Nye såler – skoene er som nye'),
   linkStravaGear: (gearId, bike) => playerAction(() => linkGear(gearId, bike), bike ? `🔗 Koblet til ${bikeById(bike)?.name}` : 'Kobling fjernet'),
+  learnSkill: (id) => playerAction(() => learnSkillById(id), `✨ ${skillById(id)?.name} lært – virker fra din næste tur`),
+  respec: () => playerAction(() => respecAll(), '✨ Færdighedspoint givet tilbage'),
   setPaint: (bike, paint) => playerAction(() => paintBike(bike, paint)),
   use: (uid) => playerAction(() => useItem(uid), '⚡ Energien er fyldt op'),
   async importFiles(files) {
@@ -280,6 +284,9 @@ function render() {
   } else if (r === 'workshop') {
     app.innerHTML = renderWorkshop(g, workshopContext());
     bindWorkshop(app, actions, render);
+  } else if (r === 'skills') {
+    app.innerHTML = renderSkills(g, shopContext());
+    bindSkills(app, actions, render);
   } else if (r === 'shop') {
     app.innerHTML = renderShop(g, shopContext());
     bindHero(app, actions, render);
