@@ -47,7 +47,10 @@ Der er intet build-trin – de filer, der ligger i mappen, er appen.
 │   │   ├── bosses.js          Ugentlige bosser (datadrevne)
 │   │   ├── badges.js          Præstationer
 │   │   ├── seasons.js         Sæsoner og deres bonusser
-│   │   ├── classes.js         Klasser
+│   │   ├── classes.js         Klasser (subclasses.js: underklasser fra niveau 15)
+│   │   ├── gear.js            Udstyr og udstyrssæt · bikes.js: cykler, komponenter, slid og mesterskab
+│   │   ├── materials.js       Materialer og drop-regler · skills.js: færdighedstræet · mastery.js: mesterskab
+│   │   ├── areas.js           Områder (krav, bosser, kapitler) · merchant.js: den rejsende købmand
 │   │   └── distances.js       Måldistancer og sportsgrene
 │   ├── data/
 │   │   ├── db.js, schema.js   IndexedDB og migreringer (v2: streams)
