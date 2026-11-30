@@ -5,14 +5,26 @@ export const TARGETS = {
   noUnlockWeeks: 3, // intet nyt at låse op i mere end så mange uger i træk
   levelGapWeeks: 3, // mere end så mange uger mellem niveauer …
   levelGapAfterWeek: 9, // … efter de første 2 måneder
-  eliteUnlockShare: 0.9, eliteUnlockBeforeWeek: 30,
+  eliteUnlockShare: 0.9, eliteUnlockBeforeWeek: 25,
   beginnerArea2Week: 12,
-  bossRate: [0.3, 0.9],
+  bossRate: [0.3, 0.8],
   contractRate: [0.4, 0.9],
   capBeforeWeek: 20, capShare: 0.5, // udstyrsbonus når loftet (på mindst halvdelen af ugens ture) før uge 20
   pphRatio: 2, // elites point pr. time højst 2 × nybegynderens
   comebackWeeks: 2, comebackShare: 0.7, // efter en skadespause: point pr. time tilbage på 70 % inden for 2 uger
+  pauseWeeks: 3, // så mange uger i træk uden træning er en pause (fx skade) og tæller ikke med i reglerne om fremdrift
+  motionistUnlockWeek: 30, motionistUnlockShare: 0.9, // Motionisten må ikke have låst ≥ 90 % op i uge 30 (ellers intet nyt i sidste tredjedel)
 };
+
+/** Uger, der ligger i en pause (mindst `minPause` uger i træk uden træning). Enkelte oversprungne uger er ikke en pause. */
+export function pausedWeeks(weeks, minPause = TARGETS.pauseWeeks) {
+  const out = new Set();
+  let streak = [];
+  const flush = () => { if (streak.length >= minPause) for (const w of streak) out.add(w); streak = []; };
+  for (const m of weeks) { if (m.hours === 0) streak.push(m.week); else flush(); }
+  flush();
+  return out;
+}
 
 const label = (run) => `${run.profileName} · ${run.policyName}`;
 const w = (level, rule, run, text) => ({ level, rule, run: run ? label(run) : 'Alle', text });
@@ -41,8 +53,9 @@ export const RULES = [
     id: 'no-unlock', text: 'Intet nyt at låse op',
     check(runs, T) {
       return runs.flatMap((run) => {
-        // Uger uden træning (fx en skadespause) tæller ikke – det er ikke spillets skyld.
-        const r = longestRun(run.weeks.slice(1).filter((m) => m.hours > 0), (m) => m.unlocks === 0);
+        // Pauser (fx en skadespause) tæller ikke – det er ikke spillets skyld. Enkelte oversprungne uger tæller.
+        const paused = pausedWeeks(run.weeks, T.pauseWeeks);
+        const r = longestRun(run.weeks.slice(1).filter((m) => !paused.has(m.week)), (m) => m.unlocks === 0);
         return r.best > T.noUnlockWeeks ? [w(r.best > 2 * T.noUnlockWeeks ? 'red' : 'yellow', this.id, run, `${r.best} uger i træk uden noget nyt (udstyr, område, færdighed, badge eller niveau) – til uge ${r.end}.`)] : [];
       });
     },
@@ -51,10 +64,12 @@ export const RULES = [
     id: 'level-gap', text: 'Lang tid mellem niveauer',
     check(runs, T) {
       return runs.flatMap((run) => {
+        // Kun rigtige pauser (≥ pauseWeeks uger i træk uden træning) trækkes fra – en enkelt oversprunget uge tæller med.
+        const paused = pausedWeeks(run.weeks, T.pauseWeeks);
         let last = run.weeks[0]; let worst = { gap: 0, at: null }; let idle = 0;
         for (const m of run.weeks) {
           if (m.level > last.level) { last = m; idle = 0; }
-          if (m.hours === 0) idle++; // uger uden træning tæller ikke med
+          if (paused.has(m.week)) idle++;
           const gap = m.week - last.week - idle;
           if (m.week > T.levelGapAfterWeek && gap > worst.gap) worst = { gap, at: m.week };
         }
@@ -68,6 +83,15 @@ export const RULES = [
       return runs.filter((r) => r.profile === 'elite').flatMap((run) => {
         const m = run.weeks.find((x) => x.week < T.eliteUnlockBeforeWeek && unlockShare(x) >= T.eliteUnlockShare);
         return m ? [w('yellow', this.id, run, `Over ${Math.round(T.eliteUnlockShare * 100)} % låst op allerede i uge ${m.week}.`)] : [];
+      });
+    },
+  },
+  {
+    id: 'motionist-unlock', text: 'Motionisten har låst næsten alt op før sidste tredjedel',
+    check(runs, T) {
+      return runs.filter((r) => r.profile === 'motionist').flatMap((run) => {
+        const m = run.weeks.find((x) => x.week === T.motionistUnlockWeek);
+        return m && unlockShare(m) >= T.motionistUnlockShare ? [w('yellow', this.id, run, `${Math.round(unlockShare(m) * 100)} % låst op allerede i uge ${T.motionistUnlockWeek} – der er næsten intet nyt at låse op i sidste tredjedel af sæsonen.`)] : [];
       });
     },
   },

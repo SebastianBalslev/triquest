@@ -6,6 +6,8 @@
 //   npm run balance -- --profile=motionist --policy=greedy --seed=1 --weeks=52
 //   npm run balance -- --set economy.goldPerPoint=0.15 --set gear.GEAR_CAP=0.25
 //   npm run balance -- --compare --set economy.goldPerPoint=0.15   (standard mod ændret, side om side)
+//   npm run balance -- --save=balance-report/foer.json             (gem resultatet, fx før en kodeændring)
+//   npm run balance -- --compare-with=balance-report/foer.json     (gemt kørsel = A, nuværende kode = B)
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir, cpus } from 'node:os';
@@ -21,7 +23,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 
 export function parseArgs(argv) {
-  const o = { sets: [], setsB: [], compare: false, seed: 1, weeks: 52, profiles: null, policies: null, out: join(root, 'balance-report') };
+  const o = { sets: [], setsB: [], compare: false, save: null, compareWith: null, seed: 1, weeks: 52, profiles: null, policies: null, out: join(root, 'balance-report') };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = (name) => (a.includes('=') ? a.slice(a.indexOf('=') + 1) : argv[++i]);
@@ -32,6 +34,8 @@ export function parseArgs(argv) {
     else if (a.startsWith('--setB') || a.startsWith('--set-b')) o.setsB.push(val());
     else if (a.startsWith('--set')) o.sets.push(val());
     else if (a === '--compare') o.compare = true;
+    else if (a.startsWith('--compare-with')) o.compareWith = val();
+    else if (a.startsWith('--save')) o.save = val();
     else if (a.startsWith('--out')) o.out = val();
     else if (a === '--help' || a === '-h') o.help = true;
     else throw new Error(`Ukendt argument: ${a}`);
@@ -82,6 +86,19 @@ async function main() {
       const r = await runSetup(jobs, s.sets, tmp, s.id);
       s.runs = r.runs; s.config = r.config;
       s.warnings = evaluate(s.runs);
+    }
+    if (o.save) {
+      mkdirSync(dirname(o.save), { recursive: true });
+      writeFileSync(o.save, JSON.stringify({ savedAt: new Date().toISOString(), setup: { name: setups.at(-1).name, config: setups.at(-1).config, runs: setups.at(-1).runs } }));
+      console.log(`Gemt: ${o.save}`);
+    }
+    if (o.compareWith) {
+      // Gemt kørsel (fx før en kodeændring) som A; advarslerne regnes med de nuværende regler.
+      const saved = JSON.parse(readFileSync(o.compareWith, 'utf8')).setup;
+      const keep = new Set(jobs.map((j) => `${j.profile}|${j.policy}`));
+      const runs = saved.runs.filter((r) => keep.has(`${r.profile}|${r.policy}`));
+      setups.unshift({ id: 'A', name: `Før (${o.compareWith.split('/').pop()})`, config: saved.config, runs, warnings: evaluate(runs) });
+      setups[1].id = 'B'; setups[1].name = `Efter (${setups[1].name})`;
     }
     mkdirSync(join(o.out, 'csv'), { recursive: true });
     for (const s of setups) for (const run of s.runs) writeCsv(join(o.out, 'csv', `${s.id}-${run.profile}-${run.policy}-seed${run.seed}.csv`), run);

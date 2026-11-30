@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { generateAthlete, profileById, PROFILES } from '../scripts/balance/athletes.js';
 import { simulate } from '../scripts/balance/simulate.js';
 import { parseSets, transformSource } from '../scripts/balance/overrides.js';
-import { evaluate, TARGETS } from '../scripts/balance/targets.js';
+import { evaluate, TARGETS, pausedWeeks } from '../scripts/balance/targets.js';
 import { parseArgs } from '../scripts/balance.js';
 
 const WEEK = 7 * 86400000;
@@ -100,6 +100,9 @@ test('advarselsreglerne udløses korrekt på konstruerede data', () => {
   // Intet nyt at låse op / lang tid mellem niveauer
   const stuck = rules([fakeRun('motionist', (w) => ({ areas: Array(5).fill('x'), level: Math.min(w, 20), unlocks: w > 30 && w < 40 ? 0 : 1 }))]);
   assert.ok(stuck.has('no-unlock') && stuck.has('level-gap'));
+  // Fejl fundet i rapporten: en nybegynder med 4–5 uger mellem niveauer og enkelte oversprungne uger skal give en advarsel
+  const skipper = rules([fakeRun('nybegynder', (w) => ({ areas: Array(5).fill('x'), level: w <= 36 ? Math.floor(w / 2) : w < 42 ? 18 : 19, hours: [38, 39, 41].includes(w) ? 0 : 3 }))]);
+  assert.ok(skipper.has('level-gap'), 'oversprungne enkeltuger fritager ikke');
   // … men ikke, når atleten slet ikke træner (skadespause)
   const paused = rules([fakeRun('motionist', (w) => ({ areas: Array(5).fill('x'), level: w > 30 && w < 40 ? 15 : Math.floor(w / 2), unlocks: w > 30 && w < 40 ? 0 : 1, hours: w > 30 && w < 40 ? 0 : 5 }))]);
   assert.ok(!paused.has('no-unlock') && !paused.has('level-gap'));
@@ -121,4 +124,15 @@ test('advarselsreglerne udløses korrekt på konstruerede data', () => {
   assert.ok(rules([fakeRun('ujaevn', (w) => ({ areas: Array(5).fill('x'), pph: w > 28 && w <= 30 ? 50 : 120 }), { injury })]).has('comeback'));
   assert.ok(!rules([fakeRun('ujaevn', (w) => ({ areas: Array(5).fill('x'), pph: w > 28 && w <= 30 ? 110 : 120 }), { injury })]).has('comeback'));
   assert.ok(TARGETS.idleGoldWeeks > 0);
+  // Motionisten: ≥ 90 % låst op i uge 30 → gul advarsel; under 90 % → ingen
+  const full = () => ({ areas: Array(5).fill('x'), shopUnlocked: 1, bikes: Array(4).fill('b'), skills: { learned: 24, free: 0 } });
+  const mu = evaluate([fakeRun('motionist', full)]).filter((x) => x.rule === 'motionist-unlock');
+  assert.equal(mu.length, 1);
+  assert.equal(mu[0].level, 'yellow');
+  assert.ok(!rules([fakeRun('motionist', () => ({ areas: Array(5).fill('x') }))]).has('motionist-unlock'));
+});
+
+test('pauser: kun mindst 3 uger i træk uden træning er en pause', () => {
+  const weeks = [3, 0, 3, 0, 0, 3, 0, 0, 0, 0, 3].map((h, i) => ({ week: i + 1, hours: h }));
+  assert.deepEqual([...pausedWeeks(weeks, 3)], [7, 8, 9, 10]);
 });
