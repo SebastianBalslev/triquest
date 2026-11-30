@@ -1,6 +1,6 @@
 import { openCardDetail } from './ui/activityDetail.js';
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss, finishRace, startNewSeason, workshopContext, buyBikeById, activateBike, upgradeBikePart, serviceBikePart, serviceShoesById, linkGear, paintBike, learnSkillById, respecAll, chooseSubclassById, buyMerchantOffer } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss, finishRace, startNewSeason, workshopContext, buyBikeById, activateBike, upgradeBikePart, serviceBikePart, serviceShoesById, linkGear, paintBike, exchangeGoldForBolts, learnSkillById, respecAll, chooseSubclassById, buyMerchantOffer } from './ui/store.js';
 import { renderTrophies } from './ui/screens/trophies.js';
 import { subclassById } from './config/subclasses.js';
 import { renderSkills, bindSkills } from './ui/screens/skills.js';
@@ -147,6 +147,7 @@ const actions = {
   buyMerchant: () => playerAction(() => buyMerchantOffer(), '🧳 Købt hos den rejsende købmand'),
   learnSkill: (id) => playerAction(() => learnSkillById(id), `✨ ${skillById(id)?.name} lært – virker fra din næste tur`),
   respec: () => playerAction(() => respecAll(), '✨ Færdighedspoint givet tilbage'),
+  exchangeBolts: (n) => playerAction(() => exchangeGoldForBolts(n), `🔩 ${n} bolte vekslet`),
   setPaint: (bike, paint) => playerAction(() => paintBike(bike, paint)),
   use: (uid) => playerAction(() => useItem(uid), '⚡ Energien er fyldt op'),
   async importFiles(files) {

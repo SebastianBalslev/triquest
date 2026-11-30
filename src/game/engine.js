@@ -30,7 +30,7 @@ import { chapters, mentorMessages } from './story.js';
 import { prognosisFromGame, prepFromGame, finaleState } from './finale.js';
 import { gameStartOf, isPrehistory } from './startpack.js';
 import { computeMaterials } from './materials.js';
-import { simulateWorkshop, shoeWear } from './workshop.js';
+import { simulateWorkshop, shoeWear, exchangedBolts } from './workshop.js';
 import { subclassEffects, setEffects, setCounts, activeSets, subclassAt, merchantOffer, merchantMaterials } from './unlocks.js';
 import { SUBCLASSES, SUBCLASS_LEVEL } from '../config/subclasses.js';
 import { weeklyHoursBefore, personalScale, scaleContract } from './scaling.js';
@@ -233,7 +233,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     activities: post, maxHr, modsFor: (a) => mergeMods(mergeMods(shop.byActivity.get(a.id)?.mats, skillFx.get(a.id)?.mats), cardMods.get(a.id)),
     restDays: energyDays.filter((d) => d.type === 'rest' && d.t >= gameStart && d.t + DAY <= now).map((d) => ({ t: d.t, mod: restFx(d.t).water })),
     bosses: countedBosses.filter((b) => b.defeated), chests: chests.filter((c) => !c.carried),
-    extra: [...(carry?.materials ? [{ at: carry.at, mats: carry.materials, label: 'Tidligere sæsoner' }] : []), ...merchantMaterials(player)],
+    extra: [...(carry?.materials ? [{ at: carry.at, mats: carry.materials, label: 'Tidligere sæsoner' }] : []), ...merchantMaterials(player), ...exchangedBolts(player)],
   }, player);
 
   // 8b) Guld.

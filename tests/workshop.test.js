@@ -168,3 +168,18 @@ test('sadlen giver energi efter lange ture; gamle gemte spil uden værksted og m
   assert.equal(BIKES.filter((b) => b.start).length, 1);
   assert.equal(BIKE_COMPONENTS.length, 7);
 });
+
+test('veksling af guld til bolte med en dårlig kurs fra config', async () => {
+  const { exchangeBolts, exchangeCost } = await import('../src/game/workshop.js');
+  const { BOLT_EXCHANGE } = await import('../src/config/bikes.js');
+  assert.equal(BOLT_EXCHANGE.goldPerBolt, 10);
+  assert.equal(exchangeCost(25), 250);
+  assert.throws(() => exchangeBolts(null, 50, T0, { gold: 100 }), /Mangler 400 guld/);
+  assert.throws(() => exchangeBolts(null, 0, T0, { gold: 100 }), /antal/);
+  const p = exchangeBolts(null, 30, T0, { gold: 1000 });
+  const g = computeGame([], { raceDate: T0 + 100 * DAYMS, createdAt: T0 - DAYMS }, T0 + 1, { player: p });
+  assert.equal(g.materials.balance.bolte, 30);
+  assert.equal(g.gold.spent, 300);
+  // Det 2. materiale beholder sin pris
+  assert.deepEqual(upgradeCost(componentById('stel'), 2).mats, { kulfiber: 40, bolte: 20 });
+});

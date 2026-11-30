@@ -15,7 +15,7 @@ import { recordRace, newSeasonPlus, parseClock, carryFromGame } from '../game/fi
 import { computeStartPack } from '../game/startpack.js';
 import { learnSkill, respecSkills, migrateSkills } from '../game/skills.js';
 import { chooseSubclass, buyFromMerchant } from '../game/unlocks.js';
-import { buyBike, setActiveBike, upgradeComponent, serviceComponent, serviceShoes, linkStravaGear, setPaint } from '../game/workshop.js';
+import { exchangeBolts, buyBike, setActiveBike, upgradeComponent, serviceComponent, serviceShoes, linkStravaGear, setPaint } from '../game/workshop.js';
 
 const listeners = new Set();
 export const state = { activities: [], settings: { ...DEFAULT_SETTINGS }, game: null, ready: false, strava: null, garmin: null, syncing: {}, player: null, snapshot: undefined };
@@ -411,6 +411,7 @@ export const upgradeBikePart = (bike, comp) => savePlayer(upgradeComponent(state
 export const serviceBikePart = (bike, comp) => savePlayer(serviceComponent(state.player, bike, comp, Date.now(), workshopContext()));
 export const serviceShoesById = (uid) => savePlayer(serviceShoes(state.player, uid, Date.now(), workshopContext()));
 export const linkGear = (gearId, bike) => savePlayer(linkStravaGear(state.player, gearId, bike));
+export const exchangeGoldForBolts = (n) => savePlayer(exchangeBolts(state.player, n, Date.now(), { gold: state.game.gold.balance }));
 export const paintBike = (bike, paint) => savePlayer(setPaint(state.player, bike, paint, workshopContext()));
 
 // ---- Færdigheder ----

@@ -9,7 +9,7 @@ import { contractProgress } from '../../src/game/contracts.js';
 import { evaluateBoss } from '../../src/game/bosses.js';
 import { chooseBoss } from '../../src/game/bosses.js';
 import { openChest } from '../../src/game/chests.js';
-import { upgradeComponent, serviceComponent, serviceShoes, buyBike, setActiveBike, upgradeCost, serviceCost, bikeLockReason } from '../../src/game/workshop.js';
+import { upgradeComponent, serviceComponent, serviceShoes, buyBike, setActiveBike, upgradeCost, serviceCost, bikeLockReason, exchangeBolts, exchangeCost } from '../../src/game/workshop.js';
 import { learnSkill, skillLockReason } from '../../src/game/skills.js';
 import { chooseSubclass, effectsFor, merchantOffer, buyFromMerchant } from '../../src/game/unlocks.js';
 import { canAfford } from '../../src/game/materials.js';
@@ -159,6 +159,14 @@ function freeSteps(state, profile) {
   return { ...state, game, player };
 }
 
+/** Kan prisen betales – evt. ved at veksle guld til de bolte, der mangler? Returnerer { ok, bolts }. */
+export function affordable(cost, game) {
+  const gold = game.gold.balance, mats = game.materials.balance;
+  const shortBolts = Math.max(0, (cost.mats?.bolte ?? 0) - (mats.bolte ?? 0));
+  const others = Object.entries(cost.mats ?? {}).every(([k, v]) => k === 'bolte' || (mats[k] ?? 0) >= v);
+  return { ok: others && gold >= (cost.gold ?? 0) + exchangeCost(shortBolts), bolts: shortBolts };
+}
+
 /** Udfør et køb fra purchasable(); returnerer ny spiller eller null. */
 function doBuy(item, game, player, now) {
   try {
@@ -170,7 +178,15 @@ function doBuy(item, game, player, now) {
       return p;
     }
     if (item.kind === 'bike') return buyBike(player, item.id, now, wsCtxFrom(game, game.gold.balance, game.materials.balance));
-    if (item.kind === 'upgrade') return upgradeComponent(player, item.bike, item.comp, now, wsCtxFrom(game, game.gold.balance, game.materials.balance));
+    if (item.kind === 'upgrade') {
+      const a = affordable(item.cost, game);
+      if (!a.ok) return null;
+      let p = player;
+      let gold = game.gold.balance;
+      const mats = { ...game.materials.balance };
+      if (a.bolts > 0) { p = exchangeBolts(p, a.bolts, now, { gold }); gold -= exchangeCost(a.bolts); mats.bolte = (mats.bolte ?? 0) + a.bolts; }
+      return upgradeComponent(p, item.bike, item.comp, now, wsCtxFrom(game, gold, mats));
+    }
   } catch { return null; }
   return null;
 }
@@ -204,7 +220,7 @@ export const POLICIES = {
       let s = freeSteps(state, profile);
       for (let guard = 0; guard < 25; guard++) {
         const items = purchasable(s.game, s.player)
-          .filter((x) => x.price <= s.game.gold.balance && (x.kind !== 'upgrade' || canAfford(x.cost, { gold: s.game.gold.balance, materials: s.game.materials.balance }).ok))
+          .filter((x) => x.price <= s.game.gold.balance && (x.kind !== 'upgrade' || affordable(x.cost, s.game).ok))
           .filter((x) => x.kind !== 'gear' || x.value > 0.002)
           .sort((a, b) => b.value - a.value || b.price - a.price);
         if (!items.length) break;
@@ -224,9 +240,9 @@ export const POLICIES = {
         const items = purchasable(s.game, s.player).filter((x) => x.kind !== 'gear' || x.value > 0.002).sort((a, b) => b.price - a.price || b.value - a.value);
         const target = items[0];
         if (!target || target.price > s.game.gold.balance) break;
-        if (target.kind === 'upgrade' && !canAfford(target.cost, { gold: s.game.gold.balance, materials: s.game.materials.balance }).ok) {
-          // Mangler materialer: køb i stedet det næstdyreste, der kan betales.
-          const alt = items.find((x) => x.price <= s.game.gold.balance && (x.kind !== 'upgrade' || canAfford(x.cost, { gold: s.game.gold.balance, materials: s.game.materials.balance }).ok));
+        if (target.kind === 'upgrade' && !affordable(target.cost, s.game).ok) {
+          // Mangler andre materialer end bolte: køb i stedet det næstdyreste, der kan betales.
+          const alt = items.find((x) => x.price <= s.game.gold.balance && (x.kind !== 'upgrade' || affordable(x.cost, s.game).ok));
           if (!alt) break;
           const p = doBuy(alt, s.game, s.player, s.now);
           if (!p) break;

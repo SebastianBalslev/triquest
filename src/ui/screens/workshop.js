@@ -2,9 +2,9 @@
 import { html, h, raw } from '../dom.js';
 import { subnav, HERO_TABS, segmented, segValue, bindSegments } from './hero.js';
 import { bikeSvg } from '../bikeSvg.js';
-import { BIKE_PAINTS, MAX_COMPONENT_LEVEL, SHOE_SERVICE_COST } from '../../config/bikes.js';
+import { BIKE_PAINTS, MAX_COMPONENT_LEVEL, SHOE_SERVICE_COST, BOLT_EXCHANGE } from '../../config/bikes.js';
 import { MATERIALS } from '../../config/materials.js';
-import { upgradeCost, serviceCost, bikeLockReason } from '../../game/workshop.js';
+import { upgradeCost, serviceCost, bikeLockReason, exchangeCost } from '../../game/workshop.js';
 import { canAfford } from '../../game/materials.js';
 import { fmtNumber } from '../../util/format.js';
 import { gearIcon } from '../art/gearIcons.js';
@@ -84,6 +84,11 @@ export function renderWorkshop(game, ctx) {
         </li>`;
       })}</ul>
       <p class="tiny muted" style="margin:8px 0 0">Komponenter giver mest guld, materialer, energi og mesterskab. Rene pointbonusser deler loftet med dit udstyr. Opgraderinger og service virker fra din næste tur.</p>
+    </section>
+    <section class="panel">
+      <h2>Veksl guld til bolte</h2>
+      <p class="tiny muted" style="margin-top:-4px">Mangler du bolte, kan du købe dem for ${BOLT_EXCHANGE.goldPerBolt} guld stykket. Det er en dårlig kurs – bolte fra cykel-km er billigere. Du har ${fmtNumber(game.materials.balance.bolte ?? 0)} bolte.</p>
+      <div class="comp-actions">${BOLT_EXCHANGE.steps.map((n) => h`<button class="btn btn-sm" data-ws-exchange="${n}" ${ctx.gold >= exchangeCost(n) ? '' : 'disabled'}>+${n} bolte</button> ${costLabel({ gold: exchangeCost(n) }, have)}`)}</div>
     </section>`) : ''}
     ${show('cykler') ? raw(html`
 
@@ -136,5 +141,6 @@ export function bindWorkshop(root, actions, rerender) {
   root.querySelectorAll('[data-ws-shoe]').forEach((b) => b.addEventListener('click', () => actions.serviceShoes(b.dataset.wsShoe)));
   root.querySelectorAll('[data-ws-paint]').forEach((b) => b.addEventListener('click', () => { const [bike, paint] = b.dataset.wsPaint.split('|'); actions.setPaint(bike, paint); }));
   root.querySelectorAll('[data-ws-buy]').forEach((b) => b.addEventListener('click', () => confirmThen('b' + b.dataset.wsBuy, () => { view.bike = b.dataset.wsBuy; actions.buyBike(b.dataset.wsBuy); })));
+  root.querySelectorAll('[data-ws-exchange]').forEach((b) => b.addEventListener('click', () => actions.exchangeBolts(Number(b.dataset.wsExchange))));
   root.querySelectorAll('[data-ws-link]').forEach((s) => s.addEventListener('change', () => actions.linkStravaGear(s.dataset.wsLink, s.value || null)));
 }

@@ -1,7 +1,7 @@
 // Cykelværkstedet: cykler, komponenter, slid, service og cykel-mesterskab. Ren JS.
 // Spilmotoren kalder simulateWorkshop() med aktiviteterne efter startdatoen; handlingerne nederst returnerer
 // en ny spillertilstand (eller kaster en fejl med en dansk besked).
-import { BIKES, BIKE_COMPONENTS, UPGRADE_COST, SERVICE_COST, SHOE_SERVICE_COST, INDOOR_KMH, BIKE_MASTERY, BIKE_PAINTS, MAX_COMPONENT_LEVEL, bikeById, componentById } from '../config/bikes.js';
+import { BOLT_EXCHANGE, BIKES, BIKE_COMPONENTS, UPGRADE_COST, SERVICE_COST, SHOE_SERVICE_COST, INDOOR_KMH, BIKE_MASTERY, BIKE_PAINTS, MAX_COMPONENT_LEVEL, bikeById, componentById } from '../config/bikes.js';
 import { normalizePlayer, gearApplies, equippedAt } from './gear.js';
 import { canAfford } from './materials.js';
 
@@ -271,8 +271,25 @@ export function setPaint(player, bikeId, paintId, ctx) {
   return withWs(p, { paint: { ...ws(p).paint, [bikeId]: paintId } });
 }
 
-/** Guld brugt i værkstedet (cykler, opgraderinger og service). */
+/** Pris i guld for at veksle et antal bolte. */
+export const exchangeCost = (bolte) => Math.max(0, Math.round(bolte)) * BOLT_EXCHANGE.goldPerBolt;
+
+/** Veksl guld til bolte (dårlig kurs fra config). */
+export function exchangeBolts(player, bolte, now, { gold }) {
+  const p = normalizePlayer(player);
+  const n = Math.round(bolte);
+  if (!(n > 0)) throw new Error('Vælg et antal bolte');
+  const price = exchangeCost(n);
+  if (gold < price) throw new Error(`Mangler ${price - gold} guld`);
+  return withWs(p, { exchanges: [...(ws(p).exchanges ?? []), { at: now, bolte: n, gold: price }] });
+}
+
+/** Bolte købt ved veksling (til materialeregnskabet). */
+export const exchangedBolts = (player) => (normalizePlayer(player).workshop.exchanges ?? []).map((x) => ({ at: x.at, mats: { bolte: x.bolte }, label: `Veksling: ${x.bolte} bolte` }));
+
+/** Guld brugt i værkstedet (cykler, opgraderinger, service og veksling). */
 export function workshopGoldSpent(player) {
   const w = normalizePlayer(player).workshop;
-  return w.bikes.reduce((s, b) => s + (b.price ?? 0), 0) + [...w.upgrades, ...w.services].reduce((s, x) => s + (x.cost?.gold ?? 0), 0);
+  return w.bikes.reduce((s, b) => s + (b.price ?? 0), 0) + [...w.upgrades, ...w.services].reduce((s, x) => s + (x.cost?.gold ?? 0), 0)
+    + (w.exchanges ?? []).reduce((s, x) => s + (x.gold ?? 0), 0);
 }

@@ -37,6 +37,9 @@ export const UPGRADE_COST = {
 /** Service af en slidt komponent (nulstiller slid). Prisen stiger med komponentens niveau. */
 export const SERVICE_COST = { goldBase: 30, goldPerLevel: 20, mats: { bolte: 10 }, matsPerLevel: true };
 
+/** Veksling af guld til bolte i værkstedet – med vilje en dårlig kurs (bolte fra cykel-km er den gode vej). */
+export const BOLT_EXCHANGE = { goldPerBolt: 10, steps: [10, 50] };
+
 /** Løbesko (udstyr med wearKm) serviceres med guld og gummi. */
 export const SHOE_SERVICE_COST = { gold: 60, mats: { gummi: 40 } };
 
