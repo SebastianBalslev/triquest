@@ -8,7 +8,8 @@
     "start": "node scripts/serve.js",
     "test": "node --test \"tests/**/*.test.js\"",
     "icons": "node scripts/make-icons.js",
-    "sw": "node scripts/build-sw.js"
+    "sw": "node scripts/build-sw.js",
+    "balance": "node scripts/balance.js"
   },
   "license": "MIT"
 }

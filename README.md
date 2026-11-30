@@ -62,7 +62,7 @@ Der er intet build-trin – de filer, der ligger i mappen, er appen.
 │   └── util/                  Dato- og talformatering
 ├── proxy/                     Valgfri Cloudflare Worker-proxy til Garmin (kun hvis CORS blokerer)
 ├── tests/                     Enhedstests + CSV-fixtures
-└── scripts/                   Dev-server, service worker-generator, ikoner
+└── scripts/                   Dev-server, service worker-generator, ikoner og balance-scriptet (balance.js + balance/)
 ```
 
 Spiltilstanden gemmes ikke – den **beregnes** hver gang ud fra aktiviteter og indstillinger (`computeGame(activities, settings, now)`). Det gør logikken nem at teste, og ændringer i balancen slår igennem på al historik.
@@ -159,6 +159,25 @@ Hentning sker kun, når appen er åben. Automatisk hentning i baggrunden kræver
 | **Løbsdag og Ny sæson+** | På løbsdagen (og op til 14 dage efter) bliver forsiden en finale: spillets prognose (svøm fra CSS, cykel fra fart, løb via Riegels formel + træthedstillæg, skift efter distance), indtast sluttid og evt. deltider, og få karakter S/A/B/C for løbet og forberedelsen med en stor afslutningssekvens. Løbet gemmes i Hall of Fame på karakterfanen. Derefter Ny sæson+: nyt mål og dato; niveau, kosmetik og titler beholdes, og en prestige-stjerne ✦ giver bosserne +10 % HP (`src/config/finale.js`). |
 | **Intro** | Første gang: 3 trin – navn og avatar, måldistance og løbsdato, importér træning (eller prøv eksempeldata) – mens Træneren forklarer, hvordan man tjener point (`src/config/intro.js`). |
 | **Badges** | 21 i alt (4 hemmelige), bl.a. Frostrune, Morgenfugl, Bjerggeden, Jernvilje og stribe-badges. Se `src/config/badges.js`. |
+
+## Balance-scriptet
+
+`scripts/balance.js` simulerer forskellige spillertyper gennem et helt år med spillets **rigtige motor** (`computeGame`) og de **rigtige config-filer** og viser, om økonomi, progression og oplåsninger holder. Scriptet ændrer ikke spillets logik.
+
+```bash
+npm run balance                                                     # alle profiler × strategier (seed 1, 52 uger)
+npm run balance -- --profile=motionist --policy=greedy --seed=1 --weeks=52
+npm run balance -- --set economy.goldPerPoint=0.15 --set gear.GEAR_CAP=0.25   # prøv ændringer uden at rette config
+npm run balance -- --compare --set gear.GEAR_CAP=0.4                # standard (A) mod ændret (B) side om side
+```
+
+- **Atleter** (`scripts/balance/athletes.js`): Nybegynder (sprint, 3–4 t/uge, springer uger over), Motionist (70.3, 6–9 t), Elite (Ironman, 12–18 t, wattmåler, alle prøvelser), Ujævn (skiftevis meget og intet, 4 ugers skadespause) og Veteran (som Motionist + 2 års forhistorie → startpakken). Seedet tilfældighed: samme seed = samme resultat. Aktiviteterne laves med dataserier (puls, fart, watt/kadence, GPS, temperatur) og periodisering mod løbsdatoen. En ny profil er ét objekt i `PROFILES`.
+- **Strategier** (`scripts/balance/policies.js`): hver mandag vælges kontrakt (bedste forventede belønning ud fra de seneste uger) og boss; hver søndag åbnes kister, færdigheder læres, underklasse vælges, slidte dele serviceres, og guld bruges. *Grådig* køber straks det bedste, den har råd til; *Sparer* sparer op til det dyreste, den har adgang til.
+- **`--set fil.nøgle=værdi`**: config-modulerne omskrives i hukommelsen, mens scriptet kører (filerne på disken røres ikke). `fil.EKSPORT` for konstanter (`gear.GEAR_CAP=0.25`), `fil.nøgle` for en nøgle i et eksporteret objekt (`economy.goldPerPoint=0.15`) og hele stier, også i lister (`materials.MATERIALS.0.drop.rate=0.2`). Værdier læses som JSON. Ukendte nøgler giver en fejl. Med `--compare` køres A (standard eller `--setB …`) og B (`--set …`) i hver sin proces.
+- **Advarsler** (`scripts/balance/targets.js`): guld der bliver liggende, uger uden noget nyt at låse op, lange pauser mellem niveauer, for hurtig oplåsning for Elite, Nybegynderen uden område 2 efter 12 uger, Motionisten uden alle områder, boss- og kontraktrate uden for målet, udstyrsloftet nået før uge 20, point pr. time ikke fair på tværs af niveauer og comeback efter skadespause. Grænserne står samlet i `TARGETS`; uger uden træning tæller ikke med.
+- **Rapport**: `balance-report/index.html` (ignoreres af git) med advarsler øverst i rødt/gult, håndtegnede SVG-grafer (niveau, guldsaldo, oplåsninger, andel låst op, bossrate, point pr. time – alle profiler på samme graf), nøgletal ved løbsdagen og en tidslinje pr. profil (områder, cykler, underklasse, første episke udstyr, niveauer). CSV pr. kørsel i `balance-report/csv/` (semikolon, åbner i Excel) og et kort resumé i terminalen.
+
+**Sådan justeres balancen:** kør `npm run balance`, læs advarslerne, prøv en ændring med `--compare --set …`, og ret først config-filen, når B ser bedre ud end A. Kør gerne med flere seeds (`--seed=2`, `--seed=3`) for at se, om et problem er stabilt.
 
 ## Fremtid (forberedt, ikke bygget)
 
