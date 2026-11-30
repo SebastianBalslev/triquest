@@ -5,7 +5,7 @@ export const TARGETS = {
   noUnlockWeeks: 3, // intet nyt at låse op i mere end så mange uger i træk
   levelGapWeeks: 3, // mere end så mange uger mellem niveauer …
   levelGapAfterWeek: 9, // … efter de første 2 måneder
-  eliteUnlockShare: 0.9, eliteUnlockBeforeWeek: 25,
+  eliteUnlockShare: 0.9, eliteUnlockBeforeWeek: 20, // Elite må ikke have låst ≥ 90 % op før uge 20
   beginnerArea2Week: 12,
   bossRate: [0.3, 0.8],
   contractRate: [0.4, 0.9],
