@@ -210,5 +210,11 @@ export function terminalSummary(setups) {
     for (const w of [...red, ...yel].slice(0, 14)) lines.push(`  ${w.level === 'red' ? '[RØD]' : '[GUL]'} ${w.run}: ${w.text}`);
     if (red.length + yel.length > 14) lines.push(`  … og ${red.length + yel.length - 14} mere i rapporten`);
   }
+  if (setups.length > 1) {
+    const [a, b] = setups;
+    const ids = [...new Set([...a.warnings, ...b.warnings].map((w) => w.rule))];
+    lines.push('\n== Advarsler pr. regel (A → B) ==');
+    for (const id of ids) lines.push(`  ${id.padEnd(16)} ${a.warnings.filter((w) => w.rule === id).length} → ${b.warnings.filter((w) => w.rule === id).length}`);
+  }
   return lines.join('\n');
 }

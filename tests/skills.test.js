@@ -11,6 +11,10 @@ import { distanceHalves } from '../src/game/streams.js';
 const M = (lvl) => ({ swim: { level: lvl }, bike: { level: lvl }, run: { level: lvl } });
 const settings = { raceDate: T0 + 200 * DAYMS, createdAt: T0 - DAYMS };
 
+test('færdighedernes pointbonusser ligger på 2–5 %', () => {
+  for (const s of SKILLS.filter((x) => x.effect.kind === 'points')) assert.ok(s.effect.pct >= 0.02 && s.effect.pct <= 0.05, s.id);
+});
+
 test('træet: fire grene med seks færdigheder i tre trin', () => {
   assert.equal(SKILL_BRANCHES.length, 4);
   for (const b of SKILL_BRANCHES) {
@@ -64,9 +68,9 @@ test('negativ split og kadence fra dataserien', () => {
   assert.equal(isNegativeSplit(run(null)), false);
   assert.equal(cadenceOf(run({ avgCad: 86 })), 172, 'ét ben → skridt pr. min');
   const fx = skillEffects(run({ halves: { first: 900, second: 870 }, avgCad: 88 }), new Set(['negativ-split', 'let-paa-foedderne']));
-  assert.deepEqual(fx.points.map((x) => x.pct), [0.08, 0.05]);
+  assert.deepEqual(fx.points.map((x) => x.pct), [skillById('negativ-split').effect.pct, skillById('let-paa-foedderne').effect.pct]);
   const bike = { ...act({ sport: 'bike' }), summary: { avgCad: 92 } };
-  assert.deepEqual(skillEffects(bike, new Set(['kadenskonge'])).points.map((x) => x.pct), [0.05]);
+  assert.deepEqual(skillEffects(bike, new Set(['kadenskonge'])).points.map((x) => x.pct), [skillById('kadenskonge').effect.pct]);
   assert.equal(skillEffects({ ...bike, summary: { avgCad: 80 } }, new Set(['kadenskonge'])).points.length, 0);
 });
 
@@ -83,8 +87,10 @@ test('motoren: færdigheder virker kun fremover og kun efter startdatoen; deler 
   const swim = { ...act({ id: 's', sport: 'swim', subSport: 'openwater', duration: 3600, distance: 3000, avgHr: 130, start: T0 + DAYMS - 3 * 3600000 }), summary: { halves: { first: 1000, second: 900 } } };
   const g2 = computeGame([swim], settings, T0 + 2 * DAYMS, { player: many });
   const sum = g2.activityCards[0].bonuses.filter((b) => b.skill).reduce((s, b) => s + b.pct, 0);
-  // 8 + 6 + 6 + 5 + 5 + 4 = 34 % → loftet 30 %
-  assert.ok(Math.abs(sum - GEAR_CAP) < 1e-9, `samlet ${sum}`);
+  // Summen af de seks færdigheder – men aldrig over loftet
+  const want = Math.min(GEAR_CAP, many.skillLog[0].skills.reduce((s, id) => s + skillById(id).effect.pct, 0));
+  assert.ok(Math.abs(sum - want) < 1e-9, `samlet ${sum}, forventet ${want}`);
+  assert.ok(sum <= GEAR_CAP + 1e-9);
 });
 
 test('Andet pust og Kildevæld virker på hviledage; færdighedspoint = niveau', () => {
