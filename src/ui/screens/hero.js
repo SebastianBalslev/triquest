@@ -10,6 +10,7 @@ import { trialRow } from './trials.js';
 import { COSMETICS, COSMETIC_KINDS, cosmeticPrice } from '../../config/cosmetics.js';
 import { cosmeticLock } from '../../game/chests.js';
 import { renderHallOfFame } from './finale.js';
+import { MATERIALS } from '../../config/materials.js';
 
 export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges']];
 export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser'], ['udforsker', 'udforsker', 'Udforsker']];
@@ -88,6 +89,8 @@ export function renderCharacter(game) {
       </div>
     </section>
 
+    ${raw(materialsPanel(game))}
+
     <section class="panel">
       <h2>Egenskaber</h2>
       ${game.attributes.map((a) => h`<div class="attr">
@@ -139,6 +142,17 @@ export function renderCharacter(game) {
       ${game.trials.results.length ? h`<ul class="trial-list">${[...game.trials.results].reverse().slice(0, 3).map((r) => trialRow(r, game, { compact: true }))}</ul>`
         : h`<p class="small muted">Ingen prøvelser endnu. ${game.trials.nextWeek ? `Næste prøvelsesuge starter ${fmtDate(game.trials.nextWeek)}.` : ''}</p>`}
     </section>`;
+}
+
+/** Materialer: beholdning og hvordan de findes. */
+export function materialsPanel(game, { compact = false } = {}) {
+  const m = game.materials;
+  if (!m) return '';
+  return html`<section class="panel">
+    <div class="panel-head"><h2>🧰 Materialer</h2>${compact ? '' : h`<a href="#vaerksted">Til værkstedet →</a>`}</div>
+    <div class="mat-grid">${MATERIALS.map((x) => h`<div class="mat-tile" title="${x.text}"><span class="mat-icon" aria-hidden="true">${x.icon}</span><b class="num">${fmtNumber(m.balance[x.id] ?? 0)}</b><span class="tiny muted">${x.name}</span></div>`)}</div>
+    ${compact ? '' : h`<details class="tiny muted" style="margin-top:8px"><summary>Hvordan finder jeg materialer?</summary><ul>${MATERIALS.map((x) => h`<li>${x.icon} <b>${x.name}</b>: ${x.text}</li>`)}</ul><p>Kun træning efter spillets startdato giver materialer. De bruges sammen med guld til at opgradere og servicere din cykel og dine sko.</p></details>`}
+  </section>`;
 }
 
 const shopView = { slot: 'all', confirm: null, section: 'gear', kind: 'all' };

@@ -1,5 +1,6 @@
 // "Siden sidst": sammenlign et gemt snapshot af spiltilstanden med den nye og lav en liste af hændelser. Ren JS.
 import { EVENTS } from '../config/events.js';
+import { MATERIALS } from '../config/materials.js';
 
 const RARITY_ORDER = { legendary: 4, epic: 3, rare: 2, common: 1 };
 
@@ -25,12 +26,13 @@ export function makeSnapshot(game, at = game.now) {
     chests: (game.chests?.list ?? []).map((c) => c.id),
     chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id),
     startPack: Boolean(game.startPack),
+    materials: { ...(game.materials?.earned ?? {}) },
   };
 }
 
 /**
  * Hændelser siden snapshottet, i den rækkefølge de afspilles:
- * startpakke → kort → rekorder → prøvelser → bosser (slag/besejret) → kontrakter → kister → badges → XP/niveau op → guld → nye felter.
+ * startpakke → kort → rekorder → prøvelser → bosser (slag/besejret) → kontrakter → kister → badges → XP/niveau op → guld → materialer → nye felter.
  */
 export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = {}) {
   if (!snap) return [];
@@ -87,6 +89,11 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
   if (game.points.total > snap.xp) events.push({ type: 'xp', from: snap.xp, to: game.points.total, fromLevel: snap.level, toLevel: game.points.level });
   if (game.points.level > snap.level) events.push({ type: 'levelUp', from: snap.level, to: game.points.level });
   if (game.gold.balance > snap.gold) events.push({ type: 'gold', from: snap.gold, to: game.gold.balance });
+  // Materialer: kun hvis snapshottet kender dem (ellers ville alt tidligere vises som nyt).
+  if (snap.materials && game.materials) {
+    const gains = MATERIALS.map((m) => ({ id: m.id, name: m.name, icon: m.icon, amount: (game.materials.earned[m.id] ?? 0) - (snap.materials[m.id] ?? 0) })).filter((g) => g.amount > 0);
+    if (gains.length) events.push({ type: 'materials', gains });
+  }
   if (game.explorer.total > snap.cells) events.push({ type: 'cells', from: snap.cells, to: game.explorer.total });
   return events;
 }
@@ -105,6 +112,6 @@ export function summary(game) {
 export function emptySnapshot(game) {
   return {
     v: EVENTS.snapshotVersion, at: 0, cardIds: [], level: 1, xp: 0, gold: 0, bosses: {}, badges: [], records: {}, trials: [], cells: 0,
-    contracts: [], chests: [], chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id), startPack: false,
+    contracts: [], chests: [], materials: {}, chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id), startPack: false,
   };
 }

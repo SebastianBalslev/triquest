@@ -118,7 +118,8 @@ export function carryFromGame(game, now) {
     xp: game.points.total,
     goldEarned: game.gold.earned - chestGoldSum,
     badges: game.badges.filter((b) => b.earned).map((b) => ({ id: b.id, at: b.at })),
-    chests: game.chests.unopened.map(({ opened, ...c }) => c),
+    chests: game.chests.unopened.map(({ opened, carried, ...c }) => c),
+    materials: { ...(game.materials?.earned ?? {}) },
     at: now,
   };
 }

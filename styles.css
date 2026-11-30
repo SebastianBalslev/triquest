@@ -703,3 +703,12 @@ body[data-frame] .tq-card.archived { background: linear-gradient(145deg, #4b5563
 .archive-note { background: var(--surface-2); border: 1px dashed var(--border); border-radius: 12px; padding: 10px 12px; margin: 10px 0 14px; font-size: .88rem; }
 .archive-note summary { cursor: pointer; color: var(--text); }
 .card-table tr.r-archive td { color: var(--text-3); }
+
+/* Materialer */
+.mat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mat-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: var(--surface-2); text-align: center; }
+.mat-icon { font-size: 1.4rem; line-height: 1; }
+.mat-gain { list-style: none; padding: 0; margin: 12px auto 0; max-width: 260px; text-align: left; }
+.mat-gain li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.mat-cost { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.mat-cost .short { color: var(--danger, #f87171); }

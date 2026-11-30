@@ -29,6 +29,7 @@ import { earnedChests, chestGold, resolveStyle, ownedCosmetics } from './chests.
 import { chapters, mentorMessages } from './story.js';
 import { prognosisFromGame, prepFromGame, finaleState } from './finale.js';
 import { gameStartOf, isPrehistory } from './startpack.js';
+import { computeMaterials } from './materials.js';
 
 export const DEFAULT_SETTINGS = { raceDistance: 'olympic', raceDate: null, maxHr: null, restHr: null, playerName: '', createdAt: null, sound: false, vibrate: true, avatar: null, avatarColor: null };
 
@@ -144,7 +145,8 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     newRegionActivities: explorer.newRegionActivities.filter((r) => r.at >= gameStart),
   };
   const evaluated = evaluateBadges({
-    activities: post, bricks: bricksPost, energyDays: energyDays.filter((d) => d.t >= gameStart), // kun hele dage efter start cards: allCards.filter((c) => !c.archived),
+    activities: post, bricks: bricksPost, energyDays: energyDays.filter((d) => d.t >= gameStart), // kun dage efter start
+    cards: allCards.filter((c) => !c.archived),
     bossHistory: countedBosses, race, maxHr, settings, explorer: explorerPost,
   });
   // Badges fra tidligere sæsoner beholdes.
@@ -170,8 +172,16 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   // 8a2) Kister fra prøvelser, kontrakter og bosser (kun uger med de nye bosregler).
   const chestList = earnedChests({ trials: trialsPost, contracts: completedContracts, bosses: countedBosses.filter((b) => b.defeated && b.newRules) });
   if (player.startPack?.chest) chestList.unshift({ id: 'startpakke', tier: player.startPack.chest, source: 'start', label: 'Startpakke', at: player.startPack.at });
-  for (const c of carry?.chests ?? []) if (!chestList.some((x) => x.id === c.id)) chestList.push(c);
+  for (const c of carry?.chests ?? []) if (!chestList.some((x) => x.id === c.id)) chestList.push({ ...c, carried: true });
   const chests = chestList.map((c) => ({ ...c, opened: player.chests[c.id] ?? null }));
+
+  // 8a3) Materialer (kun efter startdatoen).
+  const materials = computeMaterials({
+    activities: post, maxHr,
+    restDays: energyDays.filter((d) => d.type === 'rest' && d.t >= gameStart && d.t + DAY <= now),
+    bosses: countedBosses.filter((b) => b.defeated), chests: chests.filter((c) => !c.carried),
+    extra: carry?.materials ? [{ at: carry.at, mats: carry.materials, label: 'Tidligere sæsoner' }] : [],
+  }, player);
 
   // 8b) Guld.
   const newRecordList = [...records.byActivity.values()].flat().filter((r) => r.start >= gameStart);
@@ -202,6 +212,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     weekly: weeklyStats(enriched, allCards, now),
     aerobic,
     gold,
+    materials,
     player,
     gear: { equipped: equippedAt(player, now), inventory: inventory(player, now), coupon: activeCoupon(player) },
     attributes: computeAttributes({ load: { current: acwr(daily, now, firstDay) }, records: recordBoard(records.board), aerobic, activities: enriched, trialBonus: trialAttributeBonus(trials) }),
