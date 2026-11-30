@@ -79,3 +79,11 @@ test('kapitel pr. område i historien og i "Siden sidst"; områder overføres ve
   const g3 = computeGame([], { ...settings, createdAt: T0 + 60 * DAYMS }, T0 + 61 * DAYMS, { player: { carry } });
   assert.deepEqual(g3.areas.list.filter((a) => a.unlocked).map((a) => a.area.id), g2.areas.list.filter((a) => a.unlocked).map((a) => a.area.id));
 });
+
+test('balance: Skovene kræver 60 km løb, Vulkanøen niveau 16 og Kona niveau 25', () => {
+  assert.equal(areaById('skovene').req.km.run, 60);
+  assert.equal(areaById('vulkanoeen').req.level, 16);
+  assert.equal(areaById('kona').req.level, 25);
+  assert.equal(areaUnlocked(areaById('kona'), { km: { swim: 40, bike: 2000, run: 500 }, trials: 3, level: 24 }), false);
+  assert.equal(areaUnlocked(areaById('kona'), { km: { swim: 40, bike: 2000, run: 500 }, trials: 3, level: 25 }), true);
+});
