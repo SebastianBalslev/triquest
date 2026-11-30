@@ -33,6 +33,7 @@ import { computeMaterials } from './materials.js';
 import { simulateWorkshop, shoeWear } from './workshop.js';
 import { subclassEffects, setEffects, setCounts, activeSets, subclassAt, merchantOffer, merchantMaterials } from './unlocks.js';
 import { SUBCLASSES, SUBCLASS_LEVEL } from '../config/subclasses.js';
+import { AREAS, areaRequirements, areaUnlocked, bossPool, kmBefore, currentArea } from './areas.js';
 import { skillsAt, skillEffects, restEffects, sportMastery, respecPrice } from './skills.js';
 import { GEAR_CAP } from '../config/gear.js';
 
@@ -149,8 +150,27 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     return { id: b.id, type: 'combo', start: b.run.start, sport: 'combo', brick: b, points: archived ? 0 : wouldPoints, wouldPoints, archived, rarity: wouldPoints >= 120 ? 'legendary' : 'epic', bonuses: [] };
   });
 
-  // 6) Bosser.
-  const weeks = bossWeeks(post, bricksPost, { now, raceScale: race.scale, choices: player.bossChoice ?? {}, rulesFrom: player.bossRulesFrom ?? null, prestige: player.prestige ?? 0 });
+  // 6) Områder og bosser. Ugens bosser trækkes fra de områder, der var låst op ved ugens start
+  //    (niveau = XP fra kort, prøvelser, startpakke og bosser i tidligere uger).
+  const trialsPost = trials.filter((t) => t.start >= gameStart);
+  const startXp = carry ? carry.xp : player.startPack?.xp ?? 0;
+  const carriedAreas = new Set(carry?.areas ?? []);
+  const xpCards = [...cards, ...comboCards];
+  const areaStatsAt = (t, bossXp) => {
+    const before = xpCards.filter((c) => c.start < t);
+    const trialN = trialsPost.filter((x) => x.start < t).length;
+    const xp = before.reduce((s2, c) => s2 + c.points, 0) + trialN * TRIALS.points + startXp + bossXp;
+    return { km: kmBefore(post, t), trials: trialN, level: levelFor(xp).level, mastery: sportMastery(cards.filter((c) => c.start < t), carry?.mastery) };
+  };
+  const unlockedSet = (stats) => new Set(AREAS.filter((a) => carriedAreas.has(a.id) || areaUnlocked(a, stats)).map((a) => a.id));
+  const areaFirst = new Map();
+  const poolFor = (ws, prior) => {
+    const bossXp = prior.flatMap((w) => w.results).filter((r) => r.counts && r.defeated).reduce((s2, r) => s2 + r.boss.reward, 0);
+    const set = unlockedSet(areaStatsAt(ws, bossXp));
+    for (const id of set) if (!areaFirst.has(id)) areaFirst.set(id, ws);
+    return bossPool(set);
+  };
+  const weeks = bossWeeks(post, bricksPost, { now, raceScale: race.scale, list: poolFor, choices: player.bossChoice ?? {}, rulesFrom: player.bossRulesFrom ?? null, prestige: player.prestige ?? 0 });
   const bossHistory = weeks.flatMap((w) => w.results.map((r) => ({ ...r, weekStart: w.weekStart, key: w.key, current: w.current, newRules: w.newRules })));
   const countedBosses = bossHistory.filter((b) => b.counts);
   const currentBosses = weeks.find((w) => w.current)?.results ?? [];
@@ -159,10 +179,8 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const bossPoints = countedBosses.filter((b) => b.defeated).reduce((s, b) => s + b.boss.reward, 0);
   const cardPoints = cards.reduce((s, c) => s + c.points, 0);
   const comboPoints = comboCards.reduce((s, c) => s + c.points, 0);
-  const trialsPost = trials.filter((t) => t.start >= gameStart);
   const trialPoints = trialsPost.length * TRIALS.points;
-  // Start-XP fra startpakken – eller overført XP fra tidligere sæsoner (der allerede indeholder startpakken).
-  const startXp = carry ? carry.xp : player.startPack?.xp ?? 0;
+  // Start-XP: startXp ovenfor (startpakken – eller overført XP fra tidligere sæsoner, der allerede indeholder den).
   const totalPoints = cardPoints + comboPoints + bossPoints + trialPoints + startXp;
 
   // 8) Badges.
@@ -221,6 +239,14 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
 
   // 8c) Mesterskab pr. sportsgren og færdighedspoint (ét pr. niveau).
   const mastery = sportMastery(cards, carry?.mastery);
+  // Områder nu (med fuldt niveau inkl. alle bosser).
+  const statsNow = { km: kmBefore(post, Infinity), trials: trialsPost.length, level: levelFor(totalPoints).level, mastery };
+  const areaList = AREAS.map((a) => {
+    const reqs = areaRequirements(a, statsNow);
+    const unlocked = carriedAreas.has(a.id) || reqs.every((x) => x.done);
+    const progress = reqs.length ? reqs.reduce((s2, x) => s2 + Math.min(1, x.have / x.need), 0) / reqs.length : 1;
+    return { area: a, reqs, unlocked, progress, unlockedAt: unlocked ? (a.req ? areaFirst.get(a.id) ?? now : gameStart > 0 && Number.isFinite(gameStart) ? gameStart : 0) : null, carried: carriedAreas.has(a.id) };
+  });
   const learned = skillsAt(player, now);
   const skillState = { learned, points: levelFor(totalPoints).level, free: levelFor(totalPoints).level - learned.size, respecPrice: respecPrice(player) };
 
@@ -247,6 +273,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     materials,
     mastery,
     skills: skillState,
+    areas: { list: areaList, current: currentArea(areaList), stats: statsNow },
     sets: { counts: setCounts(player, now), active: activeSets(player, now) },
     subclass: { level: SUBCLASS_LEVEL, current: subclassAt(player, currentClass.id, now), choices: SUBCLASSES[currentClass.id] ?? [], all: Object.fromEntries(Object.keys(SUBCLASSES).map((k) => [k, subclassAt(player, k, now)])) },
     merchant: { weekKey: weekKey(thisWeek), offer: merchantOffer(weekKey(thisWeek), player), bought: player.merchant.find((m) => m.weekKey === weekKey(thisWeek)) ?? null },

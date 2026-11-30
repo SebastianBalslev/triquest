@@ -59,10 +59,15 @@ export const GEAR = [
   // Udstyrssæt (de øvrige dele: Aerohjelm, Trailsko og Våddragt)
   { id: 'havhaette', set: 'havet', slot: 'head', name: 'Havets badehætte', icon: '🧢', rarity: 'rare', bonus: { pct: 0.03, when: { sports: ['swim'] } }, text: '+3 % på svøm' },
   { id: 'havdragt', set: 'havet', slot: 'body', name: 'Havets trisuit', icon: '🩱', rarity: 'rare', bonus: { pct: 0.04, when: { sports: ['swim'] } }, unlock: { mastery: { swim: 3 } }, text: '+4 % på svøm' },
-  { id: 'bjerghjelm', set: 'bjerg', slot: 'head', name: 'Bjerghjelm', icon: '⛑️', rarity: 'rare', bonus: { pct: 0.05, when: { minAscentPerKm: 10 } }, text: '+5 % på ture med mindst 10 højdemeter pr. km' },
-  { id: 'bjergtroeje', set: 'bjerg', slot: 'body', name: 'Bjergtrøje', icon: '🧥', rarity: 'rare', bonus: { pct: 0.04, when: { subSports: ['trail', 'gravel', 'mtb'] } }, unlock: { mastery: { run: 3 } }, text: '+4 % på trail, grus og MTB' },
-  { id: 'aerodragt', set: 'tid', slot: 'body', name: 'Aerodragt', icon: '🦸', rarity: 'epic', bonus: { pct: 0.06, when: { sports: ['bike'] } }, unlock: { mastery: { bike: 3 } }, text: '+6 % på cykel' },
+  { id: 'bjerghjelm', set: 'bjerg', slot: 'head', name: 'Bjerghjelm', icon: '⛑️', rarity: 'rare', bonus: { pct: 0.05, when: { minAscentPerKm: 10 } }, unlock: { area: 'alperne' }, text: '+5 % på ture med mindst 10 højdemeter pr. km' },
+  { id: 'bjergtroeje', set: 'bjerg', slot: 'body', name: 'Bjergtrøje', icon: '🧥', rarity: 'rare', bonus: { pct: 0.04, when: { subSports: ['trail', 'gravel', 'mtb'] } }, unlock: { mastery: { run: 3 }, area: 'skovene' }, text: '+4 % på trail, grus og MTB' },
+  { id: 'aerodragt', set: 'tid', slot: 'body', name: 'Aerodragt', icon: '🦸', rarity: 'epic', bonus: { pct: 0.06, when: { sports: ['bike'] } }, unlock: { mastery: { bike: 3 }, area: 'vulkanoeen' }, text: '+6 % på cykel' },
   { id: 'aerobriller', set: 'tid', slot: 'acc', name: 'Aerobriller', icon: '🕶️', rarity: 'rare', bonus: { pct: 0.03, when: { sports: ['bike'] } }, text: '+3 % på cykel' },
+  // Områdevarer (sælges, når området er låst op)
+  { id: 'skovstav', slot: 'acc', name: 'Skovløberens vandflaske', icon: '🍶', rarity: 'rare', bonus: { pct: 0.06, when: { sports: ['run'], minMinutes: 60 } }, unlock: { area: 'skovene' }, text: '+6 % på løb over 60 min' },
+  { id: 'gletsjerbriller', slot: 'head', name: 'Gletsjerbriller', icon: '🥽', rarity: 'epic', bonus: { pct: 0.08, when: { cold: true } }, unlock: { area: 'alperne' }, text: '+8 % i kulde' },
+  { id: 'lavasokker', slot: 'feet', name: 'Lavasokker', icon: '🧦', rarity: 'epic', bonus: { pct: 0.07, when: { brick: true } }, unlock: { area: 'vulkanoeen' }, text: '+7 % på brick-ture' },
+  { id: 'lei-krans', slot: 'head', name: 'Blomsterkrans fra Kona', icon: '🌺', rarity: 'legendary', bonus: { pct: 0.08, when: { sports: ['swim', 'bike', 'run'] } }, unlock: { area: 'kona' }, text: '+8 % på svøm, cykel og løb' },
   // Kun hos den rejsende købmand
   { id: 'guldsko', slot: 'feet', wearKm: 900, name: 'Gyldne løbesko', icon: '🥇', rarity: 'legendary', merchant: true, bonus: { pct: 0.12, when: { sports: ['run'] } }, text: '+12 % på løb (slides efter 900 km)' },
   { id: 'stjerneur', slot: 'acc', name: 'Stjerneuret', icon: '🌠', rarity: 'legendary', merchant: true, bonus: { pct: 0.09, when: {} }, text: '+9 % på alt' },

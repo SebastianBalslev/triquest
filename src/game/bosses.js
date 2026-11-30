@@ -133,7 +133,9 @@ export function bossWeeks(activities, bricks, { now = Date.now(), raceScale = 1,
     const current = ws === startOfWeek(now);
     const acts = activities.filter((a) => a.start >= ws && a.start < we);
     const brs = bricks.filter((b) => b.run.start >= ws && b.run.start < we);
-    const results = bossesForWeek(ws, list).map((b) => evaluateBoss(b, acts, brs, raceScale, { prestige, weekStart: ws, now }));
+    // list kan være en funktion af ugen (områder: kun bosser fra de områder, der var låst op ved ugens start).
+    const pool = typeof list === 'function' ? list(ws, weeks) : list;
+    const results = bossesForWeek(ws, pool).map((b) => evaluateBoss(b, acts, brs, raceScale, { prestige, weekStart: ws, now }));
     const newRules = rulesFrom != null && ws >= startOfWeek(rulesFrom);
     let chosenId = null; let auto = false;
     if (newRules) {

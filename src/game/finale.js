@@ -120,6 +120,7 @@ export function carryFromGame(game, now) {
     badges: game.badges.filter((b) => b.earned).map((b) => ({ id: b.id, at: b.at })),
     chests: game.chests.unopened.map(({ opened, carried, ...c }) => c),
     materials: { ...(game.materials?.earned ?? {}) },
+    areas: (game.areas?.list ?? []).filter((a) => a.unlocked).map((a) => a.area.id),
     mastery: Object.fromEntries(Object.entries(game.mastery ?? {}).map(([k, m]) => [k, m.xp])),
     at: now,
   };

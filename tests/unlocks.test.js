@@ -65,7 +65,8 @@ test('udstyrssæt: 3 dele giver ekstra effekt og aura; færre giver intet', () =
 test('mesterskab låser udstyr op', () => {
   const g = gearById('aerodragt');
   assert.match(lockReason(g, { level: 30, badges: new Set(), mastery: { bike: { level: 2 } } }), /cykel-mesterskab 3/);
-  assert.equal(lockReason(g, { level: 30, badges: new Set(), mastery: { bike: { level: 3 } } }), null);
+  assert.match(lockReason(g, { level: 30, badges: new Set(), mastery: { bike: { level: 3 } } }), /området/);
+  assert.equal(lockReason(g, { level: 30, badges: new Set(), mastery: { bike: { level: 3 } }, areas: new Set(['vulkanoeen']) }), null);
 });
 
 test('hemmelige badges: juleaften, præcis 42,2 km, start kl. 00:00 og nytårsdag', () => {

@@ -88,6 +88,47 @@ export const BOSSES = [
     quote: { start: 'Svøm med mig, hvis du kan!', half: 'Puh, du er hurtig i vandet!', defeat: 'Du er den nye hersker over havet.' },
     ability: { type: 'coldMultiplier', below: 10, mult: 2, text: 'Svøm i vand under 10 °C tæller dobbelt.' },
   },
+  // Områdebosser (se src/config/areas.js)
+  {
+    id: 'skovtrolden', name: 'Skovtrolden', icon: '🧌', color: '#16a34a',
+    description: 'Trolden bor mellem rødderne. Løb på trail og i kuperet terræn.',
+    metric: 'ascent', aggregate: 'sum', unit: 'hm', hp: 400,
+    filter: { sports: ['run'] }, reward: 200,
+    quote: { start: 'Hvem tramper på mine stier?', half: 'Grr … dine ben er seje som rødder.', defeat: 'Skoven er din. Jeg kryber under en sten.' },
+    ability: { type: 'weekendMultiplier', mult: 1.5, text: 'Weekendløb i skoven tæller 50 % mere.' },
+  },
+  {
+    id: 'lavinen', name: 'Lavinen', icon: '🏂', color: '#e0f2fe',
+    description: 'Kun din længste cykeltur i ugen tæller. Kør fra lavinen!',
+    metric: 'distance', aggregate: 'max', unit: 'm', hp: 80000,
+    filter: { sports: ['bike'] }, reward: 250,
+    quote: { start: 'Jeg kommer brølende ned ad bjerget!', half: 'Du er hurtigere, end sneen tillader …', defeat: 'Jeg smelter. Passet er dit.' },
+    ability: { type: 'minDuration', minutes: 90, text: 'Kun cykelture på mindst 90 min tæller.' },
+  },
+  {
+    id: 'lavaslangen', name: 'Lavaslangen', icon: '🐍', color: '#ea580c',
+    description: 'Hård træning holder slangen væk. Saml minutter i zone 4–5.',
+    metric: 'zoneMinutes', aggregate: 'sum', unit: 'min', hp: 90,
+    filter: { zoneMin: 4 }, reward: 250,
+    quote: { start: 'Ssså varmt … tør du løbe gennem ilden?', half: 'Ssstop! Du brænder for hurtigt!', defeat: 'Ssså … du er hedere end lavaen.' },
+    ability: { type: 'zoneMultiplier', zone: 5, mult: 1.5, text: 'Minutter i zone 5 tæller 50 % mere.' },
+  },
+  {
+    id: 'konavinden', name: 'Konavinden', icon: '🌬️', color: '#fb7185',
+    description: 'Den varme vind fra bjergene. Al cykeldistance i ugen tæller.',
+    metric: 'distance', aggregate: 'sum', unit: 'm', hp: 250000,
+    filter: { sports: ['bike'] }, reward: 300,
+    quote: { start: 'Jeg blæser dig af vejen!', half: 'Du ligger lavt og stædigt …', defeat: 'Selv vinden må give op over for dig.' },
+    ability: { type: 'shield', amount: 30000, text: 'Modvind: de første 30 km absorberes.' },
+  },
+  {
+    id: 'lavamarken', name: 'Lavamarken', icon: '🔥', color: '#dc2626',
+    description: 'Endeløse sorte marker. Al løbedistance i ugen tæller.',
+    metric: 'distance', aggregate: 'sum', unit: 'm', hp: 50000,
+    filter: { sports: ['run'] }, reward: 300,
+    quote: { start: 'Ingen løber over mine marker.', half: 'Dine sko smelter ikke …?', defeat: 'Marken køler af. Målstregen venter.' },
+    ability: { type: 'healIfNoSport', sport: 'run', days: 2, pct: 0.1, text: 'Heler 10 %, hvis du ikke løber i 2 dage.' },
+  },
 ];
 
 /** Antal bosser pr. uge (spilleren vælger én). */

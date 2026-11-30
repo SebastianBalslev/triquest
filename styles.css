@@ -762,3 +762,22 @@ body[data-frame] .tq-card.archived { background: linear-gradient(145deg, #4b5563
 .milestones { list-style: none; padding: 0; margin: 8px 0 0; }
 .milestones li { display: flex; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
 .milestones li.done { opacity: .6; }
+
+/* Områder */
+.area-track { display: flex; align-items: flex-start; margin: 4px 0 10px; }
+.area-step { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 0 0 auto; width: 60px; text-align: center; opacity: .65; }
+.area-step.open { opacity: 1; }
+.area-dot { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); border: 2px solid var(--border); font-size: 1.2rem; }
+.area-step.open .area-dot { border-color: var(--a); background: color-mix(in srgb, var(--a) 22%, var(--surface-2)); }
+.area-step.here .area-dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 45%, transparent); }
+.area-line { flex: 1; height: 3px; margin-top: 19px; background: var(--border); border-radius: 2px; min-width: 6px; }
+.area-line.open { background: var(--accent, #facc15); }
+.area-prog { width: 40px; height: 4px; border-radius: 2px; background: var(--surface-3, #2a3358); overflow: hidden; }
+.area-prog i { display: block; height: 100%; background: var(--a); }
+.area-details { margin-bottom: 10px; }
+.area-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.area-list > li { padding: 10px; border-radius: 12px; background: var(--surface-2); border-left: 4px solid var(--a); }
+.area-list > li.locked { border-left-color: var(--border); }
+.req-list { list-style: none; padding: 0; margin: 0 0 6px; }
+.req-list li { display: flex; justify-content: space-between; font-size: .85rem; padding: 2px 0; }
+.req-list li.done { color: var(--good, #34d399); }

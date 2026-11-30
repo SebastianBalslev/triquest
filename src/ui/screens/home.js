@@ -7,6 +7,9 @@ import { SEASONS } from '../../config/seasons.js';
 import { SPORTS } from '../../config/distances.js';
 import { fmtDate, fmtShortDate } from '../../util/date.js';
 import { fmtNumber } from '../../util/format.js';
+import { BOSSES } from '../../config/bosses.js';
+import { GEAR } from '../../config/gear.js';
+import { BIKES } from '../../config/bikes.js';
 
 const SEASON_COLOR = { base: '#64748b', build: '#e76624', peak: '#a78bfa', taper: '#00a888' };
 
@@ -75,7 +78,7 @@ function chapterCard(game) {
     <div class="panel-head"><h2>📖 ${cur.title}</h2><span class="muted small">${game.chapters.filter((c) => c.unlocked).length}/${game.chapters.length} kapitler</span></div>
     <p class="small chapter-text">${cur.text}</p>
     <details><summary>Alle kapitler</summary>
-      <ul class="chapter-list">${game.chapters.map((c) => h`<li class="${c.unlocked ? '' : 'locked'}"><b>${c.unlocked ? '📖' : '🔒'} ${c.title}</b>${c.unlocked ? h`<p class="small muted">${c.text}</p>` : h`<p class="tiny muted">Låses op, når sæsonen starter.</p>`}</li>`)}</ul>
+      <ul class="chapter-list">${game.chapters.map((c) => h`<li class="${c.unlocked ? '' : 'locked'}"><b>${c.unlocked ? '📖' : '🔒'} ${c.title}</b>${c.unlocked ? h`<p class="small muted">${c.text}</p>` : h`<p class="tiny muted">${c.area ? 'Låses op sammen med området.' : 'Låses op, når sæsonen starter.'}</p>`}</li>`)}</ul>
     </details>
   </section>`;
 }
@@ -89,6 +92,30 @@ function homeBoss(game) {
       <span style="font-size:1.4rem" aria-hidden="true">${b.defeated ? '💀' : b.boss.icon}</span>
       <div style="flex:1;min-width:0"><div class="small"><b>${b.boss.name}</b> <span class="muted">${b.defeated ? 'besejret!' : `${fmtNumber(b.remaining)} ${b.boss.unit} HP tilbage`}</span></div>
       <div class="bar" style="height:8px;margin-top:4px;background:color-mix(in srgb,var(--bad) 15%,var(--surface-3))"><i style="width:${(1 - b.pct) * 100}%;background:var(--bad)"></i></div></div></div>`)}`;
+}
+
+/** Områderne på rejsekortet: lås, fremgang mod kravene, bosser og butiksvarer. */
+export function areaTrack(game) {
+  const list = game.areas?.list ?? [];
+  if (!list.length) return '';
+  const bossName = Object.fromEntries(BOSSES.map((b) => [b.id, b]));
+  return html`<div class="area-track" role="list" aria-label="Områder">${list.map((a, i) => h`<div class="area-step ${a.unlocked ? 'open' : ''} ${game.areas.current?.area.id === a.area.id ? 'here' : ''}" role="listitem" style="--a:${a.area.color}">
+      <span class="area-dot" aria-hidden="true">${a.unlocked ? a.area.icon : '🔒'}</span><span class="tiny">${a.area.name}</span>
+      ${a.unlocked ? '' : h`<span class="area-prog" aria-label="${Math.round(a.progress * 100)} % af kravene"><i style="width:${Math.round(a.progress * 100)}%"></i></span>`}
+    </div>${i < list.length - 1 ? h`<span class="area-line ${list[i + 1].unlocked ? 'open' : ''}" aria-hidden="true"></span>` : ''}`)}</div>
+    <details class="area-details"><summary class="small">Områder, krav, bosser og varer</summary>
+      <ul class="area-list">${list.map((a) => {
+        const items = GEAR.filter((g) => g.unlock?.area === a.area.id);
+        const bikes = BIKES.filter((b) => b.unlock?.area === a.area.id);
+        return h`<li class="${a.unlocked ? '' : 'locked'}" style="--a:${a.area.color}"><b>${a.area.icon} ${a.area.name}</b> ${a.unlocked ? h`<span class="pill tiny">✓ Låst op</span>` : ''}
+          <p class="tiny muted" style="margin:2px 0 6px">${a.area.text}</p>
+          ${a.reqs.length && !a.unlocked ? h`<ul class="req-list">${a.reqs.map((r) => h`<li class="${r.done ? 'done' : ''}"><span>${r.done ? '✓' : '○'} ${r.label}</span><span class="num tiny">${fmtNumber(Math.min(r.have, r.need))}/${fmtNumber(r.need)}</span></li>`)}</ul>` : ''}
+          <div class="tiny">Bosser: ${a.area.bosses.map((id) => `${bossName[id]?.icon ?? ''} ${bossName[id]?.name ?? id}`).join(' · ')}</div>
+          ${items.length || bikes.length ? h`<div class="tiny">Varer: ${[...bikes.map((b) => `${b.icon} ${b.name}`), ...items.map((g) => `${g.icon} ${g.name}`)].join(' · ')}</div>` : ''}
+        </li>`;
+      })}</ul>
+      <p class="tiny muted">Ugens 3 bosser trækkes fra de områder, du havde låst op, da ugen startede. Kun træning efter startdatoen tæller mod kravene.</p>
+    </details>`;
 }
 
 export function renderHome(game, { finaleSkipped = false } = {}) {
@@ -131,6 +158,7 @@ export function renderHome(game, { finaleSkipped = false } = {}) {
   <section class="panel">
     <div class="panel-head"><h2>🗺️ Rejsen mod ${game.race.name}</h2><span class="muted small">${days != null && days >= 0 ? `${days} dage tilbage` : days < 0 ? 'Løbet er overstået' : ''}</span></div>
     <p class="small muted">Løbsdag: <b style="color:var(--text)">${fmtDate(game.raceDate, true)}</b>${curStage ? h` · Du er på etapen <b style="color:var(--text)">${curStage.name}</b>` : ''}</p>
+    ${raw(areaTrack(game))}
     ${raw(journeyMap(journey, cls.icon))}
     <div class="legend map-legend">${seasonOrder.map((s) => h`<span><i style="background:${SEASON_COLOR[s.id]}"></i>${s.name}</span>`)}<span>★ = 600+ point i ugen</span></div>
   </section>

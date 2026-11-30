@@ -10,6 +10,7 @@ import { computeGame } from '../src/game/engine.js';
 const ride = (o = {}) => ({ ...act({ sport: 'bike', subSport: 'road', distance: 50000, duration: 6000, ...o }), ...(o.gearId ? { gearId: o.gearId } : {}) });
 const bikeOf = (sim, id) => sim.bikes.find((b) => b.bike.id === id);
 const compOf = (sim, bike, comp) => bikeOf(sim, bike).components.find((c) => c.comp.id === comp);
+const ALL = new Set(['vadehavet', 'skovene', 'alperne', 'vulkanoeen', 'kona']);
 const rich = (sim, extra = {}) => ({ gold: 100000, materials: { bolte: 9999, kulfiber: 9999, aero: 9999, gummi: 9999, neopren: 9999, kildevand: 9999 }, level: 30, bikes: sim.bikes, ...extra });
 
 test('slid: drivlinjen slides efter 3.000 km og giver halv effekt, indtil den serviceres', () => {
@@ -56,13 +57,14 @@ test('cykler låses op efter krav i config, og kun én er aktiv ad gangen', () =
   const gravel = bikeById('gravel');
   assert.match(bikeLockReason(gravel, { level: 3, bikes: sim.bikes }), /niveau 6/);
   assert.match(bikeLockReason(gravel, { level: 9, bikes: sim.bikes }), /mesterskab 3/);
-  assert.throws(() => buyBike(null, 'gravel', T0, { gold: 5000, level: 9, bikes: sim.bikes }), /mesterskab/);
+  assert.match(bikeLockReason(gravel, { level: 9, bikes: simulateWorkshop([ride({ distance: 9e6 })], null, T0 + 1).bikes, areas: new Set(['vadehavet']), areaNames: { skovene: 'Skovene' } }), /området Skovene/);
+  assert.throws(() => buyBike(null, 'gravel', T0, { gold: 5000, level: 9, areas: ALL, bikes: sim.bikes }), /mesterskab/);
   // Mesterskab: 260 km på landevejscyklen → niveau 3
   const rides = [ride({ id: 'a', start: T0, distance: 130000 }), ride({ id: 'b', start: T0 + DAYMS, distance: 130000 })];
   const sim2 = simulateWorkshop(rides, null, T0 + 2 * DAYMS);
   assert.equal(bikeOf(sim2, 'landevej').mastery.level, 3);
-  let p = buyBike(null, 'gravel', T0 + 2 * DAYMS, { gold: 900, level: 6, bikes: sim2.bikes });
-  assert.throws(() => buyBike(p, 'gravel', T0 + 3 * DAYMS, { gold: 900, level: 6, bikes: sim2.bikes }), /allerede/);
+  let p = buyBike(null, 'gravel', T0 + 2 * DAYMS, { gold: 900, level: 6, areas: ALL, bikes: sim2.bikes });
+  assert.throws(() => buyBike(p, 'gravel', T0 + 3 * DAYMS, { gold: 900, level: 6, areas: ALL, bikes: sim2.bikes }), /allerede/);
   p = setActiveBike(p, 'gravel', T0 + 3 * DAYMS);
   const w = normalizePlayer(p).workshop;
   assert.equal(bikeFor({ sport: 'bike', start: T0 + 2.5 * DAYMS }, w), 'landevej', 'før skiftet');
@@ -74,8 +76,8 @@ test('cykler låses op efter krav i config, og kun én er aktiv ad gangen', () =
 });
 
 test('indendørs ture går automatisk til hometraineren; Strava-kobling går forrest', () => {
-  let p = buyBike(null, 'smart', T0, { gold: 2000, level: 5, bikes: simulateWorkshop([], null, T0).bikes });
-  p = buyBike(p, 'tt', T0, { gold: 2000, level: 10, bikes: simulateWorkshop([ride({ distance: 1000000 })], null, T0 + 1).bikes });
+  let p = buyBike(null, 'smart', T0, { gold: 2000, level: 5, areas: ALL, bikes: simulateWorkshop([], null, T0).bikes });
+  p = buyBike(p, 'tt', T0, { gold: 2000, level: 10, areas: ALL, bikes: simulateWorkshop([ride({ distance: 1000000 })], null, T0 + 1).bikes });
   p = linkStravaGear(p, 'b42', 'tt');
   const w = normalizePlayer(p).workshop;
   assert.equal(bikeFor({ sport: 'bike', subSport: 'indoor', start: T0 + 1 }, w), 'smart');
@@ -127,7 +129,7 @@ test('motoren: cykel og dele deler GEAR_CAP med udstyr; kun ture efter startdato
     p = equip(p, p.purchases.at(-1).uid, T0 - 90);
   }
   const sim0 = simulateWorkshop([], p, T0);
-  p = buyBike(p, 'tt', T0 - 80, { gold: 99999, level: 30, bikes: simulateWorkshop([ride({ distance: 9e6 })], p, T0).bikes });
+  p = buyBike(p, 'tt', T0 - 80, { gold: 99999, level: 30, areas: ALL, bikes: simulateWorkshop([ride({ distance: 9e6 })], p, T0).bikes });
   p = setActiveBike(p, 'tt', T0 - 70);
   for (let l = 2; l <= 5; l++) p = upgradeComponent(p, 'tt', 'stel', T0 - 60 + l, rich(simulateWorkshop([], p, T0)));
   const flat = (o) => ride({ distance: 60000, duration: 6000, ascent: 100, ...o });

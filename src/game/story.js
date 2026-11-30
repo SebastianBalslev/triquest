@@ -9,7 +9,10 @@ export function chapters(game) {
   const seen = new Set((game.journey?.stages ?? []).filter((s) => s.status !== 'future').map((s) => s.season));
   seen.add(game.season.id);
   const raceDay = game.raceDate != null && startOfDay(game.now) >= startOfDay(game.raceDate);
-  return CHAPTERS.map((c) => ({ ...c, unlocked: c.season === 'race' ? raceDay : seen.has(c.season), current: c.season === (raceDay ? 'race' : game.season.id) }));
+  const seasons = CHAPTERS.map((c) => ({ ...c, unlocked: c.season === 'race' ? raceDay : seen.has(c.season), current: c.season === (raceDay ? 'race' : game.season.id) }));
+  // Hvert område har sit eget kapitel, der låses op sammen med området.
+  const areas = (game.areas?.list ?? []).map((a) => ({ id: `omraade-${a.area.id}`, area: a.area.id, title: a.area.chapter.title, text: a.area.chapter.text, unlocked: a.unlocked, current: game.areas.current?.area.id === a.area.id }));
+  return [...seasons, ...areas];
 }
 
 /** Hvornår startede den aktuelle sæson (første etape i sæsonen)? */

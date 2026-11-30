@@ -11,9 +11,9 @@
 //   effect.values: værdien for niveau 1–5. Slidt komponent giver halv effekt.
 export const BIKES = [
   { id: 'landevej', name: 'Landevejscykel', icon: '🚲', frame: 'road', price: 0, start: true, bonus: { pct: 0.03, when: { sports: ['bike'], subSports: ['road', null] } }, text: '+3 % på landevejsture' },
-  { id: 'gravel', name: 'Gravelcykel', icon: '🚵', frame: 'gravel', price: 900, unlock: { level: 6, mastery: { landevej: 3 } }, bonus: { pct: 0.1, when: { sports: ['bike'], subSports: ['gravel', 'mtb', 'trail'] } }, text: '+10 % på grus, trail og MTB' },
+  { id: 'gravel', name: 'Gravelcykel', icon: '🚵', frame: 'gravel', price: 900, unlock: { level: 6, mastery: { landevej: 3 }, area: 'skovene' }, bonus: { pct: 0.1, when: { sports: ['bike'], subSports: ['gravel', 'mtb', 'trail'] } }, text: '+10 % på grus, trail og MTB' },
   { id: 'smart', name: 'Smart-hometrainer', icon: '🏠', frame: 'trainer', price: 1000, indoor: true, unlock: { level: 5 }, bonus: { pct: 0.08, when: { sports: ['bike'], subSports: ['indoor'] } }, text: '+8 % indendørs. Indendørs ture tæller automatisk på hometraineren.' },
-  { id: 'tt', name: 'TT-cykel', icon: '🚴', frame: 'tt', price: 1500, unlock: { level: 10, mastery: { landevej: 5 } }, bonus: { pct: 0.1, when: { sports: ['bike'], minMinutes: 60, maxAscentPerKm: 8 } }, text: '+10 % på ture over 60 min med under 8 højdemeter pr. km' },
+  { id: 'tt', name: 'TT-cykel', icon: '🚴', frame: 'tt', price: 1500, unlock: { level: 10, mastery: { landevej: 5 }, area: 'alperne' }, bonus: { pct: 0.1, when: { sports: ['bike'], minMinutes: 60, maxAscentPerKm: 8 } }, text: '+10 % på ture over 60 min med under 8 højdemeter pr. km' },
 ];
 
 export const BIKE_COMPONENTS = [
