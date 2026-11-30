@@ -30,6 +30,7 @@ import { chapters, mentorMessages } from './story.js';
 import { prognosisFromGame, prepFromGame, finaleState } from './finale.js';
 import { gameStartOf, isPrehistory } from './startpack.js';
 import { computeMaterials } from './materials.js';
+import { applyRested } from './rested.js';
 import { simulateWorkshop, shoeWear, exchangedBolts } from './workshop.js';
 import { subclassEffects, setEffects, setCounts, activeSets, subclassAt, merchantOffer, merchantMaterials } from './unlocks.js';
 import { SUBCLASSES, SUBCLASS_LEVEL } from '../config/subclasses.js';
@@ -144,6 +145,9 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   }
   const cardById = new Map(cards.map((c) => [c.id, c]));
 
+  // 4a) Udhvilet XP efter en pause (kun XP – kortets point og dermed guldet er uændret).
+  const rested = applyRested(enriched, cards, now);
+
   // 5) Combo-kort.
   const comboCards = bricks.map((b) => {
     const sum = (cardById.get(b.bike.id)?.wouldPoints ?? 0) + (cardById.get(b.run.id)?.wouldPoints ?? 0);
@@ -161,7 +165,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const areaStatsAt = (t, bossXp) => {
     const before = xpCards.filter((c) => c.start < t);
     const trialN = trialsPost.filter((x) => x.start < t).length;
-    const xp = before.reduce((s2, c) => s2 + c.points, 0) + trialN * TRIALS.points + startXp + bossXp;
+    const xp = before.reduce((s2, c) => s2 + c.points + (c.restedXp ?? 0), 0) + trialN * TRIALS.points + startXp + bossXp;
     return { km: kmBefore(post, t), trials: trialN, level: levelFor(xp).level, mastery: sportMastery(cards.filter((c) => c.start < t), carry?.mastery) };
   };
   const unlockedSet = (stats) => new Set(AREAS.filter((a) => carriedAreas.has(a.id) || areaUnlocked(a, stats)).map((a) => a.id));
@@ -188,7 +192,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const comboPoints = comboCards.reduce((s, c) => s + c.points, 0);
   const trialPoints = trialsPost.length * TRIALS.points;
   // Start-XP: startXp ovenfor (startpakken – eller overført XP fra tidligere sæsoner, der allerede indeholder den).
-  const totalPoints = cardPoints + comboPoints + bossPoints + trialPoints + startXp;
+  const totalPoints = cardPoints + comboPoints + bossPoints + trialPoints + startXp + rested.total;
 
   // 8) Badges.
   const allCards = [...cards, ...comboCards].sort((a, b) => a.start - b.start);
@@ -274,7 +278,8 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     class: currentClass, season: currentSeason,
     bosses: { current: currentBosses, weeks, history: bossHistory, currentWeek: weeks.find((w) => w.current) ?? null },
     badges,
-    points: { total: totalPoints, cards: cardPoints, combos: comboPoints, bosses: bossPoints, trials: trialPoints, ...levelFor(totalPoints) },
+    points: { total: totalPoints, cards: cardPoints, combos: comboPoints, bosses: bossPoints, trials: trialPoints, rested: rested.total, ...levelFor(totalPoints) },
+    rested: rested.status,
     weekly: weeklyStats(enriched, allCards, now),
     aerobic,
     gold,

@@ -858,3 +858,5 @@ h2.ico-h { display: flex; }
 @keyframes swipe-from-left { from { transform: translateX(-36px); opacity: .3; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #app.swipe-left, #app.swipe-right { animation: none; } }
 .archive-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); }
+.rested-banner { display: flex; gap: 12px; align-items: center; border-color: color-mix(in srgb, #38bdf8 60%, var(--border)); }
+.rested-icon { font-size: 1.8rem; }

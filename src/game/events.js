@@ -32,7 +32,7 @@ export function makeSnapshot(game, at = game.now) {
 
 /**
  * Hændelser siden snapshottet, i den rækkefølge de afspilles:
- * startpakke → kort → rekorder → prøvelser → bosser (slag/besejret) → kontrakter → kister → badges → XP/niveau op → guld → materialer → nye felter.
+ * startpakke → kort → rekorder → prøvelser → bosser (slag/besejret) → kontrakter → kister → badges → kapitler → udhvilet XP → XP/niveau op → guld → materialer → nye felter.
  */
 export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = {}) {
   if (!snap) return [];
@@ -86,6 +86,9 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
     for (const c of game.chapters ?? []) if (c.unlocked && !known.has(c.id)) events.push({ type: 'chapter', chapter: c });
   }
 
+  // Udhvilet XP på de nye kort (efter en pause)
+  const restedXp = newCards.reduce((s, c) => s + (c.restedXp ?? 0), 0);
+  if (restedXp > 0) events.push({ type: 'rested', xp: restedXp });
   if (game.points.total > snap.xp) events.push({ type: 'xp', from: snap.xp, to: game.points.total, fromLevel: snap.level, toLevel: game.points.level });
   if (game.points.level > snap.level) events.push({ type: 'levelUp', from: snap.level, to: game.points.level });
   if (game.gold.balance > snap.gold) events.push({ type: 'gold', from: snap.gold, to: game.gold.balance });

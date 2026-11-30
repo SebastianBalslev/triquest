@@ -70,6 +70,8 @@ function slide(ev, game) {
       return html`<div class="rv-big coin">🪙</div><div class="rv-kicker">Guld</div><div class="rv-title rv-gold"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span></div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} guld</div>`;
     case 'cells':
       return html`<div class="rv-big">🧭</div><div class="rv-kicker">Udforsket</div><div class="rv-title"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span> felter</div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} nye felter</div>`;
+    case 'rested':
+      return html`<div class="rv-big">🛌</div><div class="rv-kicker">Udhvilet XP</div><div class="rv-title">+${fmtNumber(ev.xp)} XP</div><div class="rv-sub">Velkommen tilbage! Efter en pause gav dine første ture dobbelt XP.</div>`;
     case 'materials':
       return html`<div class="rv-big">🧰</div><div class="rv-kicker">Materialer</div><div class="rv-title">Nye materialer</div>
         <ul class="mat-gain">${ev.gains.map((g) => h`<li><span>${g.icon} ${g.name}</span><b class="num">+${fmtNumber(g.amount)}</b></li>`)}</ul>`;

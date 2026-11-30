@@ -149,6 +149,9 @@ export function renderHome(game, { finaleSkipped = false } = {}) {
     <div class="mentor-bubble"><b>${MENTOR.name}</b><p>${game.mentor[0]?.text ?? ''}</p></div>
   </section>
 
+  ${game.rested?.state ? h`<section class="panel rested-banner"><span class="rested-icon" aria-hidden="true">🛌</span><div><b>${game.rested.state === 'ready' ? 'Du er udhvilet' : 'Udhvilet XP i gang'}</b>
+    <div class="small muted">${game.rested.state === 'ready' ? `${game.rested.days} dage siden sidste tur – dine næste ture giver dobbelt XP (op til ${fmtNumber(game.rested.pool)} ekstra XP).` : `Dine næste ture giver stadig dobbelt XP – ${fmtNumber(game.rested.pool)} ekstra XP tilbage.`} Kun XP, ikke guld.</div></div></section>` : ''}
+
   ${game.chests.unopened.length ? h`<a class="panel panel-link chest-banner" href="#kister"><span class="chest-icon pop" aria-hidden="true">🎁</span><span><b>Du har ${game.chests.unopened.length} ${game.chests.unopened.length === 1 ? 'uåbnet kiste' : 'uåbnede kister'}</b><br><span class="small muted">Tryk for at åbne</span></span></a>` : ''}
 
   <section class="panel">

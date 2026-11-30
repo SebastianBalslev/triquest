@@ -157,6 +157,7 @@ export function cardDetail(card, game) {
       ${card.energyFactor < 1 ? h`<tr><td>Energi: ${card.energyLabel}</td><td>× ${fmtNumber(card.energyFactor, 2)}</td></tr>` : ''}
       ${card.explorePoints ? h`<tr><td>Udforskning: ${card.newCells} nye felter</td><td>+${card.explorePoints}</td></tr>` : ''}
       <tr class="total"><td>I alt</td><td>${card.archived ? `0 point (arkiv – ville give ${card.wouldPoints})` : `${card.points} point`}</td></tr>
+      ${card.restedXp ? h`<tr><td>Udhvilet XP (efter en pause – kun XP, ikke guld)</td><td>+${card.restedXp} XP</td></tr>` : ''}
     </table>
     <p class="small muted">En træning på dit eget gennemsnit giver 100 point. Over gennemsnittet aftager udbyttet, så stabil træning og sund fremgang belønnes mere end rå mængde.</p>`;
 }
