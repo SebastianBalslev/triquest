@@ -1,5 +1,7 @@
 // Færdighedstræet. Ét færdighedspoint pr. niveau. Fire grene med seks færdigheder i tre trin.
+// En færdighed koster 1, 2 eller 3 point efter trinnet (SKILL_COST).
 // En færdighed i trin 2 eller 3 kræver mindst én færdighed fra forrige trin i samme gren.
+// Trin 3 er et valg: man kan kun have én af grenens to færdigheder i trin 3 ad gangen (EXCLUSIVE_TIERS).
 // Færdigheder virker kun på ture EFTER, de er lært (ingen point bagud).
 //
 // effect.kind: points   { pct, when }        – ekstra point, 2–5 % (deler loftet GEAR_CAP med udstyr og cykel)
@@ -47,6 +49,11 @@ export const SKILLS = [
   { id: 'jernhelbred', branch: 'rest', tier: 3, name: 'Jernhelbred', icon: '🛡️', effect: { kind: 'energyRest', amount: 8 }, text: '+8 energi på hviledage', unlock: { mastery: { swim: 3, bike: 3, run: 3 } } },
   { id: 'zen', branch: 'rest', tier: 3, name: 'Zen', icon: '🧘', effect: { kind: 'points', pct: 0.04, when: { zones: [1, 2], minMinutes: 45 } }, text: '+4 % på rolige ture over 45 min', unlock: { mastery: { swim: 3, bike: 3, run: 3 } } },
 ];
+
+/** Pris i færdighedspoint pr. trin. */
+export const SKILL_COST = { 1: 1, 2: 2, 3: 3 };
+/** Trin, hvor man kun kan have én af grenens færdigheder ad gangen. */
+export const EXCLUSIVE_TIERS = [3];
 
 /** Omfordeling koster guld – stigende for hver gang. */
 export const RESPEC = { base: 150, mult: 2 };

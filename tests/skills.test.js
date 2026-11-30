@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, T0, DAYMS } from './helpers.js';
-import { skillsAt, learnSkill, respecSkills, respecPrice, skillLockReason, skillEffects, sportMastery } from '../src/game/skills.js';
-import { SKILLS, SKILL_BRANCHES, skillById } from '../src/config/skills.js';
+import { skillsAt, learnSkill, respecSkills, respecPrice, skillLockReason, skillEffects, sportMastery, pointsSpent, validSkills, migrateSkills } from '../src/game/skills.js';
+import { SKILLS, SKILL_BRANCHES, SKILL_COST, EXCLUSIVE_TIERS, skillById } from '../src/config/skills.js';
 import { GEAR_CAP } from '../src/config/gear.js';
 import { computeGame } from '../src/game/engine.js';
 import { normalizePlayer, isNegativeSplit, cadenceOf } from '../src/game/gear.js';
@@ -25,20 +25,60 @@ test('træet: fire grene med seks færdigheder i tre trin', () => {
   assert.equal(new Set(SKILLS.map((s) => s.id)).size, SKILLS.length);
 });
 
-test('krav: ledige point (ét pr. niveau), forrige trin og mesterskab', () => {
+test('krav: trin koster 1/2/3 point (ét point pr. niveau), forrige trin og mesterskab', () => {
   let p = normalizePlayer(null);
+  assert.deepEqual([1, 2, 3].map((t) => SKILL_COST[t]), [1, 2, 3]);
   assert.match(skillLockReason(skillById('negativ-split'), { level: 5, mastery: M(1), skills: new Set() }), /trin 1/);
   assert.throws(() => learnSkill(p, 'negativ-split', T0, { level: 5, mastery: M(1) }), /trin 1/);
-  p = learnSkill(p, 'morgenrytme', T0, { level: 2, mastery: M(1) });
-  p = learnSkill(p, 'negativ-split', T0 + 1, { level: 2, mastery: M(1) });
-  assert.throws(() => learnSkill(p, 'gummisaaler', T0 + 2, { level: 2, mastery: M(1) }), /Ingen ledige/);
+  p = learnSkill(p, 'morgenrytme', T0, { level: 3, mastery: M(1) }); // 1 point
+  assert.throws(() => learnSkill(p, 'negativ-split', T0 + 1, { level: 2, mastery: M(1) }), /Koster 2 point – du har 1/);
+  p = learnSkill(p, 'negativ-split', T0 + 1, { level: 3, mastery: M(1) }); // 2 point → 3 brugt
+  assert.equal(pointsSpent(skillsAt(p, T0 + 2)), 3);
+  assert.throws(() => learnSkill(p, 'gummisaaler', T0 + 2, { level: 3, mastery: M(1) }), /Ingen ledige/);
   assert.throws(() => learnSkill(p, 'morgenrytme', T0 + 2, { level: 9, mastery: M(1) }), /Allerede/);
-  // Trin 3 kræver også mesterskab
+  // Trin 3 kræver mesterskab og koster 3
   assert.throws(() => learnSkill(p, 'trailkatten', T0 + 2, { level: 9, mastery: M(3) }), /løb-mesterskab 4/);
-  p = learnSkill(p, 'trailkatten', T0 + 2, { level: 9, mastery: M(4) });
+  assert.throws(() => learnSkill(p, 'trailkatten', T0 + 2, { level: 5, mastery: M(4) }), /Koster 3 point – du har 2/);
+  p = learnSkill(p, 'trailkatten', T0 + 2, { level: 6, mastery: M(4) });
   assert.deepEqual([...skillsAt(p, T0 + 3)], ['morgenrytme', 'negativ-split', 'trailkatten']);
   assert.deepEqual([...skillsAt(p, T0 + 0.5)], ['morgenrytme'], 'tidslinje');
   assert.equal(skillsAt(p, T0 - 1).size, 0);
+});
+
+test('trin 3 er et valg: kun én af grenens to færdigheder ad gangen', () => {
+  for (const b of SKILL_BRANCHES) assert.equal(SKILLS.filter((s) => s.branch === b.id && s.tier === 3).length, 2);
+  assert.deepEqual(EXCLUSIVE_TIERS, [3]);
+  let p = learnSkill(null, 'morgenrytme', T0, { level: 20, mastery: M(9) });
+  p = learnSkill(p, 'negativ-split', T0 + 1, { level: 20, mastery: M(9) });
+  p = learnSkill(p, 'trailkatten', T0 + 2, { level: 20, mastery: M(9) });
+  assert.throws(() => learnSkill(p, 'langturen', T0 + 3, { level: 20, mastery: M(9) }), /Du har valgt Trailkatten – kun én af dem/);
+  // Efter omfordeling kan den anden vælges
+  p = respecSkills(p, T0 + 4, { gold: 1000 });
+  p = learnSkill(p, 'morgenrytme', T0 + 5, { level: 20, mastery: M(9) });
+  p = learnSkill(p, 'negativ-split', T0 + 6, { level: 20, mastery: M(9) });
+  p = learnSkill(p, 'langturen', T0 + 7, { level: 20, mastery: M(9) });
+  assert.ok(skillsAt(p, T0 + 8).has('langturen'));
+});
+
+test('migrering af gemte spil: færdigheder, der ikke længere er råd til, refunderes som point', () => {
+  // Gammelt spil (1 point pr. færdighed): niveau 6 med 6 færdigheder, heraf begge i trin 3
+  const old = { skillLog: [{ at: T0, skills: ['morgenrytme', 'negativ-split', 'trailkatten', 'langturen', 'andet-pust', 'kildevaeld'] }] };
+  assert.deepEqual([...validSkills(old.skillLog[0].skills, 6)], ['morgenrytme', 'negativ-split', 'trailkatten'], '1 + 2 + 3 = 6 point; langturen er i konflikt');
+  const { player, removed } = migrateSkills(old, 6, T0 + DAYMS);
+  assert.deepEqual(removed, ['langturen', 'andet-pust', 'kildevaeld']);
+  assert.equal(player.skillsV, 2);
+  assert.deepEqual([...skillsAt(player, T0 + 2 * DAYMS)], ['morgenrytme', 'negativ-split', 'trailkatten']);
+  assert.ok(skillsAt(player, T0 + 1).has('langturen'), 'gælder stadig for ture før migreringen (kun fremover)');
+  // Kører kun én gang
+  assert.equal(migrateSkills(player, 6, T0 + 3 * DAYMS).player.skillLog.length, player.skillLog.length);
+  // Et spil, der stadig har råd, ændres ikke
+  const ok = migrateSkills({ skillLog: [{ at: T0, skills: ['morgenrytme', 'andet-pust'] }] }, 10, T0 + DAYMS);
+  assert.deepEqual(ok.removed, []);
+  assert.equal(ok.player.skillLog.length, 1);
+  // Motoren regner ledige point ud fra prisen
+  const g = computeGame([act({ start: T0 })], settings, T0 + DAYMS, { player });
+  assert.equal(g.skills.spent, 6);
+  assert.equal(g.skills.free, g.points.level - 6);
 });
 
 test('omfordeling giver alle point tilbage og koster stigende guld', () => {
@@ -103,7 +143,7 @@ test('Andet pust og Kildevæld virker på hviledage; færdighedspoint = niveau',
   assert.equal(restDay(g).delta - restDay(base).delta, 5);
   assert.equal(g.materials.earned.kildevand, Math.floor(base.materials.earned.kildevand * 1.5));
   assert.equal(g.skills.points, g.points.level);
-  assert.equal(g.skills.free, g.points.level - 2);
+  assert.equal(g.skills.free, g.points.level - 2); // to trin 1-færdigheder à 1 point
 });
 
 test('mesterskab pr. sportsgren ud fra kortenes point (arkivkort giver 0) og overføres', () => {

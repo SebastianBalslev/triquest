@@ -388,6 +388,7 @@ async function start() {
     return;
   }
   for (const id of sourcesDue()) await actions.sync(id, { silent: true });
+  if (state.skillsRefunded?.length) { toast(`✨ Færdighedstræet er ændret: ${state.skillsRefunded.length} ${state.skillsRefunded.length === 1 ? 'færdighed' : 'færdigheder'} er fjernet, og pointene er givet tilbage`); state.skillsRefunded = null; }
   showProgress();
 }
 start().catch((e) => {

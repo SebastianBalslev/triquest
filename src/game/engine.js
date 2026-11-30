@@ -34,7 +34,7 @@ import { simulateWorkshop, shoeWear } from './workshop.js';
 import { subclassEffects, setEffects, setCounts, activeSets, subclassAt, merchantOffer, merchantMaterials } from './unlocks.js';
 import { SUBCLASSES, SUBCLASS_LEVEL } from '../config/subclasses.js';
 import { AREAS, areaRequirements, areaUnlocked, bossPool, kmBefore, currentArea } from './areas.js';
-import { skillsAt, skillEffects, restEffects, sportMastery, respecPrice } from './skills.js';
+import { skillsAt, skillEffects, restEffects, sportMastery, respecPrice, pointsSpent } from './skills.js';
 import { GEAR_CAP } from '../config/gear.js';
 
 const mergeMods = (a = {}, b = {}) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = (o[k] ?? 0) + v; return o; };
@@ -248,7 +248,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     return { area: a, reqs, unlocked, progress, unlockedAt: unlocked ? (a.req ? areaFirst.get(a.id) ?? now : gameStart > 0 && Number.isFinite(gameStart) ? gameStart : 0) : null, carried: carriedAreas.has(a.id) };
   });
   const learned = skillsAt(player, now);
-  const skillState = { learned, points: levelFor(totalPoints).level, free: levelFor(totalPoints).level - learned.size, respecPrice: respecPrice(player) };
+  const skillState = { learned, points: levelFor(totalPoints).level, spent: pointsSpent(learned), free: levelFor(totalPoints).level - pointsSpent(learned), respecPrice: respecPrice(player) };
 
   // 9) Aktuel status.
   const aerobic = aerobicStats(enriched, { now, maxHr });

@@ -32,7 +32,7 @@ const median = (a) => { const v = a.filter((x) => x != null).sort((x, y) => x - 
 const longestRun = (weeks, pred) => { let best = 0, cur = 0, end = null; for (const m of weeks) { if (pred(m)) { cur++; if (cur > best) { best = cur; end = m.week; } } else cur = 0; } return { best, end }; };
 
 /** Samlet oplåsningsgrad (udstyr i butikken, områder, cykler, færdigheder) – 0…1. */
-export function unlockShare(m, totals = { areas: 5, bikes: 4, skills: 24 }) {
+export function unlockShare(m, totals = { areas: 5, bikes: 4, skills: 20 }) { // højst 20 færdigheder (én af to i trin 3)
   return (m.shopUnlocked + m.areas.length / totals.areas + m.bikes.length / totals.bikes + Math.min(1, m.skills.learned / totals.skills)) / 4;
 }
 

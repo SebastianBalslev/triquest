@@ -1,7 +1,7 @@
 // Færdighedstræ og mesterskab pr. sportsgren. Ren JS.
 // player.skillLog = [{ at, skills: [id, …] }] – hvilke færdigheder der var lært fra tidspunktet `at`.
 // player.respecs  = [{ at, price }]          – omfordelinger (koster guld, stigende).
-import { SKILLS, SKILL_BRANCHES, RESPEC, skillById } from '../config/skills.js';
+import { SKILLS, SKILL_BRANCHES, RESPEC, SKILL_COST, EXCLUSIVE_TIERS, skillById } from '../config/skills.js';
 import { SPORT_MASTERY } from '../config/mastery.js';
 import { normalizePlayer, gearApplies } from './gear.js';
 import { masteryLevel } from './workshop.js';
@@ -53,14 +53,29 @@ export function sportMastery(cards, carried = null) {
   return out;
 }
 
+/** Pris i færdighedspoint for en færdighed (efter trin). */
+export const skillCost = (skill) => SKILL_COST[skill?.tier] ?? 1;
+
+/** Brugte færdighedspoint for et sæt lærte færdigheder. */
+export const pointsSpent = (skills) => [...skills].reduce((s, id) => s + skillCost(skillById(id)), 0);
+
+/** Den færdighed i samme gren og eksklusive trin, der allerede er lært (eller null). */
+export function exclusiveRival(skill, skills) {
+  if (!EXCLUSIVE_TIERS.includes(skill.tier)) return null;
+  return SKILLS.find((s) => s.id !== skill.id && s.branch === skill.branch && s.tier === skill.tier && skills.has(s.id)) ?? null;
+}
+
 /** Hvorfor kan færdigheden (ikke) læres? ctx = { level, mastery, skills: Set (nu) } */
 export function skillLockReason(skill, { level, mastery, skills }) {
   if (skills.has(skill.id)) return 'Allerede lært';
-  if (skills.size >= level) return 'Ingen ledige færdighedspoint';
+  const rival = exclusiveRival(skill, skills);
+  if (rival) return `Du har valgt ${rival.name} – kun én af dem`;
   if (skill.tier > 1) {
     const prev = SKILLS.some((s) => s.branch === skill.branch && s.tier === skill.tier - 1 && skills.has(s.id));
     if (!prev) return `Kræver en færdighed fra trin ${skill.tier - 1}`;
   }
+  const free = level - pointsSpent(skills);
+  if (skillCost(skill) > free) return free <= 0 ? 'Ingen ledige færdighedspoint' : `Koster ${skillCost(skill)} point – du har ${free}`;
   for (const [sp, lvl] of Object.entries(skill.unlock?.mastery ?? {})) {
     if ((mastery?.[sp]?.level ?? 1) < lvl) return `Kræver ${SKILL_BRANCHES.find((b) => b.id === sp)?.name.toLowerCase() ?? sp}-mesterskab ${lvl}`;
   }
@@ -76,6 +91,40 @@ export function learnSkill(player, skillId, now, ctx) {
   const lock = skillLockReason(skill, { ...ctx, skills });
   if (lock) throw new Error(lock);
   return { ...p, skillLog: [...p.skillLog, { at: now, skills: [...skills, skillId] }] };
+}
+
+/**
+ * Gyldige færdigheder (i den rækkefølge, de blev lært) efter de nuværende regler: krav om forrige trin,
+ * kun én i eksklusive trin og højst `level` point i alt. Det, der ikke længere er råd til, falder fra (pointene kommer tilbage).
+ */
+export function validSkills(list, level) {
+  const kept = new Set();
+  let spent = 0;
+  for (const id of list) {
+    const s = skillById(id);
+    if (!s || kept.has(id) || exclusiveRival(s, kept)) continue;
+    if (s.tier > 1 && !SKILLS.some((x) => x.branch === s.branch && x.tier === s.tier - 1 && kept.has(x.id))) continue;
+    if (spent + skillCost(s) > level) continue;
+    kept.add(id);
+    spent += skillCost(s);
+  }
+  return kept;
+}
+
+/**
+ * Migrering af gemte spil (færdigheder version 2: point pr. trin og eksklusivt trin 3). Færdigheder, der ikke
+ * længere er råd til eller er i konflikt, fjernes fra nu af – de brugte point er så ledige igen.
+ * Returnerer { player, removed }.
+ */
+export const SKILLS_VERSION = 2;
+export function migrateSkills(player, level, now) {
+  const p = normalizePlayer(player);
+  if ((p.skillsV ?? 1) >= SKILLS_VERSION) return { player: p, removed: [] };
+  const cur = [...skillsAt(p, now)];
+  const kept = validSkills(cur, level);
+  const removed = cur.filter((id) => !kept.has(id));
+  const skillLog = removed.length ? [...p.skillLog, { at: now, skills: [...kept], migrated: true }] : p.skillLog;
+  return { player: { ...p, skillLog, skillsV: SKILLS_VERSION }, removed };
 }
 
 /** Pris for næste omfordeling. */

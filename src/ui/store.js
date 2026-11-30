@@ -13,7 +13,7 @@ import { openChest, buyCosmetic, setStyle } from '../game/chests.js';
 import { chooseBoss } from '../game/bosses.js';
 import { recordRace, newSeasonPlus, parseClock, carryFromGame } from '../game/finale.js';
 import { computeStartPack } from '../game/startpack.js';
-import { learnSkill, respecSkills } from '../game/skills.js';
+import { learnSkill, respecSkills, migrateSkills } from '../game/skills.js';
 import { chooseSubclass, buyFromMerchant } from '../game/unlocks.js';
 import { buyBike, setActiveBike, upgradeComponent, serviceComponent, serviceShoes, linkStravaGear, setPaint } from '../game/workshop.js';
 
@@ -51,6 +51,14 @@ export async function load() {
   }
   state.ready = true;
   recompute();
+  // Migrering: færdigheder koster nu 1–3 point efter trin, og trin 3 er et valg. Det, der ikke er råd til, refunderes.
+  const mig = migrateSkills(state.player, state.game.points.level, Date.now());
+  if (mig.player !== state.player && (mig.player.skillsV !== state.player.skillsV || mig.removed.length)) {
+    state.player = mig.player;
+    await db.set('player', state.player);
+    state.skillsRefunded = mig.removed;
+    recompute();
+  }
 }
 
 export const isSetUp = () => Boolean(state.settings.raceDate);
