@@ -156,7 +156,7 @@ test('sadlen giver energi efter lange ture; gamle gemte spil uden værksted og m
   let p = normalizePlayer(null);
   for (let l = 2; l <= 3; l++) p = upgradeComponent(p, 'landevej', 'sadel', T0 - 10 + l, rich(simulateWorkshop([], p, T0)));
   const sim = simulateWorkshop([ride({ id: 'lang', start: T0, duration: 7200 }), ride({ id: 'kort', start: T0 + DAYMS, duration: 3000 })], p, T0 + 2 * DAYMS);
-  assert.equal(sim.byActivity.get('lang').energy, 4);
+  assert.equal(sim.byActivity.get('lang').energy, componentById('sadel').effect.values[2]); // niveau 3
   assert.equal(sim.byActivity.get('kort').energy, 0);
   // Gammelt gemt spil: købt "Kulfiberhjul" (fjernet fra butikken) refunderes, og intet værksted gemt
   const old = { purchases: [{ uid: 'kulfiberhjul-1', gearId: 'kulfiberhjul', at: T0 - DAYMS, price: 900, via: 'shop' }], equipLog: [{ at: T0 - DAYMS, slot: 'bike', uid: 'kulfiberhjul-1' }] };

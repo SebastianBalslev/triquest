@@ -9,7 +9,7 @@ export const TARGETS = {
   beginnerArea2Week: 12,
   bossRate: [0.3, 0.8],
   contractRate: [0.4, 0.9],
-  capBeforeWeek: 20, capShare: 0.5, // udstyrsbonus når loftet (på mindst halvdelen af ugens ture) før uge 20
+  capBeforeWeek: 20, capShare: 0.5, capWindow: 3, // udstyrsbonus når loftet (≥ halvdelen af turene, gns. over 3 uger) før uge 20
   pphRatio: 2, // elites point pr. time højst 2 × nybegynderens
   comebackWeeks: 2, comebackShare: 0.7, // efter en skadespause: point pr. time tilbage på 70 % inden for 2 uger
   pauseWeeks: 3, // så mange uger i træk uden træning er en pause (fx skade) og tæller ikke med i reglerne om fremdrift
@@ -141,8 +141,11 @@ export const RULES = [
     id: 'gear-cap', text: 'Udstyrsbonus når loftet for tidligt',
     check(runs, T) {
       return runs.flatMap((run) => {
-        const m = run.weeks.find((x) => x.week < T.capBeforeWeek && x.capShare >= T.capShare);
-        return m ? [w('yellow', this.id, run, `Udstyr, cykel og færdigheder ramte loftet (+${Math.round(m.gearCap * 100)} %) på ${Math.round(m.capShare * 100)} % af turene allerede i uge ${m.week}.`)] : [];
+        // Glidende gennemsnit over capWindow uger: én uge med mange betingede bonusser (fx trail + tidlig start) er ikke et loft.
+        const avg = (i) => { const ws = run.weeks.slice(Math.max(0, i - T.capWindow + 1), i + 1); return ws.reduce((s, x) => s + x.capShare, 0) / ws.length; };
+        const i = run.weeks.findIndex((x, k) => x.week < T.capBeforeWeek && k >= T.capWindow - 1 && avg(k) >= T.capShare);
+        const m = run.weeks[i];
+        return m ? [w('yellow', this.id, run, `Udstyr, cykel og færdigheder ramte loftet (+${Math.round(m.gearCap * 100)} %) på ${Math.round(avg(i) * 100)} % af turene (gns. over ${T.capWindow} uger) allerede i uge ${m.week}.`)] : [];
       });
     },
   },

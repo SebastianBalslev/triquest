@@ -21,7 +21,7 @@ export const BIKE_COMPONENTS = [
   { id: 'hjul', name: 'Hjul', icon: '🛞', wearKm: 10000, mats: ['kulfiber', 'aero'], effect: { kind: 'points', values: [0, 0.01, 0.02, 0.03, 0.04], when: { minMinutes: 60 } } },
   { id: 'drivlinje', name: 'Drivlinje', icon: '⛓️', wearKm: 3000, mats: ['bolte'], effect: { kind: 'material', material: 'bolte', values: [0, 0.15, 0.3, 0.45, 0.6] } },
   { id: 'styr', name: 'Styr/aero', icon: '🔱', wearKm: null, mats: ['aero', 'bolte'], effect: { kind: 'material', material: 'aero', values: [0, 0.1, 0.2, 0.35, 0.5] } },
-  { id: 'sadel', name: 'Sadel', icon: '💺', wearKm: 8000, mats: ['gummi', 'bolte'], effect: { kind: 'energy', values: [0, 2, 4, 6, 8], when: { minMinutes: 90 } } },
+  { id: 'sadel', name: 'Sadel', icon: '💺', wearKm: 8000, mats: ['gummi', 'bolte'], effect: { kind: 'energy', values: [0, 1, 2, 3, 4], when: { minMinutes: 90 } } },
   { id: 'daek', name: 'Dæk', icon: '⭕', wearKm: 4000, mats: ['gummi'], effect: { kind: 'points', values: [0, 0.01, 0.015, 0.02, 0.03] } },
   { id: 'computer', name: 'Computer/wattmåler', icon: '📟', wearKm: null, mats: ['bolte', 'aero'], effect: { kind: 'mastery', values: [0, 0.1, 0.2, 0.35, 0.5] } },
 ];

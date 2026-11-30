@@ -116,6 +116,7 @@ test('advarselsreglerne udløses korrekt på konstruerede data', () => {
   assert.ok(rates.has('boss-rate') && rates.has('contract-rate'));
   // Udstyrsbonus når loftet før uge 20
   assert.ok(rules([fakeRun('motionist', (w) => ({ areas: Array(5).fill('x'), capShare: w > 10 ? 0.8 : 0 }))]).has('gear-cap'));
+  assert.ok(!rules([fakeRun('motionist', (w) => ({ areas: Array(5).fill('x'), capShare: w === 7 ? 0.9 : 0.2 }))]).has('gear-cap'), 'én enkelt topuge er ikke et loft');
   // Point pr. time ikke fair (elite > 2 × nybegynder)
   assert.ok(rules([fakeRun('elite', () => ({ pph: 300 })), fakeRun('nybegynder', () => ({ pph: 100 }))]).has('pph-fair'));
   assert.ok(!rules([fakeRun('elite', () => ({ pph: 150 })), fakeRun('nybegynder', () => ({ pph: 100 }))]).has('pph-fair'));

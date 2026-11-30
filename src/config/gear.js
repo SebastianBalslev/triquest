@@ -5,7 +5,8 @@
 // bonus:    { pct, when } – pct lægges til kortets bonusser, når betingelserne i `when` er opfyldt:
 //             sports, subSports, zones (puls-zoner), cold (vand under 10 °C eller vintermåned), minMinutes,
 //             early (start før kl. 7), late (start kl. 20 eller senere), hasHr, brick
-// consumable: { energy } – engangsudstyr, der bruges med det samme og giver energi
+// consumable: { energy } – engangsudstyr, der bruges med det samme og giver lidt energi (energibaren skal primært
+//             afspejle træning og hvile, så værdierne er små)
 // unlock:   { level, classId, badge } – krav for at kunne købe
 // set:      udstyrssæt (se SETS): 3 dele af samme sæt giver en ekstra effekt og en aura
 // merchant: kun hos den rejsende købmand (ikke i butikken eller kister)
@@ -71,10 +72,10 @@ export const GEAR = [
   // Kun hos den rejsende købmand
   { id: 'guldsko', slot: 'feet', wearKm: 900, name: 'Gyldne løbesko', icon: '🥇', rarity: 'legendary', merchant: true, bonus: { pct: 0.12, when: { sports: ['run'] } }, text: '+12 % på løb (slides efter 900 km)' },
   { id: 'stjerneur', slot: 'acc', name: 'Stjerneuret', icon: '🌠', rarity: 'legendary', merchant: true, bonus: { pct: 0.09, when: {} }, text: '+9 % på alt' },
-  { id: 'eliksir', slot: 'acc', name: 'Købmandens eliksir', icon: '⚗️', rarity: 'epic', merchant: true, consumable: { energy: 60 }, text: 'Engangs: +60 energi' },
+  { id: 'eliksir', slot: 'acc', name: 'Købmandens eliksir', icon: '⚗️', rarity: 'epic', merchant: true, consumable: { energy: 30 }, text: 'Engangs: +30 energi' },
   // Engangsudstyr (bruges med det samme, fylder ingen plads)
-  { id: 'energigel', slot: 'acc', name: 'Energigel', icon: '🧃', rarity: 'common', price: 60, consumable: { energy: 15 }, text: 'Engangs: +15 energi' },
-  { id: 'restitution', slot: 'acc', name: 'Restitutionsdrik', icon: '🥤', rarity: 'rare', price: 150, consumable: { energy: 35 }, text: 'Engangs: +35 energi' },
+  { id: 'energigel', slot: 'acc', name: 'Energigel', icon: '🧃', rarity: 'common', price: 60, consumable: { energy: 8 }, text: 'Engangs: +8 energi' },
+  { id: 'restitution', slot: 'acc', name: 'Restitutionsdrik', icon: '🥤', rarity: 'rare', price: 150, consumable: { energy: 18 }, text: 'Engangs: +18 energi' },
 ];
 
 export const gearById = (id) => GEAR.find((g) => g.id === id);

@@ -36,7 +36,7 @@ export const ENERGY = {
   hardStreak: -25, // 3. hårde dag i træk og frem
   hardStreakLength: 3,
   hardDayRaw: 240, // gulv: dagens samlede råpoint, der mindst skal til for en hård dag …
-  hardDayFactor: 1.6, // … ellers 1,6 × spillerens eget gennemsnit pr. træningsdag (de sidste hardDayWindow dage)
+  hardDayFactor: 1.8, // … ellers 1,8 × spillerens eget gennemsnit pr. træningsdag (de sidste hardDayWindow dage)
   hardDayWindow: 28,
   easyDayFactor: 0.6, // en let dag: under 0,6 × eget gennemsnit (men mindst easyDayRaw)
   hardZone: 4, // en aktivitet i denne zone (eller højere) på mindst 20 min = hård dag

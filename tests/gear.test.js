@@ -50,7 +50,7 @@ test('engangsudstyr kan købes flere gange og giver energi den dag, det bruges',
   p = useConsumable(p, p.purchases[0].uid, T + 2);
   assert.equal(inventory(p).length, 1);
   const boosts = energyBoosts(p);
-  assert.equal([...boosts.values()][0], 15);
+  assert.equal([...boosts.values()][0], gearById('energigel').consumable.energy);
   assert.throws(() => equip(p, p.purchases[1].uid, T + 3), /Engangsudstyr/);
 });
 

@@ -36,3 +36,12 @@ test('en atlet med stor volumen straffes ikke for normal træning – en ekstra 
   assert.equal(easyDayThreshold(50), ENERGY.easyDayRaw);
   assert.equal(easyDayThreshold(300), 300 * ENERGY.easyDayFactor);
 });
+
+test('energi fra udstyr og opgraderinger er lille (højst halvdelen af før), så baren afspejler træning og hvile', async () => {
+  const { GEAR } = await import('../src/config/gear.js');
+  const { componentById } = await import('../src/config/bikes.js');
+  assert.equal(ENERGY.hardDayFactor, 1.8);
+  const old = { energigel: 15, restitution: 35, eliksir: 60 };
+  for (const [id, before] of Object.entries(old)) assert.ok(GEAR.find((g) => g.id === id).consumable.energy <= before / 2 + 0.5, id);
+  assert.ok(Math.max(...componentById('sadel').effect.values) <= 4);
+});
