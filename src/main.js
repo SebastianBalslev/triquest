@@ -6,6 +6,7 @@ import { subclassById } from './config/subclasses.js';
 import { renderSkills, bindSkills } from './ui/screens/skills.js';
 import { skillById } from './config/skills.js';
 import { renderWorkshop, bindWorkshop } from './ui/screens/workshop.js';
+import { bindSwipe } from './ui/swipe.js';
 import { bikeById, componentById } from './config/bikes.js';
 import { bindFinale, playFinale } from './ui/screens/finale.js';
 import { renderIntro, bindIntro } from './ui/screens/intro.js';
@@ -333,6 +334,12 @@ function render() {
   document.title = `${TITLES[r]} · TriQuest`;
   window.scrollTo(0, scrollTop);
   if (r !== lastRoute) app.focus({ preventScroll: true });
+  if (swipeDir && r !== lastRoute) {
+    app.classList.remove('swipe-left', 'swipe-right');
+    void app.offsetWidth; // genstart animationen
+    app.classList.add(`swipe-${swipeDir}`);
+  }
+  swipeDir = null;
   lastRoute = r;
 }
 
@@ -361,6 +368,15 @@ window.addEventListener('hashchange', () => {
   render();
 });
 subscribe(render);
+
+// Swipe til venstre/højre skifter mellem de 5 hovedfaner.
+let swipeDir = null;
+bindSwipe(app, {
+  getTab: () => TAB_OF[route()],
+  canSwipe: () => state.ready && isSetUp() && !sequenceActive() && !document.getElementById('modal-root').children.length,
+  onSwipe: ({ hash, dir }) => { swipeDir = dir; location.hash = hash; },
+});
+
 async function start() {
   await load();
   const redirect = await handleStravaRedirect();

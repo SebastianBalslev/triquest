@@ -849,3 +849,11 @@ h2.ico-h { display: flex; }
 .contract-opt.compact .contract-cta { margin: 0; white-space: nowrap; }
 .contract-opt.compact .contract-icon { font-size: 1.5rem; }
 .contract-opt.compact .c-title { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+/* Swipe mellem hovedfanerne */
+#app { touch-action: pan-y pinch-zoom; }
+#app.swipe-left { animation: swipe-from-right .28s ease-out; }
+#app.swipe-right { animation: swipe-from-left .28s ease-out; }
+@keyframes swipe-from-right { from { transform: translateX(36px); opacity: .3; } to { transform: none; opacity: 1; } }
+@keyframes swipe-from-left { from { transform: translateX(-36px); opacity: .3; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #app.swipe-left, #app.swipe-right { animation: none; } }
