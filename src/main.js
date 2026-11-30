@@ -284,7 +284,7 @@ function render() {
     bindCards(app, g, render);
   } else if (r === 'character') {
     app.innerHTML = renderCharacter(g);
-    bindHero(app, actions, render);
+    bindHero(app, actions, render, g);
   } else if (r === 'workshop') {
     app.innerHTML = renderWorkshop(g, workshopContext());
     bindWorkshop(app, actions, render);

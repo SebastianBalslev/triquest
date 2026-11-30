@@ -1,5 +1,5 @@
 // Fanen "Helt": Karakter og Butik (Badges ligger i samme undermenu).
-import { html, h, raw, toast } from '../dom.js';
+import { html, h, raw, toast, openModal } from '../dom.js';
 import { SLOTS, GEAR, GEAR_RARITY, GEAR_CAP, gearPrice } from '../../config/gear.js';
 import { SPORTS } from '../../config/distances.js';
 import { canBuy, priceFor, gearApplies } from '../../game/gear.js';
@@ -51,11 +51,33 @@ function figure(game) {
 
 function slotTile(game, slot) {
   const e = game.gear.equipped[slot.id];
-  return h`<div class="slot-tile ${e ? 'filled' : ''}" style="--r:${e ? RARITY_COLOR[e.gear.rarity] : 'var(--border)'}" title="${slot.name}${e ? ': ' + e.gear.name : ': tom'}">
+  const n = game.gear.inventory.filter((x) => x.gear.slot === slot.id && !x.gear.consumable).length;
+  return h`<button type="button" class="slot-tile ${e ? 'filled' : ''}" data-slot-pick="${slot.id}" style="--r:${e ? RARITY_COLOR[e.gear.rarity] : 'var(--border)'}" aria-label="${slot.name}: ${e ? e.gear.name : 'tom'}. ${n} i lageret – tryk for at vælge" aria-haspopup="dialog">
     <span class="slot-icon" aria-hidden="true">${e ? e.gear.icon : slot.icon}</span>
     <span class="slot-name">${slot.name}</span>
     <span class="slot-item">${e ? e.gear.name : 'Tom'}</span>
-  </div>`;
+  </button>`;
+}
+
+/** Pop op for en plads: det udstyr, du har til pladsen, med "Tag på"/"Tag af". */
+export function slotModal(game, slotId) {
+  const slot = SLOTS.find((s) => s.id === slotId);
+  const items = game.gear.inventory.filter((x) => x.gear.slot === slotId && !x.gear.consumable)
+    .sort((a, b) => Number(b.equipped) - Number(a.equipped) || gearPrice(b.gear) - gearPrice(a.gear));
+  const wear = new Map((game.workshop?.shoes ?? []).map((w) => [w.uid, w]));
+  return html`<h2 style="margin-top:0">${slot.icon} ${slot.name}</h2>
+    ${items.length ? h`<ul class="inv-list">${items.map((x) => {
+      const w = wear.get(x.uid);
+      const set = x.gear.set ? SETS.find((st) => st.id === x.gear.set) : null;
+      return h`<li class="inv-item ${x.equipped ? 'is-on' : ''}" style="--r:${RARITY_COLOR[x.gear.rarity]}">
+        <span class="inv-icon" aria-hidden="true">${x.gear.icon}</span>
+        <div class="inv-text"><b>${x.gear.name}</b><span class="tiny muted">${GEAR_RARITY[x.gear.rarity].name} · ${x.gear.text}${set ? ` · ${set.name}` : ''}${w ? ` · slid ${fmtNumber(Math.round(w.km))}/${fmtNumber(x.gear.wearKm)} km${w.worn ? ' (slidt)' : ''}` : ''}</span></div>
+        ${x.equipped ? h`<button class="btn btn-sm" data-modal-unequip="${slotId}">Tag af</button>` : h`<button class="btn btn-sm btn-primary" data-modal-equip="${x.uid}">Tag på</button>`}
+      </li>`;
+    })}</ul>
+    <p class="tiny muted" style="margin:8px 0 0">Udstyr virker på ture efter, du har taget det på.</p>`
+      : h`<p class="small muted">Du har intet udstyr til ${slot.name.toLowerCase()} endnu.</p>`}
+    <a class="btn btn-sm" style="margin-top:12px" href="#butik" data-shop-slot="${slotId}">🛍️ Se ${slot.name.toLowerCase()}-udstyr i butikken</a>`;
 }
 
 /** Den aktive cykel – fører til værkstedet. */
@@ -296,7 +318,17 @@ function goldLedger(game) {
     </section>`;
 }
 
-export function bindHero(root, actions, rerender) {
+/** Åbn pop op'en for en plads og bind knapperne i den. */
+function openSlotModal(game, slotId, actions) {
+  const close = openModal(slotModal(game, slotId));
+  const m = document.getElementById('modal-root');
+  m.querySelectorAll('[data-modal-equip]').forEach((b) => b.addEventListener('click', async () => { close(); await actions.equip(b.dataset.modalEquip); }));
+  m.querySelectorAll('[data-modal-unequip]').forEach((b) => b.addEventListener('click', async () => { close(); await actions.unequip(b.dataset.modalUnequip); }));
+  m.querySelector('[data-shop-slot]')?.addEventListener('click', () => { shopView.slot = slotId; shopView.section = 'gear'; close(); });
+}
+
+export function bindHero(root, actions, rerender, game = null) {
+  if (game) root.querySelectorAll('[data-slot-pick]').forEach((b) => b.addEventListener('click', () => openSlotModal(game, b.dataset.slotPick, actions)));
   root.querySelectorAll('[data-equip]').forEach((b) => b.addEventListener('click', () => actions.equip(b.dataset.equip)));
   root.querySelectorAll('[data-unequip]').forEach((b) => b.addEventListener('click', () => actions.unequip(b.dataset.unequip)));
   root.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => actions.use(b.dataset.use)));

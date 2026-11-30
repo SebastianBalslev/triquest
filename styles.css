@@ -781,3 +781,6 @@ body[data-frame] .tq-card.archived { background: linear-gradient(145deg, #4b5563
 .req-list { list-style: none; padding: 0; margin: 0 0 6px; }
 .req-list li { display: flex; justify-content: space-between; font-size: .85rem; padding: 2px 0; }
 .req-list li.done { color: var(--good, #34d399); }
+button.slot-tile { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+button.slot-tile:hover, button.slot-tile:focus-visible { border-style: solid; opacity: 1; }
+.inv-item.is-on { outline: 2px solid var(--r); outline-offset: -2px; }
