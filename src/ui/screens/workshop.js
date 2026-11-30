@@ -1,6 +1,6 @@
 // Fanen "Værksted" under Helt: cykler, komponenter, slid, service, mesterskab, lak, Strava-kobling og løbesko.
 import { html, h, raw } from '../dom.js';
-import { subnav, HERO_TABS } from './hero.js';
+import { subnav, HERO_TABS, segmented, segValue, bindSegments } from './hero.js';
 import { bikeSvg } from '../bikeSvg.js';
 import { BIKE_PAINTS, MAX_COMPONENT_LEVEL, SHOE_SERVICE_COST } from '../../config/bikes.js';
 import { MATERIALS } from '../../config/materials.js';
@@ -45,9 +45,15 @@ export function renderWorkshop(game, ctx) {
   const have = { gold: ctx.gold, materials: game.materials.balance };
   const name = game.settings.playerName || '';
   const m = cur.mastery;
+  const worn = cur.components.filter((c) => c.worn).length;
+  const wornShoes = game.workshop.shoes.filter((x) => x.worn).length;
+  const SECTIONS = [['cykel', 'Min cykel', worn || ''], ['cykler', 'Cykler og lak', ''], ['sko', 'Løbesko', wornShoes || '']];
+  const sec = segValue('vaerksted', SECTIONS);
+  const show = (id) => sec === id;
   return html`
     ${raw(subnav(HERO_TABS, 'vaerksted'))}
-    <section class="panel bike-hero">
+    ${raw(segmented('vaerksted', SECTIONS, 'Værksted'))}
+    ${show('cykel') ? raw(html`<section class="panel bike-hero">
       <div class="chips" role="group" aria-label="Cykel">${owned.map((b) => h`<button class="chip" data-ws-bike="${b.bike.id}" aria-pressed="${b.bike.id === cur.bike.id}">${b.bike.icon} ${b.bike.name}${b.active ? ' ✓' : ''}</button>`)}</div>
       ${raw(bikeSvg(cur, { name, uid: 'hero' }))}
       <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
@@ -60,7 +66,7 @@ export function renderWorkshop(game, ctx) {
     </section>
 
     <section class="panel">
-      <h2>🔧 Komponenter</h2>
+      <h2>Komponenter</h2>
       <ul class="comp-list">${cur.components.map((c) => {
         const next = c.level < MAX_COMPONENT_LEVEL ? upgradeCost(c.comp, c.level + 1) : null;
         const ok = next && canAfford(next, have).ok;
@@ -78,10 +84,11 @@ export function renderWorkshop(game, ctx) {
         </li>`;
       })}</ul>
       <p class="tiny muted" style="margin:8px 0 0">Komponenter giver mest guld, materialer, energi og mesterskab. Rene pointbonusser deler loftet med dit udstyr. Opgraderinger og service virker fra din næste tur.</p>
-    </section>
+    </section>`) : ''}
+    ${show('cykler') ? raw(html`
 
     <section class="panel">
-      <h2>🎨 Lak</h2>
+      <h2>Lak til ${cur.bike.name}</h2>
       <div class="chips">${BIKE_PAINTS.map((p) => {
         const locked = m.level < p.level;
         return h`<button class="chip" data-ws-paint="${cur.bike.id}|${p.id}" aria-pressed="${cur.paint === p.id}" ${locked ? 'disabled' : ''} title="${locked ? `Kræver mesterskab ${p.level}` : p.name}">${p.value && !p.value.startsWith('url') ? h`<span class="swatch" style="background:${p.value}"></span>` : ''}${p.name}${locked ? ` 🔒${p.level}` : ''}</button>`;
@@ -89,7 +96,7 @@ export function renderWorkshop(game, ctx) {
     </section>
 
     <section class="panel">
-      <h2>🚲 Cykler</h2>
+      <h2>Cykler</h2>
       <div class="shop-grid">${w.bikes.map((b) => {
         const lock = b.owned ? null : bikeLockReason(b.bike, { level: ctx.level, bikes: w.bikes, areas: ctx.areas, areaNames: ctx.areaNames });
         return h`<article class="shop-item ${lock ? 'locked' : ''}">
@@ -103,23 +110,24 @@ export function renderWorkshop(game, ctx) {
     </section>
 
     ${w.strava.length ? h`<section class="panel">
-      <h2>🔗 Dine cykler fra Strava</h2>
+      <h2>Dine cykler fra Strava</h2>
       <p class="tiny muted" style="margin-top:-4px">Kobl en rigtig cykel fra Strava til en cykel i værkstedet, så km tælles pr. fysisk cykel. Koblingen gælder alle ture med den cykel.</p>
       <ul class="history-list">${w.strava.map((s) => h`<li><span style="flex:1">Strava-udstyr <b>${s.gearId}</b><br><span class="tiny muted">${fmtNumber(Math.round(s.km))} km efter startdatoen</span></span>
         <select data-ws-link="${s.gearId}" aria-label="Kobl ${s.gearId}"><option value="">Ingen kobling</option>${owned.map((b) => h`<option value="${b.bike.id}" ${s.bike === b.bike.id ? raw('selected') : ''}>${b.bike.name}</option>`)}</select></li>`)}</ul>
-    </section>` : ''}
+    </section>` : ''}`) : ''}
 
-    <section class="panel">
-      <h2>👟 Løbesko</h2>
+    ${show('sko') ? raw(html`<section class="panel">
+      <h2>Løbesko</h2>
       ${game.workshop.shoes.length ? h`<ul class="comp-list">${game.workshop.shoes.map((s) => h`<li class="comp-item">
         <div class="comp-top"><span class="comp-icon">${raw(gearIcon(s.gear, { size: 32 }))}</span><div style="flex:1"><b>${s.gear.name}</b>${s.equipped ? h` <span class="pill">På</span>` : ''}<div class="tiny muted">${s.worn ? 'Slidt – halv bonus, indtil de får nye såler' : s.gear.text}</div></div></div>
         <div class="tiny muted wear-row"><span>Slid ${fmtNumber(Math.round(s.km))}/${fmtNumber(s.gear.wearKm)} km</span>${wearBar(s.wear, s.worn)}</div>
         ${s.km > 0 ? h`<div class="comp-actions"><button class="btn btn-sm ${s.worn ? 'btn-primary' : ''}" data-ws-shoe="${s.uid}" ${canAfford(SHOE_SERVICE_COST, have).ok ? '' : 'disabled'}>🛠️ Nye såler</button> ${costLabel(SHOE_SERVICE_COST, have)}</div>` : ''}
       </li>`)}</ul>` : h`<p class="small muted">Løbesko fra butikken slides efter ca. 700 km. Du har ingen endnu.</p>`}
-    </section>`;
+    </section>`) : ''}`;
 }
 
 export function bindWorkshop(root, actions, rerender) {
+  bindSegments(root, rerender);
   const confirmThen = (key, fn) => { if (view.confirm !== key) { view.confirm = key; rerender(); return; } view.confirm = null; fn(); };
   root.querySelectorAll('[data-ws-bike]').forEach((b) => b.addEventListener('click', () => { view.bike = b.dataset.wsBike; view.confirm = null; rerender(); }));
   root.querySelectorAll('[data-ws-activate]').forEach((b) => b.addEventListener('click', () => actions.setActiveBike(b.dataset.wsActivate)));

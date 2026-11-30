@@ -807,3 +807,22 @@ h2.ico-h { display: flex; }
 .set-part { display: inline-flex; align-items: center; gap: 4px; }
 .modal-title { display: flex; align-items: center; gap: 8px; }
 .shop-icon .gear-svg { display: block; }
+
+/* Menu under Helt og Eventyr: gitter med ikoner og tællere */
+.hub-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 6px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+.hub-nav.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hub-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 6px; border-radius: 12px; text-decoration: none; color: var(--text-2); font-weight: 600; min-width: 0; border: 1px solid transparent; }
+.hub-item:hover { background: var(--surface-2); }
+.hub-item[aria-current="page"] { background: var(--surface-3, #2a3358); color: var(--text); border-color: color-mix(in srgb, var(--accent, #facc15) 55%, transparent); }
+.hub-item[aria-current="page"] .hub-label { color: var(--accent, #facc15); }
+.hub-icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); }
+.hub-item[aria-current="page"] .hub-icon { background: var(--surface); }
+.hub-label { font-size: .72rem; line-height: 1.1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.hub-badge { position: absolute; top: -5px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ef4444; color: #fff; font-size: .66rem; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
+.hub-badge.dot { min-width: 10px; width: 10px; height: 10px; padding: 0; top: -2px; right: -3px; }
+/* Undermenuer inde på siderne */
+.segmented { flex-wrap: wrap; }
+.segmented button { flex: 1 1 auto; padding: 0 8px; font-size: .84rem; white-space: nowrap; }
+.seg-badge { display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: rgba(148, 163, 184, .25); font-size: .68rem; line-height: 18px; }
+.segmented button[aria-selected="true"] .seg-badge { background: rgba(17, 24, 39, .2); }
+.chip-ico { display: inline-flex; align-items: center; gap: 4px; }

@@ -20,7 +20,7 @@ import { renderExplorer, bindExplorer } from './ui/screens/explorer.js';
 import { openModal } from './ui/dom.js';
 import { cardDetail } from './ui/components.js';
 import { TESTS } from './config/trials.js';
-import { renderCharacter, renderShop, bindHero, subnav, HERO_TABS, ADVENTURE_TABS } from './ui/screens/hero.js';
+import { renderCharacter, renderShop, bindHero, subnav, HERO_TABS, ADVENTURE_TABS, setNavBadges } from './ui/screens/hero.js';
 import { gearById } from './config/gear.js';
 import { toast, html } from './ui/dom.js';
 import { renderHome } from './ui/screens/home.js';
@@ -255,6 +255,19 @@ const actions = {
   },
 };
 
+/** Tællere på menuerne under Helt og Eventyr. true = en prik (noget nyt), et tal = antal. */
+function navBadgesFor(g) {
+  const worn = g.workshop.bikes.filter((b) => b.owned).reduce((n, b) => n + b.components.filter((c) => c.worn).length, 0) + g.workshop.shoes.filter((x) => x.worn).length;
+  return {
+    vaerksted: worn,
+    faerdigheder: Math.max(0, g.skills.free),
+    butik: !g.merchant.bought,
+    kister: g.chests.unopened.length,
+    bosser: Boolean(g.bosses.currentWeek?.newRules && !g.bosses.currentWeek.chosenId),
+    proevelser: Boolean(g.trials.isTrialWeek),
+  };
+}
+
 function render() {
   if (!state.ready) return;
   setTopbar();
@@ -266,6 +279,7 @@ function render() {
   if (r === 'settings') gear.setAttribute('aria-current', 'page'); else gear.removeAttribute('aria-current');
   const g = state.game;
   const scrollTop = r === lastRoute ? window.scrollY : 0;
+  if (g) setNavBadges(navBadgesFor(g));
   // Kosmetik: farvetema og kortramme gælder hele appen.
   document.documentElement.dataset.skin = g?.style?.theme ?? '';
   document.body.dataset.frame = g?.style?.frame ?? '';

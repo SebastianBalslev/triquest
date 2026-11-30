@@ -30,6 +30,17 @@ const ICONS = {
   sparkle: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z" fill="#facc15"/>',
   bag: '<path d="M5 8h14l-1 13H6z" fill="#a16207"/><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="#fbbf24" stroke-width="2" fill="none"/>',
   trial: '<path d="M4 20L18 6M14 6h4v4M20 20L6 6M10 6H6v4" stroke="#f87171" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+  // Menu
+  'm-karakter': '<circle cx="12" cy="7" r="4" fill="#f1c9a5"/><path d="M8 4a4 4 0 0 1 8 0z" fill="#4a3426"/><path d="M5 22c0-6 3-10 7-10s7 4 7 10z" fill="#3b82f6"/><circle cx="12" cy="16" r="2" fill="#fff"/>',
+  'm-vaerksted': '<path d="M15 3a5 5 0 0 0-4 7l-8 8 3 3 8-8a5 5 0 0 0 7-4l-3 2-3-1-1-3z" fill="#94a3b8"/><circle cx="5.5" cy="18.5" r="1.2" fill="#0f1530"/>',
+  'm-faerdigheder': '<circle cx="12" cy="4.5" r="2.5" fill="#facc15"/><circle cx="5" cy="12" r="2.5" fill="#a78bfa"/><circle cx="19" cy="12" r="2.5" fill="#a78bfa"/><circle cx="8" cy="20" r="2.5" fill="#38bdf8"/><circle cx="16" cy="20" r="2.5" fill="#38bdf8"/><path d="M12 7L5 10M12 7l7 3M5 14l3 4M19 14l-3 4" stroke="#64748b" stroke-width="1.6"/>',
+  'm-butik': '<path d="M3 9l2-5h14l2 5z" fill="#f43f5e"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" fill="#fda4af"/><rect x="4" y="12" width="16" height="9" fill="#e2e8f0"/><rect x="10" y="15" width="4" height="6" fill="#64748b"/>',
+  'm-kister': '<rect x="3" y="10" width="18" height="11" rx="2" fill="#a16207"/><path d="M3 12a9 7 0 0 1 18 0z" fill="#ca8a04"/><path d="M3 12h18" stroke="#78350f" stroke-width="1.5"/><rect x="10" y="11" width="4" height="5" rx="1" fill="#facc15"/>',
+  'm-badges': '<path d="M8 2h8l-2 7h-4z" fill="#3b82f6"/><path d="M10 2h4l-1 7h-2z" fill="#ef4444"/><circle cx="12" cy="15" r="7" fill="#f59e0b"/><circle cx="12" cy="15" r="4.5" fill="#fbbf24"/><path d="M12 12.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z" fill="#b45309"/>',
+  'm-trofaeer': '<path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="#facc15"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4" stroke="#facc15" stroke-width="1.8" fill="none"/><rect x="11" y="13" width="2" height="4" fill="#ca8a04"/><rect x="7" y="17" width="10" height="4" rx="1" fill="#a16207"/>',
+  'm-bosser': '<path d="M4 20c0-7 3-12 8-12s8 5 8 12z" fill="#16a34a"/><path d="M7 9L5 3l5 4M17 9l2-6-5 4" fill="#16a34a"/><circle cx="9.5" cy="13" r="1.6" fill="#fef08a"/><circle cx="14.5" cy="13" r="1.6" fill="#fef08a"/><path d="M9 17l1.5 1.5L12 17l1.5 1.5L15 17" stroke="#fff" stroke-width="1.3" fill="none"/>',
+  'm-proevelser': '<path d="M4 20L17 7M13 5l4 0 0 4M20 20L7 7M11 5H7v4" stroke="#f87171" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M3 21l3-3M21 21l-3-3" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>',
+  'm-udforsker': '<circle cx="12" cy="12" r="9.5" fill="#0f766e"/><circle cx="12" cy="12" r="7.5" fill="#ccfbf1"/><path d="M12 5l2.5 7H9.5z" fill="#ef4444"/><path d="M12 19l-2.5-7h5z" fill="#334155"/><circle cx="12" cy="12" r="1.3" fill="#0f172a"/>',
   prestige: '<path d="M12 3l2 6h6l-5 4 2 7-5-4-5 4 2-7-5-4h6z" fill="#a78bfa"/>',
 };
 

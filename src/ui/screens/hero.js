@@ -22,8 +22,38 @@ import { uiIcon, coin } from '../art/uiIcons.js';
 export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['vaerksted', 'vaerksted', 'Værksted'], ['faerdigheder', 'faerdigheder', 'Færdigheder'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges'], ['trofaeer', 'trofaeer', 'Trofæer']];
 export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser'], ['udforsker', 'udforsker', 'Udforsker']];
 
+// Tællere på menuen (fx ledige færdighedspoint og uåbnede kister). Sættes af main.js ud fra spiltilstanden.
+let navBadges = {};
+export function setNavBadges(map) { navBadges = map ?? {}; }
+
+/** Menuen i en fane: et gitter med tegnede ikoner, korte navne og tællere – alt kan ses uden at rulle. */
 export function subnav(tabs, current) {
-  return html`<nav class="subnav" aria-label="Undermenu">${tabs.map(([hash, id, label]) => h`<a href="#${hash}" ${id === current ? raw('aria-current="page"') : ''}>${label}</a>`)}</nav>`;
+  return html`<nav class="hub-nav cols-${Math.min(4, tabs.length)}" aria-label="Undermenu">${tabs.map(([hash, id, label]) => {
+    const b = navBadges[id];
+    return h`<a href="#${hash}" class="hub-item" ${id === current ? raw('aria-current="page"') : ''}>
+      <span class="hub-icon">${raw(uiIcon(`m-${id}`, 26))}${b ? h`<span class="hub-badge ${b === true ? 'dot' : ''}" aria-label="${b === true ? 'nyt' : `${b} nye`}">${b === true ? '' : b > 99 ? '99+' : b}</span>` : ''}</span>
+      <span class="hub-label">${label}</span></a>`;
+  })}</nav>`;
+}
+
+/** Fælles undermenu inde på en side (segmenteret knaprække). Valget huskes pr. gruppe. */
+const segState = {};
+export function segValue(group, options, fallback = options[0][0]) {
+  if (segState[group] == null) { try { segState[group] = localStorage.getItem(`triquest-seg-${group}`) ?? fallback; } catch { segState[group] = fallback; } }
+  return options.some(([id]) => id === segState[group]) ? segState[group] : fallback;
+}
+export function segmented(group, options, label) {
+  const cur = segValue(group, options);
+  return html`<div class="segmented" role="tablist" aria-label="${label}">${options.map(([id, text, badge]) => h`<button type="button" role="tab" data-seg="${group}|${id}" aria-selected="${cur === id}">${text}${badge ? h` <span class="seg-badge">${badge}</span>` : ''}</button>`)}</div>`;
+}
+/** Bind alle segmenterede undermenuer på siden. */
+export function bindSegments(root, rerender) {
+  root.querySelectorAll('[data-seg]').forEach((b) => b.addEventListener('click', () => {
+    const [group, id] = b.dataset.seg.split('|');
+    segState[group] = id;
+    try { localStorage.setItem(`triquest-seg-${group}`, id); } catch { /* ingen lagring */ }
+    rerender();
+  }));
 }
 
 const RARITY_COLOR = { common: 'var(--common)', rare: 'var(--rare)', epic: 'var(--epic)', legendary: 'var(--legendary)' };
@@ -95,11 +125,10 @@ function gearSummary(game) {
 }
 
 const HERO_SECTIONS = [['udstyr', 'Udstyr'], ['lager', 'Lager'], ['egenskaber', 'Egenskaber'], ['garderobe', 'Garderobe']];
-const heroView = { tab: (() => { try { return localStorage.getItem('triquest-heltfane') || 'udstyr'; } catch { return 'udstyr'; } })() };
 
 export function renderCharacter(game) {
   const p = game.points;
-  const tab = HERO_SECTIONS.some(([id]) => id === heroView.tab) ? heroView.tab : 'udstyr';
+  const tab = segValue('karakter', HERO_SECTIONS);
   const sections = { udstyr: equipSection, lager: inventorySection, egenskaber: attributesSection, garderobe: wardrobeSection };
   return html`
     ${raw(subnav(HERO_TABS, 'karakter'))}
@@ -119,9 +148,7 @@ export function renderCharacter(game) {
         <div class="row small" style="margin-top:8px;gap:8px"><span class="pill ico-h">${raw(uiIcon(game.class.id, 16))} ${game.class.name}</span><span class="pill ico-h">${raw(uiIcon('season', 16))} ${game.season.name}</span>${game.sets.active.map((st) => h`<span class="pill" style="border-color:${st.aura};color:${st.aura}">${st.name}</span>`)}</div>
       </div>
     </section>
-    <div class="segmented hero-sections" role="tablist" aria-label="Karakter">
-      ${HERO_SECTIONS.map(([id, label]) => h`<button type="button" role="tab" data-hero-tab="${id}" aria-selected="${tab === id}">${label}</button>`)}
-    </div>
+    ${raw(segmented('karakter', HERO_SECTIONS.map(([id, l]) => [id, l, id === 'lager' ? game.gear.inventory.filter((x) => x.gear.consumable).length || '' : '']), 'Karakter'))}
     <div role="tabpanel">${raw(sections[tab](game))}</div>`;
 }
 
@@ -250,7 +277,8 @@ export function materialsPanel(game, { compact = false } = {}) {
   </section>`;
 }
 
-const shopView = { slot: 'all', confirm: null, section: 'gear', kind: 'all' };
+const shopView = { slot: 'all', confirm: null, kind: 'all' };
+const SHOP_SECTIONS = [['gear', 'Udstyr'], ['cosmetic', 'Kosmetik']];
 
 export function renderShop(game, ctx) {
   const items = GEAR.filter((g) => !g.merchant && (shopView.slot === 'all' || g.slot === shopView.slot));
@@ -261,19 +289,16 @@ export function renderShop(game, ctx) {
       <div class="tiny muted" style="text-align:right">Optjent ${fmtNumber(game.gold.earned)}<br>Brugt ${fmtNumber(game.gold.spent)}</div>
     </section>
     ${game.gear.coupon ? h`<div class="coupon">🎟️ Rabatkupon: <b>−${fmtNumber(game.gear.coupon.pct * 100)} %</b> på dit næste køb (bruges automatisk).</div>` : ''}
-    <div class="subnav shop-sections" role="group" aria-label="Sektion">
-      <a href="#butik" data-section="gear" ${shopView.section === 'gear' ? raw('aria-current="page"') : ''}>🎒 Udstyr</a>
-      <a href="#butik" data-section="cosmetic" ${shopView.section === 'cosmetic' ? raw('aria-current="page"') : ''}>✨ Kosmetik</a>
-    </div>
+    ${raw(segmented('butik', SHOP_SECTIONS, 'Butik'))}
     ${raw(merchantPanel(game, ctx))}
-    ${shopView.section === 'cosmetic' ? raw(cosmeticShop(game, ctx)) : raw(gearShop(game, ctx, items))}`;
+    ${segValue('butik', SHOP_SECTIONS) === 'cosmetic' ? raw(cosmeticShop(game, ctx)) : raw(gearShop(game, ctx, items))}`;
 }
 
 function gearShop(game, ctx, items) {
   return html`
     <div class="chips" role="group" aria-label="Plads">
       <button class="chip" data-slot="all" aria-pressed="${shopView.slot === 'all'}">Alle</button>
-      ${SLOTS.map((s) => h`<button class="chip" data-slot="${s.id}" aria-pressed="${shopView.slot === s.id}">${s.icon} ${s.name}</button>`)}
+      ${SLOTS.map((s) => h`<button class="chip chip-ico" data-slot="${s.id}" aria-pressed="${shopView.slot === s.id}">${raw(slotIcon(s.id, { size: 18 }))} ${s.name}</button>`)}
     </div>
     <div class="shop-grid">${items.map((g) => {
       const check = canBuy(g, ctx);
@@ -300,7 +325,7 @@ function cosmeticShop(game, ctx) {
   return html`
     <div class="chips" role="group" aria-label="Type">
       <button class="chip" data-kind="all" aria-pressed="${shopView.kind === 'all'}">Alle</button>
-      ${COSMETIC_KINDS.map((k) => h`<button class="chip" data-kind="${k.id}" aria-pressed="${shopView.kind === k.id}">${k.icon} ${k.name}</button>`)}
+      ${COSMETIC_KINDS.map((k) => h`<button class="chip" data-kind="${k.id}" aria-pressed="${shopView.kind === k.id}">${k.name}</button>`)}
     </div>
     <p class="tiny muted" style="margin-top:-4px">Kosmetik påvirker ikke point. Den kan også findes i kister.</p>
     <div class="shop-grid">${list.map((c) => {
@@ -335,21 +360,16 @@ function openSlotModal(game, slotId, actions) {
   const m = document.getElementById('modal-root');
   m.querySelectorAll('[data-modal-equip]').forEach((b) => b.addEventListener('click', async () => { close(); await actions.equip(b.dataset.modalEquip); }));
   m.querySelectorAll('[data-modal-unequip]').forEach((b) => b.addEventListener('click', async () => { close(); await actions.unequip(b.dataset.modalUnequip); }));
-  m.querySelector('[data-shop-slot]')?.addEventListener('click', () => { shopView.slot = slotId; shopView.section = 'gear'; close(); });
+  m.querySelector('[data-shop-slot]')?.addEventListener('click', () => { shopView.slot = slotId; segState.butik = 'gear'; close(); });
 }
 
 export function bindHero(root, actions, rerender, game = null) {
-  root.querySelectorAll('[data-hero-tab]').forEach((b) => b.addEventListener('click', () => {
-    heroView.tab = b.dataset.heroTab;
-    try { localStorage.setItem('triquest-heltfane', heroView.tab); } catch { /* ingen lagring */ }
-    rerender();
-  }));
+  bindSegments(root, rerender);
   if (game) root.querySelectorAll('[data-slot-pick]').forEach((b) => b.addEventListener('click', () => openSlotModal(game, b.dataset.slotPick, actions)));
   root.querySelectorAll('[data-equip]').forEach((b) => b.addEventListener('click', () => actions.equip(b.dataset.equip)));
   root.querySelectorAll('[data-unequip]').forEach((b) => b.addEventListener('click', () => actions.unequip(b.dataset.unequip)));
   root.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => actions.use(b.dataset.use)));
   root.querySelectorAll('[data-slot]').forEach((b) => b.addEventListener('click', () => { shopView.slot = b.dataset.slot; shopView.confirm = null; rerender(); }));
-  root.querySelectorAll('[data-section]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); shopView.section = b.dataset.section; shopView.confirm = null; rerender(); }));
   root.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => { shopView.kind = b.dataset.kind; shopView.confirm = null; rerender(); }));
   root.querySelectorAll('[data-style]').forEach((b) => b.addEventListener('click', () => { const [kind, id] = b.dataset.style.split('|'); actions.setStyle(kind, id || null); }));
   root.querySelectorAll('[data-buy-cos]').forEach((b) => b.addEventListener('click', async () => {
