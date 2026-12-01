@@ -7,6 +7,7 @@ import { rarityName } from '../game/cards.js';
 import { ZONES } from '../config/game.js';
 import { SEASONS } from '../config/seasons.js';
 import { ACWR_STATUS } from '../config/load.js';
+import { materialById } from '../config/materials.js';
 import { trialMarkSection } from './screens/trials.js';
 
 const sportName = (a) => {
@@ -211,4 +212,19 @@ export function loadIndicator(load, { compact = false, title = true } = {}) {
     <p class="small" style="margin:6px 0 0">${c.text} ${compact ? '' : st.hint}</p>
     ${compact ? h`<p class="tiny muted" style="margin:4px 0 0">${st.hint}</p>` : ''}
   </div>`;
+}
+
+const MILESTONE_TEXT = (r) => (r.kind === 'gold' ? `${r.amount} guld` : r.kind === 'materials' ? Object.entries(r.mats).map(([k, v]) => `${v} ${(materialById(k)?.name ?? k).toLowerCase()}`).join(', ') : r.tier === 'rare' ? 'en jernkiste' : 'en lille kiste');
+export const milestoneText = MILESTONE_TEXT;
+
+/** XP-baren med markeringer for delbelønningerne (25/50/75 %). */
+export function xpBar(game) {
+  const p = game.points;
+  const pct = (p.current / p.needed) * 100;
+  const marks = game.milestones?.current ?? [];
+  return html`<div class="xpbar-wrap">
+    <div class="bar xpbar" role="meter" aria-label="Fremgang mod næste niveau" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    ${marks.map((m) => h`<span class="xp-mark ${m.reached ? 'reached' : ''}" style="left:${m.frac * 100}%" title="${Math.round(m.frac * 100)} %: ${MILESTONE_TEXT(m.reward)}${m.reached ? ' (fået)' : ''}"><i></i></span>`)}
+  </div>
+  ${marks.length ? h`<div class="xp-marks-legend tiny muted">${marks.map((m) => h`<span class="${m.reached ? 'got' : ''}">${Math.round(m.frac * 100)} %: ${MILESTONE_TEXT(m.reward)}${m.reached ? ' ✓' : ''}</span>`)}</div>` : ''}`;
 }

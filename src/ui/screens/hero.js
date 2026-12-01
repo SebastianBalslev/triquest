@@ -6,6 +6,7 @@ import { canBuy, priceFor, gearApplies } from '../../game/gear.js';
 import { fmtNumber } from '../../util/format.js';
 import { fmtDate, fmtShortDate } from '../../util/date.js';
 import { activityTitle } from '../components.js';
+import { xpBar } from '../components.js';
 import { trialRow } from './trials.js';
 import { COSMETICS, COSMETIC_KINDS, cosmeticPrice } from '../../config/cosmetics.js';
 import { cosmeticLock } from '../../game/chests.js';
@@ -143,7 +144,7 @@ export function renderCharacter(game) {
         <h1 style="margin:0">${game.settings.playerName || game.class.name}${game.prestige ? h` <span class="prestige" title="Prestige ${game.prestige}">${raw(uiIcon('prestige', 18))}${game.prestige > 1 ? ` ×${game.prestige}` : ''}</span>` : ''}</h1>
         ${game.style.title ? h`<div class="hero-title">« ${game.style.title} »</div>` : ''}
         <div class="level ico-h">Niveau <b>${p.level}</b> · ${fmtNumber(p.total)} point · <span class="gold ico-h">${raw(coin(16))} ${fmtNumber(game.gold.balance)}</span></div>
-        <div class="bar xpbar" role="meter" aria-label="Fremgang mod næste niveau" aria-valuenow="${Math.round((p.current / p.needed) * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${(p.current / p.needed) * 100}%"></i></div>
+        ${raw(xpBar(game))}
         <div class="tiny muted" style="margin-top:3px">${fmtNumber(p.needed - p.current)} point til niveau ${p.level + 1}</div>
         <div class="row small" style="margin-top:8px;gap:8px"><span class="pill ico-h">${raw(uiIcon(game.class.id, 16))} ${game.class.name}</span><span class="pill ico-h">${raw(uiIcon('season', 16))} ${game.season.name}</span>${game.sets.active.map((st) => h`<span class="pill" style="border-color:${st.aura};color:${st.aura}">${st.name}</span>`)}</div>
       </div>

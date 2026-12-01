@@ -1,5 +1,6 @@
 import { html, h, raw } from '../dom.js';
 import { emptyState } from '../components.js';
+import { xpBar } from '../components.js';
 import { ACWR_STATUS } from '../../config/load.js';
 import { renderContracts } from './contracts.js';
 import { MENTOR } from '../../config/story.js';
@@ -129,7 +130,7 @@ export function renderHome(game, { finaleSkipped = false } = {}) {
       <div style="min-width:0;flex:1">
         <h1 style="margin:0">${game.settings.playerName || cls.name}</h1>
         <div class="level">Niveau <b>${points.level}</b> · ${fmtNumber(points.needed - points.current)} point til niveau ${points.level + 1}</div>
-        <div class="bar xpbar" role="meter" aria-label="Fremgang mod næste niveau" aria-valuenow="${Math.round((points.current / points.needed) * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${(points.current / points.needed) * 100}%"></i></div>
+        ${raw(xpBar(game))}
       </div>
     </div>
     <div class="home-stats">

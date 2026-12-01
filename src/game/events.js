@@ -27,6 +27,7 @@ export function makeSnapshot(game, at = game.now) {
     chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id),
     startPack: Boolean(game.startPack),
     materials: { ...(game.materials?.earned ?? {}) },
+    milestones: (game.milestones?.list ?? []).map((m) => m.id),
   };
 }
 
@@ -86,6 +87,12 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
     for (const c of game.chapters ?? []) if (c.unlocked && !known.has(c.id)) events.push({ type: 'chapter', chapter: c });
   }
 
+  // Delbelønninger på niveau-baren (kun hvis snapshottet kender dem)
+  if (snap.milestones && game.milestones) {
+    const known = new Set(snap.milestones);
+    const items = game.milestones.list.filter((m) => !known.has(m.id));
+    if (items.length) events.push({ type: 'milestones', items });
+  }
   // Udhvilet XP på de nye kort (efter en pause)
   const restedXp = newCards.reduce((s, c) => s + (c.restedXp ?? 0), 0);
   if (restedXp > 0) events.push({ type: 'rested', xp: restedXp });
@@ -115,6 +122,6 @@ export function summary(game) {
 export function emptySnapshot(game) {
   return {
     v: EVENTS.snapshotVersion, at: 0, cardIds: [], level: 1, xp: 0, gold: 0, bosses: {}, badges: [], records: {}, trials: [], cells: 0,
-    contracts: [], chests: [], materials: {}, chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id), startPack: false,
+    contracts: [], chests: [], materials: {}, milestones: [], chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id), startPack: false,
   };
 }

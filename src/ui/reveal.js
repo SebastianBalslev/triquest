@@ -1,6 +1,6 @@
 // "Siden sidst": afspil hændelserne som en sekvens, man trykker sig igennem.
 import { html, h, raw } from './dom.js';
-import { miniCard } from './components.js';
+import { miniCard, milestoneText } from './components.js';
 import { countUp, wait } from './fx.js';
 import { rarityName } from '../game/cards.js';
 import { levelFor } from '../config/game.js';
@@ -70,6 +70,10 @@ function slide(ev, game) {
       return html`<div class="rv-big coin">🪙</div><div class="rv-kicker">Guld</div><div class="rv-title rv-gold"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span></div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} guld</div>`;
     case 'cells':
       return html`<div class="rv-big">🧭</div><div class="rv-kicker">Udforsket</div><div class="rv-title"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span> felter</div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} nye felter</div>`;
+    case 'milestones':
+      return html`<div class="rv-big coin">🎯</div><div class="rv-kicker">Delbelønninger</div><div class="rv-title">${ev.items.length === 1 ? `${Math.round(ev.items[0].frac * 100)} % mod niveau ${ev.items[0].level + 1}` : `${ev.items.length} delmål på niveau-baren`}</div>
+        <ul class="rv-milestones">${ev.items.slice(-8).map((m) => h`<li><span>${Math.round(m.frac * 100)} % mod niveau ${m.level + 1}</span><b>${milestoneText(m.reward)}</b></li>`)}</ul>
+        ${ev.items.length > 8 ? h`<div class="rv-sub">… og ${ev.items.length - 8} mere</div>` : ''}${ev.items.some((m) => m.reward.kind === 'chest') ? h`<div class="rv-sub">Kisterne ligger klar under Helt → Kister.</div>` : ''}`;
     case 'rested':
       return html`<div class="rv-big">🛌</div><div class="rv-kicker">Udhvilet XP</div><div class="rv-title">+${fmtNumber(ev.xp)} XP</div><div class="rv-sub">Velkommen tilbage! Efter en pause gav dine første ture dobbelt XP.</div>`;
     case 'materials':
@@ -110,7 +114,7 @@ async function animate(root, ev, hooks) {
   }
   if (ev.type === 'levelUp') hooks.onEffect?.('levelUp', ev);
   if (ev.type === 'startPack') hooks.onEffect?.('fanfare', ev);
-  if (ev.type === 'gold') hooks.onEffect?.('coin', ev);
+  if (ev.type === 'gold' || ev.type === 'milestones') hooks.onEffect?.('coin', ev);
   if (ev.type === 'record' || ev.type === 'badge' || ev.type === 'trial' || ev.type === 'contract') hooks.onEffect?.('fanfare', ev);
 }
 

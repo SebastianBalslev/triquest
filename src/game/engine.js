@@ -31,6 +31,7 @@ import { prognosisFromGame, prepFromGame, finaleState } from './finale.js';
 import { gameStartOf, isPrehistory } from './startpack.js';
 import { computeMaterials } from './materials.js';
 import { applyRested } from './rested.js';
+import { levelMilestones, currentMilestones } from './milestones.js';
 import { simulateWorkshop, shoeWear, exchangedBolts } from './workshop.js';
 import { subclassEffects, setEffects, setCounts, activeSets, subclassAt, merchantOffer, merchantMaterials } from './unlocks.js';
 import { SUBCLASSES, SUBCLASS_LEVEL } from '../config/subclasses.js';
@@ -227,8 +228,17 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const completedContracts = contractResults.filter((r) => r.completed);
 
   // 8a2) Kister fra prøvelser, kontrakter og bosser (kun uger med de nye bosregler).
+  // 8a1) Delbelønninger på niveau-baren (25/50/75 % af hvert niveau) ud fra XP over tid.
+  const xpEvents = [
+    ...cards.filter((c) => !c.archived).map((c) => ({ at: c.start, xp: c.points + (c.restedXp ?? 0) })),
+    ...comboCards.filter((c) => !c.archived).map((c) => ({ at: c.start, xp: c.points })),
+    ...countedBosses.filter((b) => b.defeated).map((b) => ({ at: b.defeatedAt, xp: b.boss.reward })),
+    ...trialsPost.map((t) => ({ at: t.start, xp: TRIALS.points })),
+  ];
+  const milestones = levelMilestones(xpEvents, startXp);
   const chestList = earnedChests({ trials: trialsPost, contracts: completedContracts, bosses: countedBosses.filter((b) => b.defeated && b.newRules) });
   if (player.startPack?.chest) chestList.unshift({ id: 'startpakke', tier: player.startPack.chest, source: 'start', label: 'Startpakke', at: player.startPack.at });
+  for (const m of milestones) if (m.reward.kind === 'chest') chestList.push({ id: `delbeloenning-${m.id}`, tier: m.reward.tier, source: 'level', label: `Delbelønning: ${Math.round(m.frac * 100)} % mod niveau ${m.level + 1}`, at: m.at });
   for (const c of carry?.chests ?? []) if (!chestList.some((x) => x.id === c.id)) chestList.push({ ...c, carried: true });
   const chests = chestList.map((c) => ({ ...c, opened: player.chests[c.id] ?? null }));
 
@@ -237,7 +247,8 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     activities: post, maxHr, modsFor: (a) => mergeMods(mergeMods(shop.byActivity.get(a.id)?.mats, skillFx.get(a.id)?.mats), cardMods.get(a.id)),
     restDays: energyDays.filter((d) => d.type === 'rest' && d.t >= gameStart && d.t + DAY <= now).map((d) => ({ t: d.t, mod: restFx(d.t).water })),
     bosses: countedBosses.filter((b) => b.defeated), chests: chests.filter((c) => !c.carried),
-    extra: [...(carry?.materials ? [{ at: carry.at, mats: carry.materials, label: 'Tidligere sæsoner' }] : []), ...merchantMaterials(player), ...exchangedBolts(player)],
+    extra: [...(carry?.materials ? [{ at: carry.at, mats: carry.materials, label: 'Tidligere sæsoner' }] : []), ...merchantMaterials(player), ...exchangedBolts(player),
+      ...milestones.filter((m) => m.reward.kind === 'materials').map((m) => ({ at: m.at, mats: m.reward.mats, label: `Delbelønning: ${Math.round(m.frac * 100)} % mod niveau ${m.level + 1}` }))],
   }, player);
 
   // 8b) Guld.
@@ -245,7 +256,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   const newCellsPost = explorerPost.order.length;
   const gold = computeGold({
     cards: allCards.map((c) => ({ start: c.start, points: c.points, goldPct: c.goldPct ?? 0, label: c.type === 'combo' ? 'Combo' : c.activity?.name })),
-    bossHistory: countedBosses, badges: badges.filter((b) => !b.carried), records: newRecordList, trials: trialsPost, contracts: completedContracts, chestGold: chestGold(player),
+    bossHistory: countedBosses, badges: badges.filter((b) => !b.carried), records: newRecordList, trials: trialsPost, contracts: completedContracts, chestGold: chestGold(player), milestones,
     newCells: newCellsPost, newCellsAt: explorerPost.order.at(-1), carriedGold: carry?.goldEarned ?? 0, carriedAt: carry?.at ?? 0,
   }, player);
 
@@ -280,6 +291,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     badges,
     points: { total: totalPoints, cards: cardPoints, combos: comboPoints, bosses: bossPoints, trials: trialPoints, rested: rested.total, ...levelFor(totalPoints) },
     rested: rested.status,
+    milestones: { list: milestones, current: currentMilestones(totalPoints) },
     weekly: weeklyStats(enriched, allCards, now),
     aerobic,
     gold,

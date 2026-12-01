@@ -19,3 +19,15 @@ export const START_PACK = {
   veteranTitle: 'titel-veteran',
   chestTier: 'rare', // én kiste
 };
+
+/**
+ * Delbelønninger på niveau-baren: når spilleren når 25 %, 50 % og 75 % af et niveau, er der en lille belønning.
+ * Værdierne skaleres efter niveauet (base + perLevel × niveau). XP fra startpakken og tidligere sæsoner giver ingen.
+ * kind: gold | materials (materialet skifter mellem `cycle` efter niveau) | chest (lille kiste; med `rareEvery` > 0 en jernkiste hvert N. niveau)
+ * Værdierne er holdt små: mere guld fik Elite og Motionist til at låse op for hurtigt i balance-scriptet.
+ */
+export const LEVEL_MILESTONES = [
+  { at: 0.25, kind: 'gold', base: 5, perLevel: 1.5, label: 'Guld' },
+  { at: 0.5, kind: 'materials', base: 4, perLevel: 1, cycle: ['bolte', 'gummi', 'aero', 'kulfiber'], label: 'Materialer' },
+  { at: 0.75, kind: 'chest', tier: 'common', rareEvery: 0, label: 'Lille kiste' },
+];

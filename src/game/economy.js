@@ -22,6 +22,7 @@ export function computeGold(parts, player, rates = ECONOMY) {
   for (const c of parts.contracts ?? []) ledger.push({ at: c.completedAt, amount: c.contract.reward.gold, kind: 'contract', label: `Kontrakt: ${c.contract.name}` });
   for (const t of parts.trials ?? []) ledger.push({ at: t.start, amount: rates.trial, kind: 'trial', label: `Prøvelse: ${t.name}` });
   if (parts.newCells) ledger.push({ at: parts.newCellsAt ?? 0, amount: Math.floor(parts.newCells * rates.newCell), kind: 'explore', label: `Udforskning: ${parts.newCells.toLocaleString('da-DK')} felter` });
+  for (const m of parts.milestones ?? []) if (m.reward.kind === 'gold') ledger.push({ at: m.at, amount: m.reward.amount, kind: 'milestone', label: `Delbelønning: ${Math.round(m.frac * 100)} % mod niveau ${m.level + 1}` });
   if (parts.carriedGold) ledger.push({ at: parts.carriedAt ?? 0, amount: parts.carriedGold, kind: 'carry', label: 'Tidligere sæsoner' });
   const pl = normalizePlayer(player);
   for (const c of parts.chestGold ?? []) ledger.push({ at: c.at, amount: c.amount, kind: 'chest', label: 'Kiste' });
