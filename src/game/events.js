@@ -2,6 +2,20 @@
 import { EVENTS } from '../config/events.js';
 import { MATERIALS } from '../config/materials.js';
 
+/** Byens tilstand i snapshottet: niveauer, pynt, kvarterer og byfester. empty = udgangspunktet (første gang). */
+function townSnap(town, empty = false) {
+  if (!town) return null;
+  if (empty) return { v: 2, levels: {}, ornaments: {}, quarters: ['centrum'], parties: [] };
+  const all = [...town.buildings, ...town.extras.filter((x) => x.unlocked)];
+  return {
+    v: 2,
+    levels: Object.fromEntries(all.map((b) => [b.id, b.level])),
+    ornaments: Object.fromEntries(all.map((b) => [b.id, b.ornaments?.count ?? 0])),
+    quarters: town.quarters.filter((q) => q.unlocked).map((q) => q.id),
+    parties: town.residents.milestones.filter((m) => m.reached).map((m) => m.n),
+  };
+}
+
 const RARITY_ORDER = { legendary: 4, epic: 3, rare: 2, common: 1 };
 
 /** Lille snapshot af det, spilleren sidst så. */
@@ -29,7 +43,7 @@ export function makeSnapshot(game, at = game.now) {
     materials: { ...(game.materials?.earned ?? {}) },
     milestones: (game.milestones?.list ?? []).map((m) => m.id),
     appearance: game.appearance?.index ?? 0,
-    town: Object.fromEntries((game.town?.current.buildings ?? []).map((b) => [`${game.town.current.season}:${b.id}`, b.level])),
+    town: townSnap(game.town),
   };
 }
 
@@ -112,11 +126,15 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
   if (restedXp > 0) events.push({ type: 'rested', xp: restedXp });
   if (game.points.total > snap.xp) events.push({ type: 'xp', from: snap.xp, to: game.points.total, fromLevel: snap.level, toLevel: game.points.level });
   if (game.points.level > snap.level) events.push({ type: 'levelUp', from: snap.level, to: game.points.level });
-  // Nye byggetrin i træningsbyen (kun hvis snapshottet kender byen)
-  if (snap.town && game.town) {
-    const d = game.town.current;
-    const ups = d.buildings.filter((b) => b.level > (snap.town[`${d.season}:${b.id}`] ?? 0)).map((b) => ({ id: b.id, season: d.season, name: b.building.name, from: snap.town[`${d.season}:${b.id}`] ?? 0, to: b.level, tier: b.name }));
-    if (ups.length) events.push({ type: 'town', upgrades: ups });
+  // Træningsbyen (kun hvis snapshottet kender byen i det nye format)
+  if (snap.town?.v === 2 && game.town) {
+    const t = game.town, old = snap.town;
+    const all = [...t.buildings, ...t.extras.filter((x) => x.unlocked)];
+    const ups = all.filter((b) => b.level > (old.levels[b.id] ?? 0)).map((b) => ({ id: b.id, name: b.building.name, from: old.levels[b.id] ?? 0, to: b.level, tier: b.name, isNew: !(old.levels[b.id] > 0) && b.quarter != null }));
+    const orn = all.filter((b) => (b.ornaments?.count ?? 0) > (old.ornaments[b.id] ?? 0)).map((b) => ({ id: b.id, name: b.building.name, count: b.ornaments.count - (old.ornaments[b.id] ?? 0) }));
+    if (ups.length || orn.length) events.push({ type: 'town', upgrades: ups, ornaments: orn });
+    for (const q of t.quarters.filter((x) => x.unlocked && !old.quarters.includes(x.id))) events.push({ type: 'townQuarter', quarter: q });
+    for (const m of t.residents.milestones.filter((x) => x.reached && !old.parties.includes(x.n))) events.push({ type: 'townParty', n: m.n });
   }
   // Nyt udseendetrin (forvandling): kun hvis snapshottet kender trinnet
   if (snap.appearance != null && game.appearance && game.appearance.index > snap.appearance) {
@@ -146,6 +164,6 @@ export function summary(game) {
 export function emptySnapshot(game) {
   return {
     v: EVENTS.snapshotVersion, at: 0, cardIds: [], level: 1, xp: 0, gold: 0, bosses: {}, badges: [], records: {}, trials: [], cells: 0,
-    contracts: [], chests: [], materials: {}, milestones: [], appearance: 0, town: {}, chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id), startPack: false,
+    contracts: [], chests: [], materials: {}, milestones: [], appearance: 0, town: townSnap(game.town, true), chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id), startPack: false,
   };
 }

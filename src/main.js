@@ -1,6 +1,6 @@
 import { openCardDetail } from './ui/activityDetail.js';
 // TriQuest – indgang: router, rendering og handlinger.
-import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss, finishRace, startNewSeason, workshopContext, buyBikeById, activateBike, upgradeBikePart, serviceBikePart, serviceShoesById, linkGear, paintBike, exchangeGoldForBolts, learnSkillById, respecAll, chooseSubclassById, buyMerchantOffer } from './ui/store.js';
+import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss, finishRace, startNewSeason, workshopContext, buyBikeById, activateBike, upgradeBikePart, serviceBikePart, serviceShoesById, linkGear, paintBike, exchangeGoldForBolts, learnSkillById, respecAll, chooseSubclassById, buyMerchantOffer, chooseTownBranchById } from './ui/store.js';
 import { renderTrophies } from './ui/screens/trophies.js';
 import { renderTown, bindTown, openBuilding } from './ui/screens/town.js';
 import { subclassById } from './config/subclasses.js';
@@ -144,6 +144,7 @@ const actions = {
   serviceComponent: (bike, comp) => playerAction(() => serviceBikePart(bike, comp), `🛠️ ${componentById(comp)?.name} er som ny`),
   serviceShoes: (uid) => playerAction(() => serviceShoesById(uid), '🛠️ Nye såler – skoene er som nye'),
   linkStravaGear: (gearId, bike) => playerAction(() => linkGear(gearId, bike), bike ? `🔗 Koblet til ${bikeById(bike)?.name}` : 'Kobling fjernet'),
+  chooseTownBranch: (id, branch) => playerAction(() => chooseTownBranchById(id, branch), '🏗️ Retningen er valgt – byen bygger videre'),
   chooseSubclass: (cid, id) => playerAction(() => chooseSubclassById(cid, id), `🧬 ${subclassById(id)?.name} – virker fra din næste tur`),
   buyMerchant: () => playerAction(() => buyMerchantOffer(), '🧳 Købt hos den rejsende købmand'),
   learnSkill: (id) => playerAction(() => learnSkillById(id), `✨ ${skillById(id)?.name} lært – virker fra din næste tur`),
@@ -307,7 +308,7 @@ function render() {
     bindWorkshop(app, actions, render);
   } else if (r === 'town') {
     app.innerHTML = renderTown(g);
-    bindTown(app, g);
+    bindTown(app, g, actions);
   } else if (r === 'trophies') {
     app.innerHTML = renderTrophies(g);
   } else if (r === 'skills') {

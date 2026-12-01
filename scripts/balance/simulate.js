@@ -61,8 +61,14 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     energy, hours, points, pph: hours > 0 ? points / hours : null,
     subclass: Object.values(game.subclass.all).find(Boolean)?.name ?? null,
     epicGear: game.gear.inventory.some((x) => ['epic', 'legendary'].includes(x.gear.rarity)),
-    town: Object.fromEntries((game.town?.current.buildings ?? []).map((b) => [b.id, b.level])),
-    townTiers: Object.fromEntries((game.town?.current.buildings ?? []).map((b) => [b.id, b.name])),
+    town: Object.fromEntries([...(game.town?.buildings ?? []), ...(game.town?.extras ?? []).filter((x) => x.unlocked)].map((b) => [b.id, b.level])),
+    townTiers: Object.fromEntries([...(game.town?.buildings ?? []), ...(game.town?.extras ?? [])].map((b) => [b.id, b.name])),
+    townMax: Object.fromEntries([...(game.town?.buildings ?? []), ...(game.town?.extras ?? [])].map((b) => [b.id, b.max])),
+    townOrn: [...(game.town?.buildings ?? []), ...(game.town?.extras ?? [])].reduce((s2, b) => s2 + (b.ornaments?.count ?? 0), 0),
+    quarters: (game.town?.quarters ?? []).filter((q) => q.unlocked).map((q) => q.name),
+    parties: (game.town?.residents.milestones ?? []).filter((x) => x.reached).map((x) => x.n),
+    residents: game.town?.residents.count ?? 0,
+    branches: Object.fromEntries((game.town?.buildings ?? []).filter((b) => b.branch).map((b) => [b.id, b.branch.name])),
     appearance: game.appearance?.stage.name ?? null,
   };
   // Oplåsninger i ugen (til tidslinjen og advarslen "intet nyt at låse op")
@@ -77,7 +83,14 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     if (m.badges > prev.badges) ev.push(`Badges: +${m.badges - prev.badges}`);
     if (m.gearOwned > prev.gearOwned) ev.push(`Udstyr: +${m.gearOwned - prev.gearOwned}`);
     if (m.shopUnlocked > prev.shopUnlocked + 1e-9) ev.push('Nyt i butikken');
-    for (const [id, lvl] of Object.entries(m.town)) if (lvl > (prev.town?.[id] ?? 0)) ev.push(`By: ${m.townTiers[id]} (trin ${lvl})`);
+    for (const [id, lvl] of Object.entries(m.town)) {
+      if (!(prev.town?.[id] > 0) && ['isbad', 'vaerksted', 'bjergbane', 'vandrerhjem', 'skiftezone', 'museum'].includes(id)) ev.push(`Ny bygning: ${m.townTiers[id]}`);
+      else if (lvl > (prev.town?.[id] ?? 0)) ev.push(`By: ${m.townTiers[id]} (trin ${lvl})`);
+    }
+    for (const [id, name] of Object.entries(m.branches)) if (!prev.branches?.[id]) ev.push(`Byretning: ${name}`);
+    for (const q of m.quarters) if (!prev.quarters?.includes(q)) ev.push(`Bykvarter: ${q}`);
+    for (const n of m.parties) if (!prev.parties?.includes(n)) ev.push(`Byfest: ${n} indbyggere`);
+    if (m.townOrn > (prev.townOrn ?? 0)) ev.push(`Bypynt: +${m.townOrn - (prev.townOrn ?? 0)}`);
     if (m.appearance && m.appearance !== prev.appearance) ev.push(`Udseende: ${m.appearance}`);
   } else {
     ev.push(`Start: niveau ${m.level}`);
@@ -90,7 +103,8 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     chests: m.chests.earned, bosses: m.bosses.defeated, contracts: m.contracts.completed, badges: m.badges,
     records: game.gold.ledger.filter((l) => l.kind === 'record').length, milestones: game.milestones?.list?.length ?? 0, level: m.level,
   };
-  const special = ev.filter((e) => /^(Område|Cykel|Underklasse|Første episke|Færdigheder|By:|Udseende)/.test(e)).length;
+  const special = ev.filter((e) => /^(Område|Cykel|Underklasse|Første episke|Færdigheder|By:|Ny bygning|Byretning|Bykvarter|Byfest|Bypynt|Udseende)/.test(e)).length;
+  m.townNews = ev.filter((e) => /^(By:|Ny bygning|Byretning|Bykvarter|Byfest|Bypynt)/.test(e)).length;
   m.rewards = prev ? Object.keys(m.rewardCounts).reduce((s, k) => s + Math.max(0, m.rewardCounts[k] - (prev.rewardCounts?.[k] ?? 0)), 0) + special : 1;
   return m;
 }

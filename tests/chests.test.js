@@ -102,7 +102,7 @@ test('kister optjenes fra prøvelser og kontrakter med kiste', () => {
   const now = new Date(2026, 10, 29, 20).getTime();
   const acts = attachSummaries(generateSampleActivities(now));
   const g = computeGame(acts, { ...sampleSettings(now), createdAt: acts[0].start }, now, { player: { trials: sampleTrialMarks(acts) } });
-  const other = g.chests.list.filter((c) => c.source !== 'level');
+  const other = g.chests.list.filter((c) => c.source !== 'level' && c.source !== 'town');
   assert.equal(other.length, 6);
   assert.ok(g.chests.list.some((c) => c.source === 'level'), 'små kister fra delbelønninger på niveau-baren');
   assert.equal(g.chests.unopened.length, g.chests.list.length);

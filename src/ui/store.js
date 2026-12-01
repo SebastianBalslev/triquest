@@ -15,6 +15,7 @@ import { recordRace, newSeasonPlus, parseClock, carryFromGame } from '../game/fi
 import { computeStartPack } from '../game/startpack.js';
 import { learnSkill, respecSkills, migrateSkills } from '../game/skills.js';
 import { chooseSubclass, buyFromMerchant } from '../game/unlocks.js';
+import { chooseTownBranch } from '../game/town.js';
 import { exchangeBolts, buyBike, setActiveBike, upgradeComponent, serviceComponent, serviceShoes, linkStravaGear, setPaint } from '../game/workshop.js';
 
 const listeners = new Set();
@@ -421,3 +422,9 @@ export const respecAll = () => savePlayer(respecSkills(state.player, Date.now(),
 // ---- Underklasser og købmanden ----
 export const chooseSubclassById = (classId, id) => savePlayer(chooseSubclass(state.player, classId, id, Date.now(), { level: state.game.points.level }));
 export const buyMerchantOffer = () => savePlayer(buyFromMerchant(state.player, state.game.merchant.weekKey, Date.now(), { gold: state.game.gold.balance }));
+
+// ---- Træningsbyen ----
+export function chooseTownBranchById(buildingId, branchId) {
+  const b = state.game.town.buildings.find((x) => x.id === buildingId);
+  return savePlayer(chooseTownBranch(state.player, buildingId, branchId, Date.now(), { gold: state.game.gold.balance, level: b?.level ?? 0 }));
+}

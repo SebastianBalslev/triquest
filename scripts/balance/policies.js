@@ -13,6 +13,7 @@ import { upgradeComponent, serviceComponent, serviceShoes, buyBike, setActiveBik
 import { learnSkill, skillLockReason } from '../../src/game/skills.js';
 import { chooseSubclass, effectsFor, merchantOffer, buyFromMerchant } from '../../src/game/unlocks.js';
 import { canAfford } from '../../src/game/materials.js';
+import { chooseTownBranch } from '../../src/game/town.js';
 
 const WEEK = 7 * 86400000;
 const CHEST_VALUE = { common: 120, rare: 300, epic: 600 };
@@ -143,6 +144,12 @@ function freeSteps(state, profile) {
     const score = (sc) => recent.reduce((s, a) => { const fx = effectsFor([sc.effect], a, ''); return s + fx.points.reduce((x, y) => x + y.pct, 0) + fx.goldPct * 0.5; }, 0);
     const pick = [...SUBCLASSES[game.class.id]].sort((a, b) => score(b) - score(a))[0];
     player = chooseSubclass(player, game.class.id, pick.id, now, { level: game.points.level });
+    game = recompute(player);
+  }
+  // Træningsbyen: vælg retning, når en bygning når trin 5 (skiftevis første og anden retning efter bygningens nummer)
+  for (const [i, b] of (game.town?.buildings ?? []).entries()) {
+    if (!b.needsChoice) continue;
+    player = chooseTownBranch(player, b.id, b.building.branches[i % 2].id, now, { gold: game.gold.balance, level: b.level });
     game = recompute(player);
   }
   // Service af slidte komponenter og sko

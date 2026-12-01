@@ -74,9 +74,16 @@ function slide(ev, game) {
     case 'cells':
       return html`<div class="rv-big">🧭</div><div class="rv-kicker">Udforsket</div><div class="rv-title"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span> felter</div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} nye felter</div>`;
     case 'town':
-      return html`<div class="rv-kicker">Træningsbyen vokser</div><div class="rv-title">${ev.upgrades.length === 1 ? ev.upgrades[0].tier : `${ev.upgrades.length} nye byggetrin`}</div>
-        <div class="rv-town">${raw(townSvg(game.town, { districts: [game.town.current], grow: new Set(ev.upgrades.map((u) => `${u.season}:${u.id}`)), interactive: false }))}</div>
-        <ul class="rv-milestones">${ev.upgrades.map((u) => h`<li><span>${u.name}</span><b>${u.tier} (trin ${u.to})</b></li>`)}</ul>`;
+      return html`<div class="rv-kicker">Træningsbyen vokser</div><div class="rv-title">${ev.upgrades.length === 1 && !ev.ornaments.length ? ev.upgrades[0].tier : 'Nyt i byen'}</div>
+        <div class="rv-town">${raw(townSvg(game.town, { grow: new Set([...ev.upgrades, ...ev.ornaments].map((u) => u.id)), interactive: false }))}</div>
+        <ul class="rv-milestones">${ev.upgrades.map((u) => h`<li><span>${u.isNew ? 'Ny bygning: ' : ''}${u.name}</span><b>${u.tier} (trin ${u.to})</b></li>`)}${ev.ornaments.map((o) => h`<li><span>${o.name}</span><b>+${o.count} pynt</b></li>`)}</ul>`;
+    case 'townQuarter':
+      return html`<div class="rv-kicker">Nyt kvarter</div><div class="rv-title">${ev.quarter.name}</div>
+        <div class="rv-town">${raw(townSvg(game.town, { interactive: false }))}</div><div class="rv-sub">Byen udvider sig – nye bygninger kan låses op her.</div>`;
+    case 'townParty':
+      return html`<div class="rv-kicker">Byfest!</div><div class="rv-title">${fmtNumber(ev.n)} indbyggere</div>
+        <div class="rv-party" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => h`<i style="--i:${i};--c:${['#facc15', '#f472b6', '#38bdf8', '#4ade80'][i % 4]}"></i>`)}</div>
+        <div class="rv-sub">Din stabile træning har fået byen til at vokse. Byen giver dig en kiste – den ligger under Helt → Kister.</div>`;
     case 'thenNow':
       return html`<div class="rv-kicker">Dengang mod nu</div><div class="rv-title">${ev.item.race.name}</div><div class="rv-race">${raw(thenNowCard(ev.item))}</div>`;
     case 'appearance': {
@@ -128,7 +135,7 @@ async function animate(root, ev, hooks) {
     bar.style.width = `${(target.current / target.needed) * 100}%`;
   }
   if (ev.type === 'levelUp') hooks.onEffect?.('levelUp', ev);
-  if (ev.type === 'startPack' || ev.type === 'appearance' || ev.type === 'town') hooks.onEffect?.('fanfare', ev);
+  if (ev.type === 'startPack' || ev.type === 'appearance' || ev.type === 'town' || ev.type === 'townQuarter' || ev.type === 'townParty') hooks.onEffect?.('fanfare', ev);
   if (ev.type === 'gold' || ev.type === 'milestones') hooks.onEffect?.('coin', ev);
   if (ev.type === 'record' || ev.type === 'badge' || ev.type === 'trial' || ev.type === 'contract') hooks.onEffect?.('fanfare', ev);
 }

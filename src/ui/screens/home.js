@@ -172,7 +172,7 @@ export function renderHome(game, { finaleSkipped = false } = {}) {
   <section class="panel">
     <div class="panel-head"><h2>Rejsen mod ${game.race.name}</h2>${curStage ? h`<span class="muted small">${curStage.name}</span>` : ''}</div>
     <p class="small muted" style="margin-top:-2px">Løbsdag: <b style="color:var(--text)">${fmtDate(game.raceDate, true)}</b></p>
-    ${game.town ? h`<a class="home-town" href="#byen" aria-label="Træningsbyen – tryk for at se hele byen">${raw(townSvg(game.town, { districts: [game.town.current], small: true, interactive: false }))}<span class="tiny muted">Din træningsby · ${game.town.current.buildings.reduce((s, b) => s + b.level, 0)} af ${game.town.current.buildings.length * 5} byggetrin</span></a>` : ''}
+    ${game.town ? h`<a class="home-town" href="#byen" aria-label="Træningsbyen – tryk for at se hele byen">${raw(townSvg(game.town, { only: ['centrum'], small: true, interactive: false }))}<span class="tiny muted">Din træningsby · ${fmtNumber(game.town.residents.count)} indbyggere${game.town.buildings.some((b) => b.needsChoice) ? ' · vælg en retning!' : ''}</span></a>` : ''}
     ${raw(areaTrack(game))}
     ${raw(journeyMap(journey, cls.icon))}
     <div class="legend map-legend">${seasonOrder.map((s) => h`<span><i style="background:${SEASON_COLOR[s.id]}"></i>${s.name}</span>`)}<span>★ = 600+ point i ugen</span></div>

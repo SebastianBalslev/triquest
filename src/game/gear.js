@@ -21,6 +21,8 @@
 //   respecs:   [{ at, price }]          // omfordelinger af færdighedspoint
 //   subclassLog: [{ at, classId, id }]  // valgt underklasse (kun fremover)
 //   merchant:  [{ weekKey, offerId, at, price }] // køb hos den rejsende købmand
+//   townChoices: { [bygning]: { branch, at } }  // valgt retning i træningsbyen (trin 5)
+//   townRechoices: [{ at, building, from, to, price }] // skift af retning (koster guld)
 //   workshop:  { bikes: [{ id, at, price }], active: [{ at, bike }], upgrades: [{ at, bike, comp, level, cost }],
 //                services: [{ at, bike, comp } | { at, uid }], links: { [stravaGearId]: cykel }, paint: { [cykel]: lak },
 //                exchanges: [{ at, bolte, gold }] } // veksling af guld til bolte
@@ -28,7 +30,7 @@
 import { GEAR, GEAR_CAP, gearById, gearPrice } from '../config/gear.js';
 import { dayKey } from '../util/date.js';
 
-export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0, races: [], startPack: null, carry: null, workshop: null, skillLog: [], respecs: [], subclassLog: [], merchant: [] };
+export const EMPTY_PLAYER = { purchases: [], equipLog: [], used: [], smithy: [], coupons: [], trials: [], contracts: {}, chests: {}, cosmetics: [], style: {}, bossChoice: {}, bossRulesFrom: null, prestige: 0, races: [], startPack: null, carry: null, workshop: null, skillLog: [], respecs: [], subclassLog: [], merchant: [], townChoices: {}, townRechoices: [] };
 export const EMPTY_WORKSHOP = { bikes: [], active: [], upgrades: [], services: [], links: {}, paint: {}, exchanges: [] };
 export const normalizePlayer = (p) => ({ ...EMPTY_PLAYER, ...(p ?? {}), style: { ...(p?.style ?? {}) }, workshop: { ...EMPTY_WORKSHOP, ...(p?.workshop ?? {}) } });
 

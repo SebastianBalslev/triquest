@@ -924,3 +924,15 @@ h2.ico-h { display: flex; }
 .home-town { display: block; text-decoration: none; color: inherit; }
 .home-town .town-svg { max-height: 150px; }
 .rv-town { width: min(100%, 340px); margin: 8px auto 0; }
+.town-residents { margin-top: 8px; }
+.town-list li.needs-choice { outline: 2px solid var(--accent, #facc15); }
+.town-list li.locked { opacity: .6; cursor: default; }
+.locked-quarter { opacity: .7; }
+.branch-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.branch { padding: 10px; border-radius: 12px; background: var(--surface-2); border: 2px solid transparent; display: flex; flex-direction: column; }
+.branch.chosen { border-color: var(--accent, #facc15); }
+.branch .btn, .branch .pill { margin-top: auto; align-self: flex-start; }
+.rv-party { position: relative; height: 80px; overflow: hidden; }
+.rv-party i { position: absolute; left: calc(var(--i) * 4%); top: -10px; width: 7px; height: 11px; background: var(--c); animation: party-fall 2.2s ease-in both; animation-delay: calc(var(--i) * 0.06s); }
+@keyframes party-fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(100px) rotate(540deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rv-party i { animation: none; top: 30px; } }

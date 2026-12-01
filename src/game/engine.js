@@ -34,6 +34,7 @@ import { applyRested } from './rested.js';
 import { appearanceFor } from './appearance.js';
 import { thenNowAll } from './thennow.js';
 import { buildTown } from './town.js';
+import { TOWN } from '../config/town.js';
 import { levelMilestones, currentMilestones } from './milestones.js';
 import { simulateWorkshop, shoeWear, exchangedBolts } from './workshop.js';
 import { subclassEffects, setEffects, setCounts, activeSets, subclassAt, merchantOffer, merchantMaterials } from './unlocks.js';
@@ -239,8 +240,18 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     ...trialsPost.map((t) => ({ at: t.start, xp: TRIALS.points })),
   ];
   const milestones = levelMilestones(xpEvents, startXp);
+
+  // 8a1b) Træningsbyen: byens tal lægges sammen på tværs af sæsoner (kun træning efter startdatoen tæller).
+  const town = buildTown({
+    activities: post, raceDistance: settings.raceDistance, bossHistory: countedBosses, trials: trialsPost, now,
+    restDays: energyDays.filter((d) => d.type === 'rest' && d.t >= gameStart && d.t + DAY <= now),
+    level: levelFor(totalPoints).level, bricks: bricksPost.length, cells: explorerPost.order.length,
+    badges: badges.filter((b) => b.earned).length, badgeList: badges.filter((b) => b.earned),
+    upgrades: player.workshop?.upgrades?.length ?? 0, choices: player.townChoices ?? {}, carried: carry?.town ?? null,
+  });
   const chestList = earnedChests({ trials: trialsPost, contracts: completedContracts, bosses: countedBosses.filter((b) => b.defeated && b.newRules) });
   if (player.startPack?.chest) chestList.unshift({ id: 'startpakke', tier: player.startPack.chest, source: 'start', label: 'Startpakke', at: player.startPack.at });
+  for (const m of town.residents.milestones.filter((x) => x.reached && !x.carried)) chestList.push({ id: `by-indbyggere-${m.n}`, tier: TOWN.residents.chest, source: 'town', label: `Byfest: ${m.n} indbyggere`, at: m.at });
   for (const m of milestones) if (m.reward.kind === 'chest') chestList.push({ id: `delbeloenning-${m.id}`, tier: m.reward.tier, source: 'level', label: `Delbelønning: ${Math.round(m.frac * 100)} % mod niveau ${m.level + 1}`, at: m.at });
   for (const c of carry?.chests ?? []) if (!chestList.some((x) => x.id === c.id)) chestList.push({ ...c, carried: true });
   const chests = chestList.map((c) => ({ ...c, opened: player.chests[c.id] ?? null }));
@@ -295,6 +306,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     points: { total: totalPoints, cards: cardPoints, combos: comboPoints, bosses: bossPoints, trials: trialPoints, rested: rested.total, ...levelFor(totalPoints) },
     rested: rested.status,
     milestones: { list: milestones, current: currentMilestones(totalPoints) },
+    town,
     weekly: weeklyStats(enriched, allCards, now),
     aerobic,
     gold,
@@ -345,12 +357,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   };
   game.appearance = appearanceFor(game.points.level, game.attributes);
   game.thenNow = thenNowAll(enriched, gameStart);
-  // Træningsbyen: kun træning efter startdatoen; tidligere sæsoners kvarterer er overført.
-  game.town = buildTown({
-    activities: post, raceDistance: settings.raceDistance, bossHistory: countedBosses, trials: trialsPost, now,
-    restDays: energyDays.filter((d) => d.type === 'rest' && d.t >= gameStart && d.t + DAY <= now),
-    carried: carry?.town ?? [],
-  });
+;
   game.startPack = player.startPack ?? null;
   game.prestige = player.prestige ?? 0;
   game.races = player.races ?? [];
