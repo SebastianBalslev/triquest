@@ -33,6 +33,7 @@ import { computeMaterials } from './materials.js';
 import { applyRested } from './rested.js';
 import { appearanceFor } from './appearance.js';
 import { thenNowAll } from './thennow.js';
+import { buildTown } from './town.js';
 import { levelMilestones, currentMilestones } from './milestones.js';
 import { simulateWorkshop, shoeWear, exchangedBolts } from './workshop.js';
 import { subclassEffects, setEffects, setCounts, activeSets, subclassAt, merchantOffer, merchantMaterials } from './unlocks.js';
@@ -344,6 +345,12 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
   };
   game.appearance = appearanceFor(game.points.level, game.attributes);
   game.thenNow = thenNowAll(enriched, gameStart);
+  // Træningsbyen: kun træning efter startdatoen; tidligere sæsoners kvarterer er overført.
+  game.town = buildTown({
+    activities: post, raceDistance: settings.raceDistance, bossHistory: countedBosses, trials: trialsPost, now,
+    restDays: energyDays.filter((d) => d.type === 'rest' && d.t >= gameStart && d.t + DAY <= now),
+    carried: carry?.town ?? [],
+  });
   game.startPack = player.startPack ?? null;
   game.prestige = player.prestige ?? 0;
   game.races = player.races ?? [];

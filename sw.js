@@ -1,6 +1,6 @@
 // TriQuest service worker: app-skallen caches, så appen virker offline.
 // Fillisten og VERSION genereres af `npm run sw` (scripts/build-sw.js).
-const VERSION = 'triquest-2fc52a44e3';
+const VERSION = 'triquest-ff6d61bfb6';
 const ASSETS = [
   './',
   './icons/icon-192.png',
@@ -42,6 +42,7 @@ const ASSETS = [
   './src/config/streams.js',
   './src/config/subclasses.js',
   './src/config/thennow.js',
+  './src/config/town.js',
   './src/config/trials.js',
   './src/data/db.js',
   './src/data/importers/csv.js',
@@ -88,6 +89,7 @@ const ASSETS = [
   './src/game/story.js',
   './src/game/streams.js',
   './src/game/thennow.js',
+  './src/game/town.js',
   './src/game/trials.js',
   './src/game/unlocks.js',
   './src/game/workshop.js',
@@ -97,6 +99,7 @@ const ASSETS = [
   './src/ui/art/gearIcons.js',
   './src/ui/art/heroFigure.js',
   './src/ui/art/palette.js',
+  './src/ui/art/townSvg.js',
   './src/ui/art/uiIcons.js',
   './src/ui/bikeSvg.js',
   './src/ui/charts.js',
@@ -119,6 +122,7 @@ const ASSETS = [
   './src/ui/screens/settings.js',
   './src/ui/screens/skills.js',
   './src/ui/screens/stats.js',
+  './src/ui/screens/town.js',
   './src/ui/screens/trials.js',
   './src/ui/screens/trophies.js',
   './src/ui/screens/workshop.js',

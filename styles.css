@@ -902,3 +902,25 @@ h2.ico-h { display: flex; }
 .tn-empty { padding: 8px 0; }
 @media (prefers-reduced-motion: reduce) { .racer.go, .tn-result.go { animation: none; } }
 .rv-race { width: min(100%, 360px); margin: 10px auto 0; text-align: left; }
+
+/* Træningsbyen */
+.town-svg { width: 100%; height: auto; display: block; border-radius: 14px; }
+.town-svg [data-building] { cursor: pointer; }
+.town-svg [data-building]:hover, .town-svg [data-building]:focus-visible { filter: brightness(1.12) drop-shadow(0 0 3px #fde68a); outline: none; }
+.town-svg .walker { animation: town-walk var(--dur) ease-in-out infinite alternate; animation-delay: var(--delay); }
+@keyframes town-walk { from { transform: translate(0, 0); } to { transform: translate(var(--dx), var(--dy)); } }
+.town-svg .lit { filter: drop-shadow(0 0 2px #fde68a); }
+.town-svg .steam { animation: town-steam 3s ease-in-out infinite; }
+@keyframes town-steam { 0%, 100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(-4px); opacity: .4; } }
+.town-svg .snowfall circle { animation: town-snow 7s linear infinite; animation-delay: calc(var(--i) * -0.4s); }
+@keyframes town-snow { from { transform: translateY(-20px); } to { transform: translateY(40px); } }
+.town-svg .grow { animation: town-grow 1.4s cubic-bezier(.2, 1.4, .4, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes town-grow { from { transform: scaleY(0.05); opacity: .2; } to { transform: scaleY(1); opacity: 1; } }
+.town-svg .sparkle circle { animation: town-spark 1.6s ease-out both; animation-delay: calc(.6s + var(--k) * .15s); }
+@keyframes town-spark { 0% { opacity: 0; transform: scale(.2); } 40% { opacity: 1; transform: scale(1.6); } 100% { opacity: 0; transform: scale(.6) translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .town-svg .walker, .town-svg .steam, .town-svg .snowfall circle, .town-svg .grow, .town-svg .sparkle circle { animation: none; } .town-svg .sparkle { display: none; } }
+.town-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.town-list li { padding: 10px; border-radius: 12px; background: var(--surface-2); cursor: pointer; }
+.home-town { display: block; text-decoration: none; color: inherit; }
+.home-town .town-svg { max-height: 150px; }
+.rv-town { width: min(100%, 340px); margin: 8px auto 0; }

@@ -46,7 +46,7 @@ export function lineChart({ title, lines, xMax, yFormat = (v) => nf(v), yMin = 0
 
 /** Tidslinje over vigtige oplåsninger for én kørsel. */
 export function timeline(run) {
-  const important = /^(Område|Cykel|Underklasse|Første episke|Start)/;
+  const important = /^(Område|Cykel|Underklasse|Første episke|Start|By:|Udseende)/;
   const items = [];
   for (const m of run.weeks) {
     for (const e of m.events) if (important.test(e)) items.push({ week: m.week, text: e });

@@ -21,7 +21,7 @@ import { gearIcon, slotIcon, bikeIcon } from '../art/gearIcons.js';
 import { uiIcon, coin } from '../art/uiIcons.js';
 import { thenNowPanel, shareThenNow } from '../thenNow.js';
 
-export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['vaerksted', 'vaerksted', 'Værksted'], ['faerdigheder', 'faerdigheder', 'Færdigheder'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges'], ['trofaeer', 'trofaeer', 'Trofæer']];
+export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['vaerksted', 'vaerksted', 'Værksted'], ['faerdigheder', 'faerdigheder', 'Færdigheder'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges'], ['trofaeer', 'trofaeer', 'Trofæer'], ['byen', 'byen', 'Byen']];
 export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser'], ['udforsker', 'udforsker', 'Udforsker']];
 
 // Tællere på menuen (fx ledige færdighedspoint og uåbnede kister). Sættes af main.js ud fra spiltilstanden.

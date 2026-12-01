@@ -2,6 +2,7 @@ import { openCardDetail } from './ui/activityDetail.js';
 // TriQuest – indgang: router, rendering og handlinger.
 import { state, load, subscribe, isSetUp, saveSettings, importUserFiles, loadSampleData, removeSampleData, exportBackup, restoreBackup, resetAll, startStravaLogin, handleStravaRedirect, syncSource, sourcesDue, disconnectSource, connectGarmin, SOURCES, buyGear, equipItem, unequipSlot, useItem, shopContext, markActivityTrial, unmarkActivityTrial, pendingEvents, hasSnapshot, gameSummary, markSeen, chooseWeeklyContract, openChestById, buyCosmeticById, setStyleItem, chooseWeeklyBoss, finishRace, startNewSeason, workshopContext, buyBikeById, activateBike, upgradeBikePart, serviceBikePart, serviceShoesById, linkGear, paintBike, exchangeGoldForBolts, learnSkillById, respecAll, chooseSubclassById, buyMerchantOffer } from './ui/store.js';
 import { renderTrophies } from './ui/screens/trophies.js';
+import { renderTown, bindTown, openBuilding } from './ui/screens/town.js';
 import { subclassById } from './config/subclasses.js';
 import { renderSkills, bindSkills } from './ui/screens/skills.js';
 import { skillById } from './config/skills.js';
@@ -34,13 +35,13 @@ import { renderSettings, bindSettings } from './ui/screens/settings.js';
 const app = document.getElementById('app');
 const ROUTES = {
   '': 'home', rejsen: 'home', kort: 'cards',
-  helt: 'character', karakter: 'character', vaerksted: 'workshop', faerdigheder: 'skills', trofaeer: 'trophies', butik: 'shop', kister: 'chests', badges: 'badges',
+  helt: 'character', karakter: 'character', vaerksted: 'workshop', faerdigheder: 'skills', trofaeer: 'trophies', byen: 'town', butik: 'shop', kister: 'chests', badges: 'badges',
   eventyr: 'bosses', bosser: 'bosses', proevelser: 'trials', udforsker: 'explorer',
   statistik: 'stats', indstillinger: 'settings',
 };
-const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', workshop: 'Værksted', skills: 'Færdigheder', trophies: 'Trofæer', shop: 'Butik', chests: 'Kister', bosses: 'Bosser', trials: 'Prøvelser', explorer: 'Udforskeren', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
+const TITLES = { home: 'Rejsen', cards: 'Kortsamling', character: 'Karakter', workshop: 'Værksted', skills: 'Færdigheder', trophies: 'Trofæer', town: 'Byen', shop: 'Butik', chests: 'Kister', bosses: 'Bosser', trials: 'Prøvelser', explorer: 'Udforskeren', badges: 'Badges', stats: 'Statistik', settings: 'Indstillinger' };
 /** Hvilken fane i bundmenuen hører skærmen til? */
-const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', workshop: 'hero', skills: 'hero', trophies: 'hero', shop: 'hero', chests: 'hero', badges: 'hero', bosses: 'adventure', trials: 'adventure', explorer: 'adventure', stats: 'stats' };
+const TAB_OF = { home: 'home', cards: 'cards', character: 'hero', workshop: 'hero', skills: 'hero', trophies: 'hero', town: 'hero', shop: 'hero', chests: 'hero', badges: 'hero', bosses: 'adventure', trials: 'adventure', explorer: 'adventure', stats: 'stats' };
 
 const route = () => ROUTES[location.hash.replace(/^#\/?/, '').split('/')[0]] ?? 'home';
 let lastRoute = null;
@@ -304,6 +305,9 @@ function render() {
   } else if (r === 'workshop') {
     app.innerHTML = renderWorkshop(g, workshopContext());
     bindWorkshop(app, actions, render);
+  } else if (r === 'town') {
+    app.innerHTML = renderTown(g);
+    bindTown(app, g);
   } else if (r === 'trophies') {
     app.innerHTML = renderTrophies(g);
   } else if (r === 'skills') {

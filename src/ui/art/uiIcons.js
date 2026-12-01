@@ -41,6 +41,7 @@ const ICONS = {
   'm-bosser': '<path d="M4 20c0-7 3-12 8-12s8 5 8 12z" fill="#16a34a"/><path d="M7 9L5 3l5 4M17 9l2-6-5 4" fill="#16a34a"/><circle cx="9.5" cy="13" r="1.6" fill="#fef08a"/><circle cx="14.5" cy="13" r="1.6" fill="#fef08a"/><path d="M9 17l1.5 1.5L12 17l1.5 1.5L15 17" stroke="#fff" stroke-width="1.3" fill="none"/>',
   'm-proevelser': '<path d="M4 20L17 7M13 5l4 0 0 4M20 20L7 7M11 5H7v4" stroke="#f87171" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M3 21l3-3M21 21l-3-3" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>',
   'm-udforsker': '<circle cx="12" cy="12" r="9.5" fill="#0f766e"/><circle cx="12" cy="12" r="7.5" fill="#ccfbf1"/><path d="M12 5l2.5 7H9.5z" fill="#ef4444"/><path d="M12 19l-2.5-7h5z" fill="#334155"/><circle cx="12" cy="12" r="1.3" fill="#0f172a"/>',
+  'm-byen': '<path d="M2 20h20" stroke="#64748b" stroke-width="1.6"/><rect x="3" y="11" width="6" height="9" fill="#93c5fd"/><path d="M3 11l3-3 3 3z" fill="#ef4444"/><rect x="10" y="5" width="6" height="15" fill="#e2e8f0"/><rect x="11.5" y="7" width="1.4" height="1.8" fill="#facc15"/><rect x="13.5" y="7" width="1.4" height="1.8" fill="#facc15"/><rect x="11.5" y="11" width="1.4" height="1.8" fill="#facc15"/><rect x="13.5" y="11" width="1.4" height="1.8" fill="#facc15"/><circle cx="19.5" cy="14" r="3" fill="#22c55e"/><rect x="19" y="16" width="1" height="4" fill="#7c4a24"/>',
   prestige: '<path d="M12 3l2 6h6l-5 4 2 7-5-4-5 4 2-7-5-4h6z" fill="#a78bfa"/>',
 };
 

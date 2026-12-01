@@ -61,6 +61,9 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     energy, hours, points, pph: hours > 0 ? points / hours : null,
     subclass: Object.values(game.subclass.all).find(Boolean)?.name ?? null,
     epicGear: game.gear.inventory.some((x) => ['epic', 'legendary'].includes(x.gear.rarity)),
+    town: Object.fromEntries((game.town?.current.buildings ?? []).map((b) => [b.id, b.level])),
+    townTiers: Object.fromEntries((game.town?.current.buildings ?? []).map((b) => [b.id, b.name])),
+    appearance: game.appearance?.stage.name ?? null,
   };
   // Oplåsninger i ugen (til tidslinjen og advarslen "intet nyt at låse op")
   const ev = [];
@@ -74,6 +77,8 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     if (m.badges > prev.badges) ev.push(`Badges: +${m.badges - prev.badges}`);
     if (m.gearOwned > prev.gearOwned) ev.push(`Udstyr: +${m.gearOwned - prev.gearOwned}`);
     if (m.shopUnlocked > prev.shopUnlocked + 1e-9) ev.push('Nyt i butikken');
+    for (const [id, lvl] of Object.entries(m.town)) if (lvl > (prev.town?.[id] ?? 0)) ev.push(`By: ${m.townTiers[id]} (trin ${lvl})`);
+    if (m.appearance && m.appearance !== prev.appearance) ev.push(`Udseende: ${m.appearance}`);
   } else {
     ev.push(`Start: niveau ${m.level}`);
     for (const a of m.areas) ev.push(`Område: ${game.areas.list.find((x) => x.area.id === a).area.name}`);
@@ -85,7 +90,7 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     chests: m.chests.earned, bosses: m.bosses.defeated, contracts: m.contracts.completed, badges: m.badges,
     records: game.gold.ledger.filter((l) => l.kind === 'record').length, milestones: game.milestones?.list?.length ?? 0, level: m.level,
   };
-  const special = ev.filter((e) => /^(Område|Cykel|Underklasse|Første episke|Færdigheder)/.test(e)).length;
+  const special = ev.filter((e) => /^(Område|Cykel|Underklasse|Første episke|Færdigheder|By:|Udseende)/.test(e)).length;
   m.rewards = prev ? Object.keys(m.rewardCounts).reduce((s, k) => s + Math.max(0, m.rewardCounts[k] - (prev.rewardCounts?.[k] ?? 0)), 0) + special : 1;
   return m;
 }

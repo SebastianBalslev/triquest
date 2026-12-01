@@ -1,5 +1,6 @@
 // Løbsdag: prognose, karakterer, Hall of Fame og Ny sæson+. Ren JS.
 import { FINALE } from '../config/finale.js';
+import { freezeDistrict } from './town.js';
 import { RACE_DISTANCES } from '../config/distances.js';
 import { DAY, startOfDay } from '../util/date.js';
 import { normalizePlayer } from './gear.js';
@@ -121,6 +122,8 @@ export function carryFromGame(game, now) {
     chests: game.chests.unopened.map(({ opened, carried, ...c }) => c),
     materials: { ...(game.materials?.earned ?? {}) },
     areas: (game.areas?.list ?? []).filter((a) => a.unlocked).map((a) => a.area.id),
+    // Byen beholdes: alle kvarterer gemmes, og den nye sæson bygger et nyt
+    town: game.town ? [...game.town.districts.slice(0, -1), freezeDistrict(game.town.current)] : [],
     mastery: Object.fromEntries(Object.entries(game.mastery ?? {}).map(([k, m]) => [k, m.xp])),
     at: now,
   };

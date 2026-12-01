@@ -3,6 +3,7 @@ import { html, h, raw } from './dom.js';
 import { miniCard, milestoneText } from './components.js';
 import { heroFigure } from './art/heroFigure.js';
 import { thenNowCard } from './thenNow.js';
+import { townSvg } from './art/townSvg.js';
 import { countUp, wait } from './fx.js';
 import { rarityName } from '../game/cards.js';
 import { levelFor } from '../config/game.js';
@@ -72,6 +73,10 @@ function slide(ev, game) {
       return html`<div class="rv-big coin">🪙</div><div class="rv-kicker">Guld</div><div class="rv-title rv-gold"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span></div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} guld</div>`;
     case 'cells':
       return html`<div class="rv-big">🧭</div><div class="rv-kicker">Udforsket</div><div class="rv-title"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span> felter</div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} nye felter</div>`;
+    case 'town':
+      return html`<div class="rv-kicker">Træningsbyen vokser</div><div class="rv-title">${ev.upgrades.length === 1 ? ev.upgrades[0].tier : `${ev.upgrades.length} nye byggetrin`}</div>
+        <div class="rv-town">${raw(townSvg(game.town, { districts: [game.town.current], grow: new Set(ev.upgrades.map((u) => `${u.season}:${u.id}`)), interactive: false }))}</div>
+        <ul class="rv-milestones">${ev.upgrades.map((u) => h`<li><span>${u.name}</span><b>${u.tier} (trin ${u.to})</b></li>`)}</ul>`;
     case 'thenNow':
       return html`<div class="rv-kicker">Dengang mod nu</div><div class="rv-title">${ev.item.race.name}</div><div class="rv-race">${raw(thenNowCard(ev.item))}</div>`;
     case 'appearance': {
@@ -123,7 +128,7 @@ async function animate(root, ev, hooks) {
     bar.style.width = `${(target.current / target.needed) * 100}%`;
   }
   if (ev.type === 'levelUp') hooks.onEffect?.('levelUp', ev);
-  if (ev.type === 'startPack' || ev.type === 'appearance') hooks.onEffect?.('fanfare', ev);
+  if (ev.type === 'startPack' || ev.type === 'appearance' || ev.type === 'town') hooks.onEffect?.('fanfare', ev);
   if (ev.type === 'gold' || ev.type === 'milestones') hooks.onEffect?.('coin', ev);
   if (ev.type === 'record' || ev.type === 'badge' || ev.type === 'trial' || ev.type === 'contract') hooks.onEffect?.('fanfare', ev);
 }
