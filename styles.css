@@ -888,3 +888,17 @@ h2.ico-h { display: flex; }
 .tf-arrow { font-size: 1.6rem; color: var(--accent, #facc15); }
 @keyframes tf-grow { 0% { transform: scale(.7); filter: brightness(2.5) blur(2px); opacity: 0; } 60% { transform: scale(1.08); filter: brightness(1.6); opacity: 1; } 100% { transform: scale(1); filter: none; } }
 @media (prefers-reduced-motion: reduce) { .tf-new { animation: none; } }
+
+/* Dengang mod nu */
+.race-track { width: 100%; height: auto; display: block; border-radius: 8px; margin: 6px 0; }
+.racer { transform: translateX(var(--x)); }
+.racer.go { animation: race-run var(--dur) linear both; }
+@keyframes race-run { from { transform: translateX(0); } to { transform: translateX(var(--x)); } }
+.tn-result { font-weight: 700; margin: 4px 0 8px; }
+.tn-result.go { animation: tn-reveal .5s ease-out both; animation-delay: var(--dur); }
+@keyframes tn-reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tn-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.tn-then { color: #94a3b8; } .tn-now { color: var(--accent, #facc15); }
+.tn-empty { padding: 8px 0; }
+@media (prefers-reduced-motion: reduce) { .racer.go, .tn-result.go { animation: none; } }
+.rv-race { width: min(100%, 360px); margin: 10px auto 0; text-align: left; }

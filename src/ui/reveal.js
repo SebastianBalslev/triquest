@@ -2,6 +2,7 @@
 import { html, h, raw } from './dom.js';
 import { miniCard, milestoneText } from './components.js';
 import { heroFigure } from './art/heroFigure.js';
+import { thenNowCard } from './thenNow.js';
 import { countUp, wait } from './fx.js';
 import { rarityName } from '../game/cards.js';
 import { levelFor } from '../config/game.js';
@@ -71,6 +72,8 @@ function slide(ev, game) {
       return html`<div class="rv-big coin">🪙</div><div class="rv-kicker">Guld</div><div class="rv-title rv-gold"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span></div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} guld</div>`;
     case 'cells':
       return html`<div class="rv-big">🧭</div><div class="rv-kicker">Udforsket</div><div class="rv-title"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span> felter</div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} nye felter</div>`;
+    case 'thenNow':
+      return html`<div class="rv-kicker">Dengang mod nu</div><div class="rv-title">${ev.item.race.name}</div><div class="rv-race">${raw(thenNowCard(ev.item))}</div>`;
     case 'appearance': {
       const fig = (st, cls) => heroFigure({ animate: false, outfit: st.outfit, scale: { upper: st.build, legs: st.build }, legendAura: st.aura, suit: game.style?.color && !game.style.color.startsWith('url') ? game.style.color : game.settings.avatarColor ?? '#3b4a7a', classId: game.class.id, label: st.name }).replace('class="hero-figure', `class="hero-figure ${cls}`);
       return html`<div class="rv-kicker">Forvandling!</div><div class="rv-title">${ev.to.name}</div>

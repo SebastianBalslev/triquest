@@ -66,6 +66,18 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
   const knownTrials = new Set(snap.trials ?? []);
   for (const t of game.trials.results) if (!knownTrials.has(t.activityId) && !(t.start < gameStart)) events.push({ type: 'trial', trial: t });
 
+  // Efter en ny rekord eller bestået prøvelse i en af kapløbets discipliner: vis "Dengang mod nu".
+  const raceFor = { 'run-5k': 'run5k', 'swim-400': 'swim400', 'bike-20min': 'bike20', run5k: 'run5k', css: 'swim400', ftp: 'bike20' };
+  const raceIds = new Set();
+  for (const e of events) {
+    if (e.type === 'record') raceIds.add(raceFor[e.record?.def?.id]);
+    if (e.type === 'trial') raceIds.add(raceFor[e.trial.test?.id]);
+  }
+  for (const id of raceIds) {
+    const item = (game.thenNow ?? []).find((t) => t.race.id === id && t.ready);
+    if (item) events.push({ type: 'thenNow', item });
+  }
+
   for (const b of game.bosses.history) {
     const key = `${b.key}:${b.boss.id}`;
     const before = snap.bosses?.[key];

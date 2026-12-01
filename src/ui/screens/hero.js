@@ -19,6 +19,7 @@ import { offerInfo } from '../../game/unlocks.js';
 import { heroFigure } from '../art/heroFigure.js';
 import { gearIcon, slotIcon, bikeIcon } from '../art/gearIcons.js';
 import { uiIcon, coin } from '../art/uiIcons.js';
+import { thenNowPanel, shareThenNow } from '../thenNow.js';
 
 export const HERO_TABS = [['helt', 'karakter', 'Karakter'], ['vaerksted', 'vaerksted', 'Værksted'], ['faerdigheder', 'faerdigheder', 'Færdigheder'], ['butik', 'butik', 'Butik'], ['kister', 'kister', 'Kister'], ['badges', 'badges', 'Badges'], ['trofaeer', 'trofaeer', 'Trofæer']];
 export const ADVENTURE_TABS = [['eventyr', 'bosser', 'Bosser'], ['proevelser', 'proevelser', 'Prøvelser'], ['udforsker', 'udforsker', 'Udforsker']];
@@ -199,9 +200,12 @@ function inventorySection(game) {
     ${raw(materialsPanel(game))}`;
 }
 
-/** Egenskaber: egenskaber, underklasse og seneste prøvelser. */
+const tnView = { race: null };
+
+/** Egenskaber: dengang mod nu, egenskaber, underklasse og seneste prøvelser. */
 function attributesSection(game) {
-  return html`<section class="panel">
+  return html`${raw(thenNowPanel(game, tnView.race))}
+    <section class="panel">
       <h2>Egenskaber</h2>
       ${game.attributes.map((a) => h`<div class="attr">
         <div class="attr-top"><span class="ico-h">${raw(uiIcon(a.id, 20))} <b>${a.name}</b></span><span class="num"><b>${a.value}</b>${a.bonus ? h` <span class="attr-bonus">(+${a.bonus} fra prøvelser)</span>` : ''}</span></div>
@@ -381,6 +385,12 @@ function openSlotModal(game, slotId, actions) {
 
 export function bindHero(root, actions, rerender, game = null) {
   bindSegments(root, rerender);
+  root.querySelectorAll('[data-tn]').forEach((b) => b.addEventListener('click', () => { tnView.race = b.dataset.tn; rerender(); }));
+  root.querySelector('[data-tn-replay]')?.addEventListener('click', () => {
+    const card = root.querySelector('#then-now .tn-card');
+    card?.querySelectorAll('.go').forEach((el) => { el.classList.remove('go'); void el.getBoundingClientRect(); el.classList.add('go'); });
+  });
+  if (game) root.querySelector('[data-tn-share]')?.addEventListener('click', async () => { const ok = await shareThenNow(game); if (!ok) toast('Ikke nok data at dele endnu'); });
   if (game) root.querySelectorAll('[data-slot-pick]').forEach((b) => b.addEventListener('click', () => openSlotModal(game, b.dataset.slotPick, actions)));
   root.querySelectorAll('[data-equip]').forEach((b) => b.addEventListener('click', () => actions.equip(b.dataset.equip)));
   root.querySelectorAll('[data-unequip]').forEach((b) => b.addEventListener('click', () => actions.unequip(b.dataset.unequip)));
