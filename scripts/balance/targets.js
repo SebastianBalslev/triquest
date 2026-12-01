@@ -12,6 +12,7 @@ export const TARGETS = {
   capBeforeWeek: 20, capShare: 0.5, capWindow: 3, // udstyrsbonus når loftet (≥ halvdelen af turene, gns. over 3 uger) før uge 20
   pphRatio: 2, // elites point pr. time højst 2 × nybegynderens
   comebackWeeks: 2, comebackShare: 0.7, // efter en skadespause: point pr. time tilbage på 70 % inden for 2 uger
+  noRewardWeeks: 2, // mere end så mange uger i træk (med træning) uden nogen belønning
   pauseWeeks: 3, // så mange uger i træk uden træning er en pause (fx skade) og tæller ikke med i reglerne om fremdrift
   motionistUnlockWeek: 30, motionistUnlockShare: 0.9, // Motionisten må ikke have låst ≥ 90 % op i uge 30 (ellers intet nyt i sidste tredjedel)
 };
@@ -57,6 +58,18 @@ export const RULES = [
         const paused = pausedWeeks(run.weeks, T.pauseWeeks);
         const r = longestRun(run.weeks.slice(1).filter((m) => !paused.has(m.week)), (m) => m.unlocks === 0);
         return r.best > T.noUnlockWeeks ? [w(r.best > 2 * T.noUnlockWeeks ? 'red' : 'yellow', this.id, run, `${r.best} uger i træk uden noget nyt (udstyr, område, færdighed, badge eller niveau) – til uge ${r.end}.`)] : [];
+      });
+    },
+  },
+  {
+    id: 'no-reward', text: 'Uger uden nogen belønning',
+    check(runs, T) {
+      // Belønning = niveau, delbelønning, kiste, badge, boss, kontrakt, rekord eller ny oplåsning (ikke det almindelige guld pr. kort).
+      return runs.flatMap((run) => {
+        if (run.weeks.every((m) => m.rewards == null)) return [];
+        const paused = pausedWeeks(run.weeks, T.pauseWeeks);
+        const r = longestRun(run.weeks.slice(1).filter((m) => !paused.has(m.week)), (m) => (m.rewards ?? 1) === 0);
+        return r.best > T.noRewardWeeks ? [w(r.best > 2 * T.noRewardWeeks ? 'red' : 'yellow', this.id, run, `${r.best} uger i træk uden nogen belønning (niveau, delbelønning, kiste, badge, boss, kontrakt, rekord eller oplåsning) – til uge ${r.end}.`)] : [];
       });
     },
   },

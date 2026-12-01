@@ -125,6 +125,10 @@ test('advarselsreglerne udløses korrekt på konstruerede data', () => {
   assert.ok(rules([fakeRun('ujaevn', (w) => ({ areas: Array(5).fill('x'), pph: w > 28 && w <= 30 ? 50 : 120 }), { injury })]).has('comeback'));
   assert.ok(!rules([fakeRun('ujaevn', (w) => ({ areas: Array(5).fill('x'), pph: w > 28 && w <= 30 ? 110 : 120 }), { injury })]).has('comeback'));
   assert.ok(TARGETS.idleGoldWeeks > 0);
+  // Uger uden nogen belønning: 3 uger i træk → gul; 2 → ingen; pauser tæller ikke
+  assert.ok(rules([fakeRun('motionist', (w) => ({ areas: Array(5).fill('x'), rewards: w >= 20 && w < 23 ? 0 : 1 }))]).has('no-reward'));
+  assert.ok(!rules([fakeRun('motionist', (w) => ({ areas: Array(5).fill('x'), rewards: w >= 20 && w < 22 ? 0 : 1 }))]).has('no-reward'));
+  assert.ok(!rules([fakeRun('motionist', (w) => ({ areas: Array(5).fill('x'), rewards: w >= 20 && w < 24 ? 0 : 1, hours: w >= 20 && w < 24 ? 0 : 5 }))]).has('no-reward'));
   // Motionisten: ≥ 90 % låst op i uge 30 → gul advarsel; under 90 % → ingen
   const full = () => ({ areas: Array(5).fill('x'), shopUnlocked: 1, bikes: Array(4).fill('b'), skills: { learned: 24, free: 0 } });
   const mu = evaluate([fakeRun('motionist', full)]).filter((x) => x.rule === 'motionist-unlock');

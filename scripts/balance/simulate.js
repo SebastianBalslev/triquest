@@ -80,6 +80,13 @@ export function weekMetrics(game, player, { week, ws, prev }) {
   }
   m.events = ev;
   m.unlocks = ev.filter((e) => !e.startsWith('Start')).length;
+  // Belønninger ud over det almindelige guld pr. kort (til reglen "uger uden nogen belønning").
+  m.rewardCounts = {
+    chests: m.chests.earned, bosses: m.bosses.defeated, contracts: m.contracts.completed, badges: m.badges,
+    records: game.gold.ledger.filter((l) => l.kind === 'record').length, milestones: game.milestones?.list?.length ?? 0, level: m.level,
+  };
+  const special = ev.filter((e) => /^(Område|Cykel|Underklasse|Første episke|Færdigheder)/.test(e)).length;
+  m.rewards = prev ? Object.keys(m.rewardCounts).reduce((s, k) => s + Math.max(0, m.rewardCounts[k] - (prev.rewardCounts?.[k] ?? 0)), 0) + special : 1;
   return m;
 }
 
