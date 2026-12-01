@@ -33,6 +33,24 @@ export function stableWeeks(activities, cfg = TOWN.residents) {
   return [...weeks.entries()].filter(([, w]) => w.n >= cfg.minActivities || w.sec / 3600 >= cfg.minHours).map(([ws]) => ws).sort((a, b) => a - b);
 }
 
+/** Uger i december–februar med mindst minActivities aktiviteter (aktiviteter efter startdatoen). */
+export function winterWeeks(activities, cfg = TOWN.winterDecor) {
+  const weeks = new Map();
+  for (const a of activities) {
+    const ws = startOfWeek(a.start);
+    weeks.set(ws, (weeks.get(ws) ?? 0) + 1);
+  }
+  return [...weeks.entries()].filter(([ws, n]) => n >= cfg.minActivities && cfg.months.includes(new Date(ws + 3 * 86400000).getMonth())).map(([ws]) => ws).sort((a, b) => a - b);
+}
+
+/** Vinterpynten: overførte vinteruger + denne sæsons. Vises kun om vinteren. */
+export function winterDecor(activities, carriedWeeks = 0, season = 'winter', cfg = TOWN.winterDecor) {
+  const seasonWeeks = winterWeeks(activities, cfg).length;
+  const weeks = carriedWeeks + seasonWeeks;
+  const count = Math.min(cfg.pieces.length, weeks);
+  return { weeks, seasonWeeks, count, pieces: cfg.pieces.slice(0, count), next: cfg.pieces[count] ?? null, visible: season === 'winter' };
+}
+
 /** Byens tal for denne sæson (træning efter startdatoen). */
 export function townStats(activities, { restDays = [], bricks = 0, cells = 0, badges = 0, upgrades = 0 } = {}, cfg = TOWN) {
   const km = (sport) => activities.filter((a) => a.sport === sport).reduce((s, a) => s + (a.distance ?? 0), 0) / 1000;
@@ -162,13 +180,15 @@ export function buildTown(ctx, cfg = TOWN) {
     return { ...lv, quarter: b.quarter, quarterOpen: open.has(b.quarter), unlocked: open.has(b.quarter) && lv.level >= 1 };
   });
   const weeks = stableWeeks(ctx.activities, cfg.residents);
+  const time = townTime(ctx.now, cfg);
   return {
     stats, season, buildings, extras, quarters,
     monuments: monuments(ctx.bossHistory, ctx.trials, carried.monuments ?? []),
     residents: residents(weeks, carried.stableWeeks ?? 0, cfg.residents),
     figures: townFigures(ctx.activities, ctx.now, cfg),
     badgeList: ctx.badgeList ?? [],
-    ...townTime(ctx.now, cfg),
+    winter: winterDecor(ctx.activities, carried.winterWeeks ?? 0, time.season, cfg.winterDecor),
+    ...time,
   };
 }
 
@@ -177,6 +197,7 @@ export function carryTown(town) {
   return {
     stats: Object.fromEntries(Object.entries(town.stats).filter(([k]) => !ABSOLUTE.has(k))),
     stableWeeks: town.residents.stableWeeks,
+    winterWeeks: town.winter?.weeks ?? 0,
     monuments: town.monuments.map(({ id, kind, name, color }) => ({ id, kind, name, color })),
   };
 }

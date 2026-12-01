@@ -63,6 +63,12 @@ export function renderTown(game) {
           : h`<p class="small muted">Låses op på niveau ${q.level}. Her kommer ${list.map((b) => b.building.name.toLowerCase()).join(' og ')}.</p>`}
       </section>`;
     })}
+    ${t.winter ? h`<section class="panel">
+      <div class="panel-head"><h2>Vinterpynt</h2><span class="pill tiny">${t.winter.count} af ${TOWN.winterDecor.pieces.length}</span></div>
+      <p class="small muted">Hver uge med mindst ${TOWN.winterDecor.minActivities} aktiviteter i december–februar pynter byen lidt mere. ${t.winter.visible ? 'Pynten står i byen hele vinteren.' : 'Pynten er pakket væk og kommer frem igen til vinter.'}</p>
+      ${t.winter.count ? h`<p class="small">${t.winter.pieces.map((p) => p.name).join(' · ')}</p>` : ''}
+      ${t.winter.next ? h`<p class="tiny muted">Næste: ${t.winter.next.name}</p>` : h`<p class="tiny muted">Al vinterpynten er hængt op.</p>`}
+    </section>` : ''}
     <section class="panel">
       <h2>Torvet</h2>
       ${t.monuments.length ? h`<ul class="history-list">${t.monuments.map((m) => h`<li><span style="background:${m.color};width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:8px"></span><span style="flex:1">${m.kind === 'boss' ? 'Statue' : 'Monument'}: ${m.name}</span></li>`)}</ul>`

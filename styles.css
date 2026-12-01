@@ -937,3 +937,7 @@ h2.ico-h { display: flex; }
 @keyframes party-fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(100px) rotate(540deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rv-party i { animation: none; top: 30px; } }
 .town-svg .crane-load { animation: crane 3s ease-in-out infinite alternate; } @keyframes crane { to { transform: translateY(-8px); } } @media (prefers-reduced-motion: reduce) { .town-svg .crane-load { animation: none; } }
+.town-svg .winter-star { animation: twinkle 2.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.town-svg .firework { animation: twinkle 1.6s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .town-svg .winter-star, .town-svg .firework { animation: none; } }

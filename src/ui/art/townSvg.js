@@ -240,6 +240,27 @@ export function townSvg(town, { grow = new Set(), small = false, interactive = t
     return s ? `<g class="ornaments">${s}</g>` : '';
   };
 
+  // Vinterpynt i Centrum (kun om vinteren), i fast rækkefølge fra src/config/town.js. Koordinater er felter i Centrum.
+  const dot = (x, y, r, c) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r}" fill="${c}"/>`;
+  const LIGHTS = ['#facc15', '#ef4444', '#22c55e', '#38bdf8'];
+  const WINTER = {
+    lyskaede: (qx, qy) => { const p = [iso(qx + 2, qy + 2, 16), iso(qx + 4, qy + 2, 16), iso(qx + 4, qy + 4, 16)]; return `<path d="M${pts(p).replace(/ /g, ' L')}" stroke="#475569" stroke-width=".8" fill="none"/>` + Array.from({ length: 10 }, (_, i) => { const t = i / 9, [a, b] = t < 0.5 ? [p[0], p[1]] : [p[1], p[2]], u = t < 0.5 ? t * 2 : (t - 0.5) * 2; return dot(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 1.5, 1.3, LIGHTS[i % 4]); }).join(''); },
+    juletrae: (qx, qy) => { const [x, y] = iso(qx + 2.6, qy + 2.6); return `<path d="M${r1(x)} ${r1(y - 30)} l-7 11 h4 l-6 9 h5 l-6 9 h20 l-6 -9 h5 l-6 -9 h4 z" fill="#166534"/><rect x="${r1(x - 1.5)}" y="${r1(y - 1)}" width="3" height="3" fill="#78350f"/>` + [[-3, -17], [3, -12], [-4, -7], [4, -4]].map(([dx, dy], i) => dot(x + dx, y + dy, 1.4, LIGHTS[i])).join('') + dot(x, y - 31, 2, '#fde047'); },
+    lanterner: (qx, qy) => [[0.3, 2.05], [1.4, 2.05], [4.6, 2.05], [5.6, 2.05]].map(([gx, gy]) => lamp(qx + gx, qy + gy)).join(''),
+    snemand: (qx, qy) => { const [x, y] = iso(qx + 1.7, qy + 3.85); return dot(x, y - 3, 4, '#f8fafc') + dot(x, y - 9.5, 3, '#f8fafc') + `<path d="M${r1(x)} ${r1(y - 9.5)} h3" stroke="#f97316" stroke-width="1.2"/><rect x="${r1(x - 2.5)}" y="${r1(y - 15)}" width="5" height="3" fill="#111827"/>`; },
+    skoejtebane: (qx, qy) => { const [x, y] = iso(qx + 5.0, qy + 2.5); return `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="16" ry="7" fill="#bae6fd" stroke="#f8fafc" stroke-width="1.5"/><path d="M${r1(x - 6)} ${r1(y - 1)} q6 3 12 -1" stroke="#e0f2fe" stroke-width="1" fill="none"/>` + dot(x - 3, y - 4, 1.6, '#ef4444') + dot(x + 5, y - 2, 1.6, '#2563eb'); },
+    julemarked: (qx, qy) => [0.2, 0.75, 1.3].map((gx, i) => box(qx + gx, qy + 2.15, 0.35, 0.25, 6, '#a16207', { roof: i % 2 ? '#f8fafc' : '#dc2626' })).join(''),
+    sneskulptur: (qx, qy) => { const [x, y] = iso(qx + 3.6, qy + 0.6); return `<path d="M${r1(x - 6)} ${r1(y)} q0 -10 6 -14 q6 4 6 14 z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width=".8"/>` + dot(x, y - 16, 3, '#f1f5f9'); },
+    kane: (qx, qy) => { const [x, y] = iso(qx + 3.5, qy + 5.3); return `<path d="M${r1(x - 8)} ${r1(y)} h12 q3 0 3 -3 M${r1(x - 7)} ${r1(y - 1)} v-5 h9 v5" stroke="#b91c1c" stroke-width="2" fill="#dc2626"/><path d="M${r1(x + 9)} ${r1(y - 3)} h6 M${r1(x + 10)} ${r1(y - 3)} v3 M${r1(x + 14)} ${r1(y - 3)} v3 M${r1(x + 15)} ${r1(y - 3)} l2 -4 M${r1(x + 16)} ${r1(y - 6)} l2 -2 M${r1(x + 16)} ${r1(y - 6)} l-1 -2" stroke="#92400e" stroke-width="1.4" fill="none"/>`; },
+    gloegg: (qx, qy) => box(qx + 2.15, qy + 4.55, 0.35, 0.3, 7, '#7f1d1d', { roof: '#facc15' }),
+    stjerne: (qx, qy) => { const [x, y] = iso(qx + 3, qy + 3, 78); return `<path class="winter-star" d="M${r1(x)} ${r1(y - 6)} l1.8 4 4.2 .4 -3.2 2.8 1 4.2 -3.8 -2.2 -3.8 2.2 1 -4.2 -3.2 -2.8 4.2 -.4z" fill="#fde047"/>`; },
+    snefort: (qx, qy) => [0, 0.3, 0.6].map((d) => box(qx + 5.1 + d * 0.5, qy + 3.6, 0.14, 0.14, 4 + (d === 0.3 ? 2 : 0), '#f8fafc', { roof: '#e2e8f0' })).join(''),
+    lyshjerte: (qx, qy) => { const [x, y] = iso(qx + 2.4, qy + 0.6, 10); return `<rect x="${r1(x - 0.5)}" y="${r1(y)}" width="1" height="10" fill="#475569"/><path d="M${r1(x)} ${r1(y)} c-6 -4 -6 -10 0 -7 c6 -3 6 3 0 7z" fill="none" stroke="#f43f5e" stroke-width="1.6"/>`; },
+    karrusel: (qx, qy) => { const [x, y] = iso(qx + 0.7, qy + 3.6); return `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="9" ry="4" fill="#fde68a"/><path d="M${r1(x - 9)} ${r1(y - 12)} L${r1(x)} ${r1(y - 18)} L${r1(x + 9)} ${r1(y - 12)} z" fill="#dc2626"/>` + [-6, 0, 6].map((d) => `<path d="M${r1(x + d)} ${r1(y - 12)} v11" stroke="#facc15" stroke-width="1"/>`).join(''); },
+    fyrvaerkeri: (qx, qy) => [[1, 1, 90, '#f472b6'], [5, 5, 96, '#60a5fa']].map(([gx, gy, z, c]) => { const [x, y] = iso(qx + gx, qy + gy, z); return `<g class="firework">${Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return `<path d="M${r1(x + Math.cos(a) * 2)} ${r1(y + Math.sin(a) * 2)} L${r1(x + Math.cos(a) * 7)} ${r1(y + Math.sin(a) * 7)}" stroke="${c}" stroke-width="1.2"/>`; }).join('')}</g>`; }).join(''),
+  };
+  const winterFor = (qx, qy) => (town.winter?.visible ? (town.winter.pieces ?? []).map((p) => WINTER[p.id]?.(qx, qy) ?? '').join('') : '');
+
   const quarters = (town.quarters ?? [{ id: 'centrum', unlocked: true }]).filter((q) => q.unlocked && (!only || only.includes(q.id)));
   const parts = [];
   const bounds = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
@@ -282,6 +303,8 @@ export function townSvg(town, { grow = new Set(), small = false, interactive = t
         inner += ornamentsFor(b, gx, gy);
         parts.push(wrap(b, inner, gx, gy));
       }
+      const w = winterFor(qx, qy);
+      if (w) parts.push(`<g class="winter-decor" aria-label="Vinterpynt: ${town.winter.pieces.map((p) => p.name).join(', ')}">${w}</g>`);
     } else {
       // Temaet: vand i Havnen, bakker i Bjergkvarteret, sand og hav ved Stranden
       for (let gx = 0; gx < 6; gx++) ground.push(tile(qx + gx, qy + 2, '#525c6b'));

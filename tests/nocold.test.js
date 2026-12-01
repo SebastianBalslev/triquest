@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { migrateNoCold, migrateSnapshotNoCold } from '../src/game/migrations.js';
 import { equippedAt, inventory, EMPTY_PLAYER } from '../src/game/gear.js';
 import { resolveStyle } from '../src/game/chests.js';
-import { computeAttributes } from '../src/game/character.js';
+import { computeAttributes, discipline } from '../src/game/character.js';
+import { DISCIPLINE } from '../src/config/attributes.js';
 import { buildTown } from '../src/game/town.js';
 import { BOSSES } from '../src/config/bosses.js';
 import { GEAR } from '../src/config/gear.js';
@@ -80,4 +81,21 @@ test('Siden sidst-øjebliksbilledet omdøbes, så intet vises som nyt', () => {
   const snap = { badges: ['frostrune', 'morgenfugl'], town: { v: 2, levels: { isbad: 2 }, construction: ['isbad:2'] } };
   assert.deepEqual(migrateSnapshotNoCold(snap), { badges: ['boelgebryder', 'morgenfugl'], town: { v: 2, levels: { havnebad: 2 }, construction: ['havnebad:2'] } });
   assert.equal(migrateSnapshotNoCold(null), null);
+});
+
+test('Disciplin: kun uger efter startdatoen tæller fuldt – forhistorien giver højst 30 point', () => {
+  const WS = new Date(2025, 0, 6, 8).getTime();
+  const week = (w) => Array.from({ length: 3 }, (_, i) => ({ sport: 'run', start: WS + w * 7 * 86400000 + i * 86400000, duration: 1800 }));
+  const acts = Array.from({ length: 100 }, (_, w) => week(w)).flat();
+  const start = WS + 90 * 7 * 86400000; // 90 ugers forhistorie, 10 uger efter start
+  const val = (ctx) => computeAttributes({ records: [], activities: acts, ...ctx }).find((a) => a.id === 'discipline').value;
+  assert.equal(DISCIPLINE.historyMax, 30);
+  assert.equal(val({ gameStart: start }), Math.round(11 * Math.sqrt((30 / 11) ** 2 + 10)), 'forhistorie højst 30 + 10 nye uger');
+  assert.equal(val({ gameStart: WS + 200 * 7 * 86400000 }), 30, 'kun forhistorie: 30');
+  assert.equal(val({ gameStart: WS }), 99);
+  // Overførte uger fra tidligere sæsoner tæller fuldt og trækkes fra forhistorien
+  const d = discipline(acts, start, 40);
+  assert.deepEqual([d.weeks, d.pre], [50, 50]);
+  assert.equal(Math.round(d.value), Math.round(11 * Math.sqrt((30 / 11) ** 2 + 50)));
+  assert.match(d.detail, /50 uger med stabil træning · forhistorie 50 uger \(højst 30 point\)/);
 });

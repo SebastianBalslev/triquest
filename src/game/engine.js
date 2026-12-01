@@ -320,7 +320,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     player,
     gear: { equipped: equippedAt(player, now), inventory: inventory(player, now), coupon: activeCoupon(player) },
     workshop: { ...shop, shoes: shoeWear(shop, inventory(player, now)) },
-    attributes: computeAttributes({ load: { current: acwr(daily, now, firstDay) }, records: recordBoard(records.board), aerobic, activities: enriched, trialBonus: trialAttributeBonus(trials) }),
+    attributes: computeAttributes({ load: { current: acwr(daily, now, firstDay) }, records: recordBoard(records.board), aerobic, activities: enriched, trialBonus: trialAttributeBonus(trials), gameStart, carriedWeeks: carry?.town?.stableWeeks ?? 0 }),
     chests: { list: chests, unopened: chests.filter((c) => !c.opened) },
     style: resolveStyle(player),
     cosmetics: ownedCosmetics(player),

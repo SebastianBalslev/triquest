@@ -71,6 +71,7 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     construction: [...(game.town?.buildings ?? []), ...(game.town?.extras ?? []).filter((x) => x.unlocked)].filter((b) => b.construction).map((b) => `${b.id}:${b.level}`),
     branches: Object.fromEntries((game.town?.buildings ?? []).filter((b) => b.branch).map((b) => [b.id, b.branch.name])),
     appearance: game.appearance?.stage.name ?? null,
+    winterDecor: game.town?.winter?.count ?? 0,
     attrs: Object.fromEntries((game.attributes ?? []).map((x) => [x.id, x.value])),
   };
   // Oplåsninger i ugen (til tidslinjen og advarslen "intet nyt at låse op")
@@ -93,6 +94,7 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     for (const q of m.quarters) if (!prev.quarters?.includes(q)) ev.push(`Bykvarter: ${q}`);
     for (const n of m.parties) if (!prev.parties?.includes(n)) ev.push(`Byfest: ${n} indbyggere`);
     if (m.townOrn > (prev.townOrn ?? 0)) ev.push(`Bypynt: +${m.townOrn - (prev.townOrn ?? 0)}`);
+    for (const p of (game.town?.winter?.pieces ?? []).slice(prev.winterDecor ?? 0)) ev.push(`Vinterpynt: ${p.name}`);
     for (const c of m.construction) if (!prev.construction?.includes(c)) ev.push(`Byggeplads: ${m.townTiers[c.split(':')[0]]}`);
     if (m.appearance && m.appearance !== prev.appearance) ev.push(`Udseende: ${m.appearance}`);
   } else {
@@ -107,7 +109,7 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     records: game.gold.ledger.filter((l) => l.kind === 'record').length, milestones: game.milestones?.list?.length ?? 0, level: m.level,
   };
   const special = ev.filter((e) => /^(Område|Cykel|Underklasse|Første episke|Færdigheder|By:|Ny bygning|Byretning|Bykvarter|Byfest|Bypynt|Udseende)/.test(e)).length;
-  m.townNews = ev.filter((e) => /^(By:|Ny bygning|Byretning|Bykvarter|Byfest|Bypynt|Byggeplads)/.test(e)).length;
+  m.townNews = ev.filter((e) => /^(By:|Ny bygning|Byretning|Bykvarter|Byfest|Bypynt|Byggeplads|Vinterpynt)/.test(e)).length;
   m.rewards = prev ? Object.keys(m.rewardCounts).reduce((s, k) => s + Math.max(0, m.rewardCounts[k] - (prev.rewardCounts?.[k] ?? 0)), 0) + special : 1;
   return m;
 }

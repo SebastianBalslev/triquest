@@ -8,3 +8,6 @@ export const ATTRIBUTES = [
   { id: 'discipline', name: 'Disciplin', icon: '📅', text: 'Antal uger med stabil træning (mindst 3 aktiviteter eller 3 timer).' },
 ];
 export const ATTRIBUTE_MAX = 99;
+// Disciplin = factor × √(stabile uger). Kun uger efter spillets startdato (og overførte uger fra tidligere sæsoner)
+// tæller fuldt; forhistorien (træning før start) giver højst historyMax point.
+export const DISCIPLINE = { factor: 11, historyMax: 30 };

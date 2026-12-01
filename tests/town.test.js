@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, T0, DAYMS } from './helpers.js';
-import { townStats, requirements, buildingLevel, monuments, townFigures, townTime, buildTown, carryTown, addStats, ornaments, lightRestDays, stableWeeks, residents, chooseTownBranch, migrateCarried } from '../src/game/town.js';
+import { townStats, requirements, buildingLevel, monuments, townFigures, townTime, buildTown, carryTown, addStats, ornaments, lightRestDays, stableWeeks, residents, chooseTownBranch, migrateCarried, winterWeeks, winterDecor } from '../src/game/town.js';
 import { TOWN, buildingById } from '../src/config/town.js';
 import { computeGame } from '../src/game/engine.js';
 import { carryFromGame } from '../src/game/finale.js';
 import { makeSnapshot, diffEvents } from '../src/game/events.js';
+import { townSvg } from '../src/ui/art/townSvg.js';
 
 const WEEK = 7 * DAYMS;
 const swim = buildingById('svoem');
@@ -131,7 +132,7 @@ test('"Siden sidst": nye byggetrin, kvarterer og byfester', () => {
   assert.ok(evs.some((e) => e.type === 'townParty' && e.n === 50));
   const { town, ...old } = makeSnapshot(g1);
   assert.ok(!diffEvents(old, g2).some((e) => e.type === 'town'), 'gammelt snapshot uden by');
-  assert.deepEqual(Object.keys(carryTown(g2.town)), ['stats', 'stableWeeks', 'monuments']);
+  assert.deepEqual(Object.keys(carryTown(g2.town)), ['stats', 'stableWeeks', 'winterWeeks', 'monuments']);
 });
 
 test('byggeplads halvvejs mod næste trin (der sker noget mellem trinene)', () => {
@@ -140,4 +141,33 @@ test('byggeplads halvvejs mod næste trin (der sker noget mellem trinene)', () =
   assert.equal(at(33).construction, true, '13 af 25 km mod trin 3');
   assert.equal(buildingLevel(swim, swim.req[6], 'half').construction, false, 'trin 5 uden retning: intet byggeri');
   assert.equal(TOWN.constructionAt, 0.5);
+});
+
+test('vinterpynt: uger med 3+ aktiviteter i dec.–feb., fast rækkefølge, kun synlig om vinteren', () => {
+  const W = new Date(2026, 11, 7, 8).getTime(); // mandag i december
+  const week = (w, n, base = W) => Array.from({ length: n }, (_, i) => act({ id: `w${base}-${w}-${i}`, sport: 'run', distance: 5000, start: base + w * WEEK + i * DAYMS }));
+  const dec = [...week(0, 3), ...week(1, 2), ...week(2, 4)]; // uge 2 har kun 2 aktiviteter
+  assert.equal(winterWeeks(dec).length, 2);
+  assert.equal(winterWeeks(week(0, 5, new Date(2026, 2, 2, 8).getTime())).length, 0, 'marts tæller ikke');
+  const d = winterDecor(dec, 0, 'winter');
+  assert.deepEqual(d.pieces.map((p) => p.id), TOWN.winterDecor.pieces.slice(0, 2).map((p) => p.id));
+  assert.equal(d.next.id, TOWN.winterDecor.pieces[2].id);
+  assert.equal(winterDecor(dec, 0, 'summer').visible, false);
+  assert.equal(winterDecor(dec, 3, 'winter').count, 5, 'overført fra tidligere sæsoner');
+  assert.equal(winterDecor([], 99).count, TOWN.winterDecor.pieces.length);
+  // I motoren: kun aktiviteter efter startdatoen, overføres ved Ny sæson+ og vises igen næste vinter
+  const settings = { raceDate: W + 300 * DAYMS, raceDistance: 'half', createdAt: W + 7 * DAYMS };
+  const g = computeGame(dec, settings, W + 3 * WEEK);
+  assert.equal(g.town.winter.count, 1, 'uge 1 ligger før startdatoen');
+  const carried = carryTown(g.town);
+  assert.equal(carried.winterWeeks, 1);
+  const next = buildTown({ activities: [], restDays: [], raceDistance: 'half', now: new Date(2027, 11, 20).getTime(), level: 1, carried });
+  assert.deepEqual([next.winter.count, next.winter.visible], [1, true]);
+  const svg = townSvg(next);
+  assert.ok(svg.includes('winter-decor'));
+  assert.ok(!townSvg(buildTown({ activities: [], restDays: [], raceDistance: 'half', now: new Date(2027, 6, 20).getTime(), level: 1, carried })).includes('winter-decor'), 'ikke om sommeren');
+  // Siden sidst
+  const g1 = computeGame(dec.slice(0, 3), settings, W + 8 * DAYMS);
+  const evs = diffEvents(makeSnapshot(g1), computeGame(dec, settings, W + 3 * WEEK));
+  assert.deepEqual(evs.find((e) => e.type === 'town')?.winter, [TOWN.winterDecor.pieces[0].name]);
 });

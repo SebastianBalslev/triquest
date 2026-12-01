@@ -82,6 +82,27 @@ export const TOWN = {
   // Indbyggere: start + perStableWeek pr. uge med stabil træning (mindst minActivities ture eller minHours timer).
   residents: { start: 10, perStableWeek: 4, minActivities: 3, minHours: 3, milestones: [50, 100, 250, 500, 1000], chest: 'rare' },
   figures: { days: 7, max: 6 },
+  // Vinterpynt: hver uge med mindst minActivities aktiviteter i december–februar (efter startdatoen) giver næste stykke
+  // pynt i fast rækkefølge. Pynten vises kun om vinteren, overføres ved Ny sæson+ og kommer igen næste vinter.
+  winterDecor: {
+    months: [11, 0, 1], minActivities: 3,
+    pieces: [
+      { id: 'lyskaede', name: 'Lyskæde over torvet' },
+      { id: 'juletrae', name: 'Juletræ på torvet' },
+      { id: 'lanterner', name: 'Lanterner langs vejene' },
+      { id: 'snemand', name: 'Snemand' },
+      { id: 'skoejtebane', name: 'Skøjtebane' },
+      { id: 'julemarked', name: 'Julemarked' },
+      { id: 'sneskulptur', name: 'Sneskulptur' },
+      { id: 'kane', name: 'Kane med rensdyr' },
+      { id: 'gloegg', name: 'Gløggbod' },
+      { id: 'stjerne', name: 'Stjerne over byen' },
+      { id: 'snefort', name: 'Snebold-fort' },
+      { id: 'lyshjerte', name: 'Lysende hjerte' },
+      { id: 'karrusel', name: 'Julekarrusel' },
+      { id: 'fyrvaerkeri', name: 'Nytårsfyrværkeri' },
+    ],
+  },
   seasons: { winter: [11, 0, 1], spring: [2, 3, 4], summer: [5, 6, 7], autumn: [8, 9, 10] },
   evening: [18, 22],
   dawn: 6,
