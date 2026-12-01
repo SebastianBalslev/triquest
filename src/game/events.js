@@ -28,6 +28,7 @@ export function makeSnapshot(game, at = game.now) {
     startPack: Boolean(game.startPack),
     materials: { ...(game.materials?.earned ?? {}) },
     milestones: (game.milestones?.list ?? []).map((m) => m.id),
+    appearance: game.appearance?.index ?? 0,
   };
 }
 
@@ -98,6 +99,10 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
   if (restedXp > 0) events.push({ type: 'rested', xp: restedXp });
   if (game.points.total > snap.xp) events.push({ type: 'xp', from: snap.xp, to: game.points.total, fromLevel: snap.level, toLevel: game.points.level });
   if (game.points.level > snap.level) events.push({ type: 'levelUp', from: snap.level, to: game.points.level });
+  // Nyt udseendetrin (forvandling): kun hvis snapshottet kender trinnet
+  if (snap.appearance != null && game.appearance && game.appearance.index > snap.appearance) {
+    events.push({ type: 'appearance', from: game.appearance.stages[snap.appearance], to: game.appearance.stage });
+  }
   if (game.gold.balance > snap.gold) events.push({ type: 'gold', from: snap.gold, to: game.gold.balance });
   // Materialer: kun hvis snapshottet kender dem (ellers ville alt tidligere vises som nyt).
   if (snap.materials && game.materials) {
@@ -122,6 +127,6 @@ export function summary(game) {
 export function emptySnapshot(game) {
   return {
     v: EVENTS.snapshotVersion, at: 0, cardIds: [], level: 1, xp: 0, gold: 0, bosses: {}, badges: [], records: {}, trials: [], cells: 0,
-    contracts: [], chests: [], materials: {}, milestones: [], chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id), startPack: false,
+    contracts: [], chests: [], materials: {}, milestones: [], appearance: 0, chapters: (game.chapters ?? []).filter((c) => c.unlocked).map((c) => c.id), startPack: false,
   };
 }

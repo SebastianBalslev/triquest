@@ -1,6 +1,7 @@
 // "Siden sidst": afspil hændelserne som en sekvens, man trykker sig igennem.
 import { html, h, raw } from './dom.js';
 import { miniCard, milestoneText } from './components.js';
+import { heroFigure } from './art/heroFigure.js';
 import { countUp, wait } from './fx.js';
 import { rarityName } from '../game/cards.js';
 import { levelFor } from '../config/game.js';
@@ -70,6 +71,12 @@ function slide(ev, game) {
       return html`<div class="rv-big coin">🪙</div><div class="rv-kicker">Guld</div><div class="rv-title rv-gold"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span></div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} guld</div>`;
     case 'cells':
       return html`<div class="rv-big">🧭</div><div class="rv-kicker">Udforsket</div><div class="rv-title"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span> felter</div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} nye felter</div>`;
+    case 'appearance': {
+      const fig = (st, cls) => heroFigure({ animate: false, outfit: st.outfit, scale: { upper: st.build, legs: st.build }, legendAura: st.aura, suit: game.style?.color && !game.style.color.startsWith('url') ? game.style.color : game.settings.avatarColor ?? '#3b4a7a', classId: game.class.id, label: st.name }).replace('class="hero-figure', `class="hero-figure ${cls}`);
+      return html`<div class="rv-kicker">Forvandling!</div><div class="rv-title">${ev.to.name}</div>
+        <div class="transform-pair"><div class="tf-before">${raw(fig(ev.from, 'tf-old'))}<span class="tiny muted">${ev.from.name}</span></div><span class="tf-arrow" aria-hidden="true">→</span><div class="tf-after">${raw(fig(ev.to, 'tf-new'))}<span class="tiny">${ev.to.name}</span></div></div>
+        <div class="rv-sub">${ev.to.text}</div>`;
+    }
     case 'milestones':
       return html`<div class="rv-big coin">🎯</div><div class="rv-kicker">Delbelønninger</div><div class="rv-title">${ev.items.length === 1 ? `${Math.round(ev.items[0].frac * 100)} % mod niveau ${ev.items[0].level + 1}` : `${ev.items.length} delmål på niveau-baren`}</div>
         <ul class="rv-milestones">${ev.items.slice(-8).map((m) => h`<li><span>${Math.round(m.frac * 100)} % mod niveau ${m.level + 1}</span><b>${milestoneText(m.reward)}</b></li>`)}</ul>
@@ -113,7 +120,7 @@ async function animate(root, ev, hooks) {
     bar.style.width = `${(target.current / target.needed) * 100}%`;
   }
   if (ev.type === 'levelUp') hooks.onEffect?.('levelUp', ev);
-  if (ev.type === 'startPack') hooks.onEffect?.('fanfare', ev);
+  if (ev.type === 'startPack' || ev.type === 'appearance') hooks.onEffect?.('fanfare', ev);
   if (ev.type === 'gold' || ev.type === 'milestones') hooks.onEffect?.('coin', ev);
   if (ev.type === 'record' || ev.type === 'badge' || ev.type === 'trial' || ev.type === 'contract') hooks.onEffect?.('fanfare', ev);
 }

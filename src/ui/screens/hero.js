@@ -59,6 +59,19 @@ export function bindSegments(root, rerender) {
 
 const RARITY_COLOR = { common: 'var(--common)', rare: 'var(--rare)', epic: 'var(--epic)', legendary: 'var(--legendary)' };
 
+/** Tidslinje over figurens udseendetrin; kommende trin vises som silhuetter. */
+function appearanceTimeline(game) {
+  const ap = game.appearance;
+  if (!ap) return '';
+  return html`<div class="stage-line" aria-label="Figurens udseendetrin">${ap.stages.map((st, i) => {
+    const reached = i <= ap.index;
+    return h`<div class="stage-step ${reached ? 'reached' : 'future'} ${i === ap.index ? 'current' : ''}" title="${st.name} (niveau ${st.level}): ${st.text}">
+      ${raw(heroFigure({ animate: false, outfit: st.outfit, scale: { upper: st.build, legs: st.build }, legendAura: st.aura, suit: game.style.color && !game.style.color.startsWith('url') ? game.style.color : game.settings.avatarColor ?? '#3b4a7a', classId: game.class.id, silhouette: !reached, label: reached ? st.name : `Kommende trin: ${st.name}` }))}
+      <span class="tiny">${reached ? st.name.replace(/en$/, '') : '???'}</span><span class="tiny muted">niv. ${st.level}</span></div>`;
+  })}</div>
+  ${ap.next ? h`<p class="tiny muted" style="text-align:center;margin:4px 0 0">Næste udseende: <b>${ap.next.name}</b> på niveau ${ap.next.level}.</p>` : h`<p class="tiny muted" style="text-align:center;margin:4px 0 0">Du har nået det sidste udseende: ${ap.stage.name}.</p>`}`;
+}
+
 /** Figuren: håndtegnet SVG, hvor hvert stykke udstyr ses på kroppen. */
 function figure(game) {
   const eq = game.gear.equipped;
@@ -67,6 +80,7 @@ function figure(game) {
   return heroFigure({
     equipped: eq, suit: game.style.color && !game.style.color.startsWith('url') ? game.style.color : game.settings.avatarColor ?? '#3b4a7a',
     classId: game.class.id, hat: game.style.ids?.hat ?? null, auras,
+    outfit: game.appearance?.stage.outfit, scale: game.appearance?.scale, legendAura: game.appearance?.stage.aura ?? null,
     label: `Din figur med ${n} ${n === 1 ? 'stykke' : 'stykker'} udstyr${auras.length ? ' og aura fra ' + auras.map((x) => x.name).join(', ') : ''}`,
   });
 }
@@ -140,6 +154,7 @@ export function renderCharacter(game) {
         <div class="slot-col">${SLOTS.slice(3).map((s) => slotTile(game, s))}${bikeTile(game)}</div>
       </div>
       <p class="tiny muted hero-hint">Tryk på en plads for at tage udstyr på eller af.</p>
+      ${raw(appearanceTimeline(game))}
       <div class="hero-meta">
         <h1 style="margin:0">${game.settings.playerName || game.class.name}${game.prestige ? h` <span class="prestige" title="Prestige ${game.prestige}">${raw(uiIcon('prestige', 18))}${game.prestige > 1 ? ` ×${game.prestige}` : ''}</span>` : ''}</h1>
         ${game.style.title ? h`<div class="hero-title">« ${game.style.title} »</div>` : ''}

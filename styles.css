@@ -871,3 +871,20 @@ h2.ico-h { display: flex; }
 .xp-marks-legend .got { color: var(--accent, #facc15); }
 .rv-milestones { list-style: none; padding: 0; margin: 12px auto 0; max-width: 280px; text-align: left; }
 .rv-milestones li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+
+/* Figuren vokser */
+.stage-line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.stage-step { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4px 2px; border-radius: 10px; }
+.stage-step .hero-figure { max-width: 46px; max-height: 92px; }
+.stage-step.current { background: var(--surface-2); outline: 1px solid var(--accent, #facc15); }
+.stage-step .tiny { line-height: 1.15; }
+.hero-figure.silhouette { filter: brightness(0) saturate(0); opacity: .35; }
+.hero-figure.silhouette .aura { display: none; }
+.transform-pair { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0; }
+.transform-pair > div { display: flex; flex-direction: column; align-items: center; }
+.transform-pair .hero-figure { max-width: 96px; max-height: 190px; }
+.tf-old { opacity: .55; filter: grayscale(.6); }
+.tf-new { animation: tf-grow 1.4s ease-out both; }
+.tf-arrow { font-size: 1.6rem; color: var(--accent, #facc15); }
+@keyframes tf-grow { 0% { transform: scale(.7); filter: brightness(2.5) blur(2px); opacity: 0; } 60% { transform: scale(1.08); filter: brightness(1.6); opacity: 1; } 100% { transform: scale(1); filter: none; } }
+@media (prefers-reduced-motion: reduce) { .tf-new { animation: none; } }

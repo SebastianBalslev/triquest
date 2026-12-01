@@ -119,7 +119,28 @@ let lastEquipped = null;
 /**
  * Tegn figuren. opts = { equipped: { slot: { uid, gear } }, suit, classId, hat (kosmetik-id), auras: [{aura,name}], animate }
  */
-export function heroFigure({ equipped = {}, suit = '#3b4a7a', classId = 'allrounder', hat = null, auras = [], animate = true, label = 'Din figur' } = {}) {
+// Standardtøj pr. udseendetrin (bruges kun, hvor der ikke er udstyr på).
+const GOLD = '#facc15';
+const OUTFITS = {
+  jogging: (c) => ({
+    torso: torso('#9ca3af') + `<path d="M84 90 Q100 80 116 90 L112 96 H88 Z" fill="#6b7280"/><rect x="84" y="150" width="32" height="14" rx="5" fill="#6b7280" opacity=".55"/><path d="M96 98 v20 M104 98 v20" stroke="#e5e7eb" stroke-width="1.6"/>`,
+    sleeves: sleeves('#9ca3af', true),
+    shorts: `<path d="M72 176 H128 L124 258 H104 L100 200 L96 258 H76 Z" fill="#6b7280"/><path d="M78 250 h18 M104 250 h18" stroke="#4b5563" stroke-width="3"/>`,
+    shoes: '#94a3b8',
+  }),
+  tee: (c) => ({ torso: torso(c) + `<path d="M86 92 Q100 100 114 92" stroke="${shade(c, -0.3)}" stroke-width="2.5" fill="none"/>`, sleeves: sleeves(c, false), shorts: shorts('#334155'), shoes: '#3b82f6' }),
+  tritop: (c) => ({ torso: torso(c), sleeves: '', shorts: shorts(), shoes: '#0ea5e9' }),
+  trisuit: (c) => ({ ...BODY.trisuit(c), sleeves: '', headband: true, shoes: '#f43f5e' }),
+  legend: (c) => {
+    const t = BODY.trisuit(c);
+    return { torso: t.torso + `<path d="M68 106 L72 178 M132 106 L128 178" stroke="${GOLD}" stroke-width="2.5"/><path d="M86 90 Q100 106 114 90" stroke="${GOLD}" stroke-width="2.5" fill="none"/>`,
+      shorts: t.shorts + `<path d="M74 210 H96 M104 210 H126" stroke="${GOLD}" stroke-width="2.5"/>`, sleeves: '', headband: true, gold: true, shoes: GOLD };
+  },
+};
+const headband = (gold) => `<path d="M76 44 Q100 36 124 44 V50 Q100 42 76 50 Z" fill="${gold ? GOLD : '#ef4444'}"/><path d="M122 46 l9 6 l-3 2 z" fill="${gold ? GOLD : '#ef4444'}"/>`;
+const scaleX = (k) => (Math.abs(k - 1) < 1e-3 ? '' : `transform="translate(100 0) scale(${k} 1) translate(-100 0)"`);
+
+export function heroFigure({ equipped = {}, suit = '#3b4a7a', classId = 'allrounder', hat = null, auras = [], animate = true, label = 'Din figur', outfit = 'tritop', scale = { upper: 1, legs: 1 }, legendAura = null, silhouette = false } = {}) {
   const now = Object.fromEntries(Object.entries(equipped).map(([k, v]) => [k, v.uid]));
   const fresh = new Set(animate && lastEquipped ? Object.keys(now).filter((k) => now[k] !== lastEquipped[k]) : []);
   if (animate) lastEquipped = now;
@@ -134,9 +155,12 @@ export function heroFigure({ equipped = {}, suit = '#3b4a7a', classId = 'allroun
   // Grundlag + våddragt
   const ws = swim?.type === 'wetsuit' ? wetsuit(swim.color) : null;
   const bodyArt = body ? BODY[body.type]?.(body.color) ?? BODY.trisuit(body.color) : null;
-  const suitTorso = bodyArt?.torso ?? ws?.torso ?? torso(suit);
-  const suitShorts = bodyArt?.shorts ?? ws?.shorts ?? shorts();
-  const feetInner = feet ? (FEET[feet.type] ?? FEET.shoe)(feet.color) : shoes('#64748b', { stripe: '#cbd5e1' });
+  const base = OUTFITS[outfit]?.(suit) ?? OUTFITS.tritop(suit); // udseendetrinnets standardtøj
+  const suitTorso = bodyArt?.torso ?? ws?.torso ?? base.torso;
+  const suitShorts = bodyArt?.shorts ?? ws?.shorts ?? base.shorts;
+  const baseSleeves = !bodyArt && !ws ? base.sleeves : '';
+  const feetInner = feet ? (FEET[feet.type] ?? FEET.shoe)(feet.color) : shoes(base.shoes ?? '#64748b', { stripe: '#e2e8f0' });
+  const allAuras = legendAura ? [{ aura: legendAura, name: 'Legende' }, ...auras] : auras;
   const swimInner = swim && swim.type !== 'wetsuit' ? SWIM[swim.type]?.(swim.color) ?? '' : '';
   const handSwim = swim && (swim.type === 'buoy' || swim.type === 'fins');
   const headInner = head ? (HEAD[head.type] ?? HEAD.cap)(head.color) : '';
@@ -144,27 +168,32 @@ export function heroFigure({ equipped = {}, suit = '#3b4a7a', classId = 'allroun
   const accInner = acc ? ACC[acc.type]?.(acc.color) ?? '' : '';
   const accBehind = acc && acc.type === 'shades';
 
-  return `<svg class="hero-figure${auras.length ? ' has-aura' : ''}" viewBox="38 4 124 290" role="img" aria-label="${label}">
+  return `<svg class="hero-figure${allAuras.length ? ' has-aura' : ''}${silhouette ? ' silhouette' : ''}" viewBox="38 4 124 290" role="img" aria-label="${label}">
     <defs>
       <radialGradient id="hf-floor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
       <linearGradient id="nordlys" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#34d399"/></linearGradient>
     </defs>
-    ${auras.map((a, i) => `<ellipse class="aura" cx="100" cy="160" rx="${78 + i * 8}" ry="${128 + i * 8}" fill="none" stroke="${a.aura}" stroke-width="3.5" style="--d:${i * 0.4}s"/>`).join('')}
+    ${allAuras.map((a, i) => `<ellipse class="aura" cx="100" cy="160" rx="${78 + i * 8}" ry="${128 + i * 8}" fill="none" stroke="${a.aura}" stroke-width="3.5" style="--d:${i * 0.4}s"/>`).join('')}
     <ellipse cx="100" cy="286" rx="64" ry="10" fill="url(#hf-floor)"/>
-    ${ws ? part('swim', ws.legs) : legs()}
-    ${part('body', suitShorts) || suitShorts}
-    ${part('feet', feetInner)}
-    ${ws ? ws.arms : arms()}
-    ${body ? part('body', suitTorso) : ws ? part('swim', suitTorso) : suitTorso}
-    ${bodyArt?.over ? part('body', bodyArt.over) : ''}
-    ${emblem(classId, body?.color ?? suit)}
-    ${bodyArt?.sleeves ? part('body', bodyArt.sleeves) : ''}
-    ${acc && acc.type === 'strap' ? part('acc', accInner) : ''}
-    ${acc && acc.type === 'gelbelt' ? part('acc', accInner) : ''}
-    ${hands}
-    ${acc && (acc.type === 'watch' || acc.type === 'bottle') ? part('acc', accInner) : ''}
-    ${handSwim ? part('swim', swimInner) : ''}
+    <g class="fig-legs" ${scaleX(scale.legs)}>
+      ${ws ? part('swim', ws.legs) : legs()}
+      ${body ? part('body', suitShorts) : suitShorts}
+      ${feet ? part('feet', feetInner) : feetInner}
+    </g>
+    <g class="fig-upper" ${scaleX(scale.upper)}>
+      ${ws ? ws.arms : arms()}
+      ${body ? part('body', suitTorso) : ws ? part('swim', suitTorso) : suitTorso}
+      ${bodyArt?.over ? part('body', bodyArt.over) : ''}
+      ${emblem(classId, base.gold && !body ? '#a16207' : body?.color ?? suit)}
+      ${bodyArt?.sleeves ? part('body', bodyArt.sleeves) : baseSleeves}
+      ${acc && acc.type === 'strap' ? part('acc', accInner) : ''}
+      ${acc && acc.type === 'gelbelt' ? part('acc', accInner) : ''}
+      ${hands}
+      ${acc && (acc.type === 'watch' || acc.type === 'bottle') ? part('acc', accInner) : ''}
+      ${handSwim ? part('swim', swimInner) : ''}
+    </g>
     ${HEAD_SVG}
+    ${base.headband && !head && !hatInner && swim?.type !== 'hood' ? headband(base.gold) : ''}
     ${swim?.type === 'hood' ? part('swim', swimInner) : ''}
     ${accBehind ? part('acc', accInner) : ''}
     ${part('head', headInner)}

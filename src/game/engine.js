@@ -31,6 +31,7 @@ import { prognosisFromGame, prepFromGame, finaleState } from './finale.js';
 import { gameStartOf, isPrehistory } from './startpack.js';
 import { computeMaterials } from './materials.js';
 import { applyRested } from './rested.js';
+import { appearanceFor } from './appearance.js';
 import { levelMilestones, currentMilestones } from './milestones.js';
 import { simulateWorkshop, shoeWear, exchangedBolts } from './workshop.js';
 import { subclassEffects, setEffects, setCounts, activeSets, subclassAt, merchantOffer, merchantMaterials } from './unlocks.js';
@@ -340,6 +341,7 @@ export function computeGame(rawActivities, settingsIn = {}, now = Date.now(), ex
     first: pre[0]?.start ?? null,
     last: pre.at(-1)?.start ?? null,
   };
+  game.appearance = appearanceFor(game.points.level, game.attributes);
   game.startPack = player.startPack ?? null;
   game.prestige = player.prestige ?? 0;
   game.races = player.races ?? [];
