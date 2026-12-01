@@ -9,20 +9,27 @@ const WS = new Date(2026, 10, 23).getTime(); // mandag
 const at = (day, h = 8) => WS + day * 86400000 + h * 3600000;
 const END = WS + 8 * 86400000;
 
-test('Isdragen heler 15 %, hvis du ikke svømmer i 3 dage', () => {
-  const swim = (day, min) => ({ id: `s${day}`, sport: 'swim', start: at(day), duration: min * 60, waterTemp: 4 });
-  // 10 min mandag, ingen svøm tir–tor (3 dage) → heler 15 % af 20 = 3 min; 5 min fredag
-  const r = evaluateBoss(boss('isdragen'), [swim(0, 10), swim(4, 5)], [], 1, { weekStart: WS, now: END });
-  assert.equal(r.healed, 3);
-  assert.equal(r.damage, 12);
-  const noGap = evaluateBoss(boss('isdragen'), [swim(0, 10), swim(2, 5), swim(4, 5)], [], 1, { weekStart: WS, now: END });
+test('Dybets Kraken heler 15 %, hvis du ikke svømmer i 3 dage', () => {
+  const swim = (day, min, subSport = 'pool') => ({ id: `s${day}`, sport: 'swim', subSport, start: at(day), duration: min * 60 });
+  // 40 min mandag, ingen svøm tir–tor (3 dage) → heler 15 % af 100 = 15 min; 30 min fredag
+  const r = evaluateBoss(boss('kraken'), [swim(0, 40), swim(4, 30, 'openwater')], [], 1, { weekStart: WS, now: END });
+  assert.equal(r.healed, 15);
+  assert.equal(r.damage, 55);
+  const noGap = evaluateBoss(boss('kraken'), [swim(0, 40), swim(2, 30), swim(4, 30, 'openwater')], [], 1, { weekStart: WS, now: END });
   assert.equal(noGap.healed, 0);
-  assert.equal(noGap.damage, 20);
+  assert.equal(noGap.damage, 100);
   assert.ok(noGap.defeated);
+  assert.equal(boss('kraken').months, undefined, 'ingen månedsbegrænsning');
 });
 
-test('Isdragen heler ikke for dagen i dag (den er ikke slut endnu)', () => {
-  const r = evaluateBoss(boss('isdragen'), [{ sport: 'swim', start: at(0), duration: 600, waterTemp: 4 }], [], 1, { weekStart: WS, now: at(3, 7) });
+test('Odderen: svømmeture over 2 km gør dobbelt skade', () => {
+  const o = boss('odderen');
+  const r = evaluateBoss(o, [{ id: 'a', sport: 'swim', start: at(0), distance: 1500, duration: 1800 }, { id: 'b', sport: 'swim', start: at(2), distance: 2500, duration: 3000 }], [], 1, { weekStart: WS, now: END });
+  assert.equal(r.damage, 1500 + 5000);
+});
+
+test('Dybets Kraken heler ikke for dagen i dag (den er ikke slut endnu)', () => {
+  const r = evaluateBoss(boss('kraken'), [{ sport: 'swim', start: at(0), duration: 600 }], [], 1, { weekStart: WS, now: at(3, 7) });
   assert.equal(r.healed, 0, 'tir og ons er kun 2 afsluttede dage');
 });
 
@@ -92,10 +99,10 @@ test('ugeregler: gamle uger tæller alle 3, nye kun den valgte – ellers automa
 
 test('vælg boss: kun ugens bosser og kun én gang', () => {
   const key = weekKey(WS);
-  const c = chooseBoss({}, { key, offeredIds: ['isdragen', 'bakkekongen'] }, 'isdragen', 1);
-  assert.deepEqual(c[key], { id: 'isdragen', at: 1 });
-  assert.throws(() => chooseBoss(c, { key, offeredIds: ['isdragen'] }, 'isdragen', 2), /allerede/);
-  assert.throws(() => chooseBoss({}, { key, offeredIds: ['isdragen'] }, 'hvalrossen', 2), /ikke med/);
+  const c = chooseBoss({}, { key, offeredIds: ['kraken', 'bakkekongen'] }, 'kraken', 1);
+  assert.deepEqual(c[key], { id: 'kraken', at: 1 });
+  assert.throws(() => chooseBoss(c, { key, offeredIds: ['kraken'] }, 'kraken', 2), /allerede/);
+  assert.throws(() => chooseBoss({}, { key, offeredIds: ['kraken'] }, 'odderen', 2), /ikke med/);
   assert.equal(startOfWeek(WS), WS);
 });
 

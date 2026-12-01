@@ -56,18 +56,18 @@ test('uendelig pynt efter trin 10: hver detalje kræver 15 % mere end den forrig
 
 test('præstationsbygninger, kvarterer og byens tal', () => {
   const acts = [
-    act({ sport: 'swim', distance: 1500, start: T0, waterTemp: 6 }), act({ sport: 'swim', distance: 1500, start: T0 + DAYMS, waterTemp: 18 }),
+    act({ sport: 'swim', subSport: 'openwater', distance: 1500, start: T0, waterTemp: 22 }), act({ sport: 'swim', subSport: 'pool', distance: 1500, start: T0 + DAYMS, waterTemp: 4 }),
     act({ sport: 'run', distance: 10000, start: T0 + 2 * DAYMS, ascent: 300 }), act({ sport: 'bike', distance: 40000, start: T0 + 3 * DAYMS, ascent: 700 }),
   ];
   const st = townStats(acts, { restDays: [{ t: 1 }], bricks: 2, cells: 120, badges: 5, upgrades: 1 });
-  assert.deepEqual([st.coldSwims, st.ascentKm, st.bricks, st.cells, st.badges, st.upgrades], [1, 1, 2, 120, 5, 1]);
+  assert.deepEqual([st.openSwims, st.ascentKm, st.bricks, st.cells, st.badges, st.upgrades], [1, 1, 2, 120, 5, 1]);
   const t = (level) => buildTown({ activities: acts, restDays: [], raceDistance: 'half', now: T0 + 4 * DAYMS, level, bricks: 2, cells: 120, badges: 5, upgrades: 1 });
   assert.deepEqual(t(10).quarters.filter((q) => q.unlocked).map((q) => q.id), ['centrum']);
   assert.deepEqual(t(15).quarters.filter((q) => q.unlocked).map((q) => q.id), ['centrum', 'havn']);
   assert.deepEqual(t(40).quarters.filter((q) => q.unlocked).map((q) => q.id), ['centrum', 'havn', 'bjerg', 'strand']);
-  const isbad = (lvl) => t(lvl).extras.find((x) => x.id === 'isbad');
-  assert.equal(isbad(10).unlocked, false, 'Havnen er ikke låst op endnu');
-  assert.deepEqual([isbad(15).unlocked, isbad(15).level], [true, 1]);
+  const havnebad = (lvl) => t(lvl).extras.find((x) => x.id === 'havnebad');
+  assert.equal(havnebad(10).unlocked, false, 'Havnen er ikke låst op endnu');
+  assert.deepEqual([havnebad(15).unlocked, havnebad(15).level, havnebad(15).name], [true, 1, 'Badebro']);
   assert.equal(t(40).extras.find((x) => x.id === 'museum').unlocked, true);
   assert.equal(t(40).extras.find((x) => x.id === 'vandrerhjem').level, 1, '120 felter');
   for (const b of TOWN.extra) assert.ok(TOWN.quarters.some((q) => q.id === b.quarter) && b.req.length === 5 && b.tiers.length === 6, b.id);
@@ -115,7 +115,7 @@ test('motoren: tal lægges sammen over sæsoner; byfest giver en kiste; kun træ
 
 test('statuer, figurer og tid', () => {
   const boss = (id, at) => ({ boss: { id, name: id, color: '#fff' }, defeated: true, defeatedAt: at, counts: true });
-  assert.deepEqual(monuments([boss('isdragen', 3), boss('isdragen', 9)], [{ start: 4, test: { id: 'run5k', name: '5 km' } }], [{ id: 'boss-lavinen' }]).map((m) => m.id), ['boss-lavinen', 'boss-isdragen', 'trial-run5k']);
+  assert.deepEqual(monuments([boss('kraken', 3), boss('kraken', 9)], [{ start: 4, test: { id: 'run5k', name: '5 km' } }], [{ id: 'boss-lavinen' }]).map((m) => m.id), ['boss-lavinen', 'boss-kraken', 'trial-run5k']);
   assert.deepEqual(townFigures([act({ sport: 'run', start: T0 })], T0 + DAYMS), { swim: 0, bike: 0, run: 1 });
   assert.deepEqual(townTime(new Date(2026, 3, 10, 9).getTime()), { season: 'spring', time: 'day' });
 });

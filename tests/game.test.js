@@ -49,13 +49,13 @@ test('3+ hårde dage i træk tømmer energien, hvile fylder den op', () => {
 });
 
 test('bossfilter og skade', () => {
-  const isdragen = BOSSES.find((b) => b.id === 'isdragen');
-  const cold = act({ sport: 'swim', subSport: 'openwater', duration: 900, waterTemp: 4 });
-  const warm = act({ sport: 'swim', duration: 900, waterTemp: 8 });
-  assert.ok(matchesFilter(cold, isdragen.filter));
-  assert.ok(!matchesFilter(warm, isdragen.filter));
-  const r = evaluateBoss(isdragen, [cold, warm, { ...cold, id: 'x', start: cold.start + 1 }], []);
-  assert.equal(r.damage, 30);
+  const kraken = BOSSES.find((b) => b.id === 'kraken');
+  const open = act({ sport: 'swim', subSport: 'openwater', duration: 1800, waterTemp: 4 });
+  const pool = act({ sport: 'swim', subSport: 'pool', duration: 1800, waterTemp: 27 });
+  assert.ok(matchesFilter(open, kraken.filter) && matchesFilter(pool, kraken.filter), 'bassin og åbent vand tæller ens');
+  assert.ok(!matchesFilter(act({ sport: 'run', duration: 1800 }), kraken.filter));
+  const r = evaluateBoss(kraken, [open, pool, { ...open, id: 'x', start: open.start + 1 }, { ...pool, id: 'y', start: pool.start + 2 }], []);
+  assert.equal(r.damage, 120);
   assert.ok(r.defeated);
   const lang = BOSSES.find((b) => b.id === 'langevej');
   const r2 = evaluateBoss(lang, [act({ duration: 3600 }), act({ duration: 7200 })], [], 1);
@@ -68,7 +68,7 @@ test('ugens bosser er deterministiske og respekterer måneder', () => {
   const a = bossesForWeek(july).map((b) => b.id);
   assert.deepEqual(a, bossesForWeek(july).map((b) => b.id));
   assert.equal(a.length, 3);
-  assert.ok(!a.includes('isdragen'));
+  assert.ok(BOSSES.every((b) => !b.months || b.months.every((m) => m >= 1 && m <= 12)));
 });
 
 test('motoren kører på eksempeldata og giver kort, klasse, sæson og badges', () => {
@@ -80,7 +80,7 @@ test('motoren kører på eksempeldata og giver kort, klasse, sæson og badges', 
   assert.ok(['shark', 'rider', 'gazelle', 'allrounder'].includes(g.class.id));
   assert.equal(g.season.id, 'base');
   const earned = g.badges.filter((b) => b.earned).map((b) => b.id);
-  for (const id of ['frostrune', 'morgenfugl', 'bjerggeden']) assert.ok(earned.includes(id), `badge ${id}`);
+  for (const id of ['boelgebryder', 'morgenfugl', 'bjerggeden']) assert.ok(earned.includes(id), `badge ${id}`);
   assert.ok(g.cards.some((c) => c.rarity === 'legendary'));
   assert.ok(g.cards.some((c) => c.rarity === 'common'));
   assert.ok(g.journey.stages.length > 10);

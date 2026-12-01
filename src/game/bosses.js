@@ -5,7 +5,6 @@ import { startOfWeek, startOfDay, weekKey, WEEK, dayKey, addDays } from '../util
 export function matchesFilter(a, filter = {}) {
   if (filter.sports && !filter.sports.includes(a.sport)) return false;
   if (filter.subSports && !filter.subSports.includes(a.subSport)) return false;
-  if (filter.waterTempBelow != null && !(a.waterTemp != null && a.waterTemp < filter.waterTempBelow)) return false;
   if (filter.startHourBefore != null && new Date(a.start).getHours() >= filter.startHourBefore) return false;
   if (filter.zoneMin != null && !((a.zone ?? 0) >= filter.zoneMin)) return false;
   if (filter.zoneMax != null && !(a.zone != null && a.zone <= filter.zoneMax)) return false;
@@ -36,7 +35,7 @@ function abilityFactor(ab, a) {
   switch (ab.type) {
     case 'zoneMultiplier': return a.zone === ab.zone ? ab.mult : 1;
     case 'timeMultiplier': return h < ab.before ? ab.mult : 1;
-    case 'coldMultiplier': return a.sport === 'swim' && a.waterTemp != null && a.waterTemp < ab.below ? ab.mult : 1;
+    case 'distanceMultiplier': return (a.distance ?? 0) >= ab.minMeters ? ab.mult : 1;
     case 'weekendMultiplier': return wd === 0 || wd === 6 ? ab.mult : 1;
     case 'minDuration': return (a.duration ?? 0) >= ab.minutes * 60 ? 1 : 0;
     default: return 1;

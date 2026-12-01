@@ -8,7 +8,7 @@ const ICONS = {
   power: '<circle cx="12" cy="12" r="5" fill="none" stroke="#fb923c" stroke-width="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3" stroke="#fb923c" stroke-width="2.2" stroke-linecap="round"/>',
   water: '<path d="M2 9c3-3 5 3 8 0s5 3 8 0 3-1 4 0M2 15c3-3 5 3 8 0s5 3 8 0 3-1 4 0" stroke="#38bdf8" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
   heart: '<path d="M12 21C5 16 2 12 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 4-3 8-10 13z" fill="#ef4444"/><path d="M5 11h3l2-3 2 6 2-3h4" stroke="#fff" stroke-width="1.6" fill="none" stroke-linejoin="round"/>',
-  cold: '<path d="M12 2v20M3 7l18 10M21 7L3 17" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/><path d="M9 3l3 3 3-3M9 21l3-3 3 3" stroke="#7dd3fc" stroke-width="1.6" fill="none"/>',
+  discipline: '<rect x="3" y="5" width="18" height="16" rx="2" fill="#1e293b" stroke="#a78bfa" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"/><path d="M7 15l2 2 4-4M14 16h3" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
   // Materialer
   bolte: '<path d="M8 3h8l2 4-2 4H8L6 7z" fill="#94a3b8"/><rect x="10" y="11" width="4" height="10" fill="#cbd5e1"/><path d="M10 13h4M10 16h4M10 19h4" stroke="#64748b" stroke-width="1.2"/>',
   kulfiber: '<rect x="3" y="3" width="18" height="18" rx="3" fill="#1f2937"/><path d="M3 9l6-6M3 15L15 3M3 21L21 3M9 21l12-12M15 21l6-6" stroke="#475569" stroke-width="1.6"/>',

@@ -9,7 +9,7 @@ import { generateSampleActivities, sampleSettings } from '../src/data/sample.js'
 import { attachSummaries } from '../src/game/streams.js';
 
 const T = new Date(2026, 10, 10, 8).getTime();
-const ctx = (gold, extra = {}) => ({ gold, level: 10, classId: 'rider', badges: new Set(['frostrune']), ...extra });
+const ctx = (gold, extra = {}) => ({ gold, level: 10, classId: 'rider', badges: new Set(['boelgebryder']), ...extra });
 
 test('guld: andel af point plus bosser, badges og rekorder', () => {
   const g = computeGold({
@@ -66,13 +66,19 @@ test('udstyr virker kun på ture efter, det blev taget på', () => {
   assert.equal(Object.keys(equippedAt(p, T + 3000)).length, 1);
 });
 
-test('udstyrsbetingelser: sportsgren, åbent vand, zone, kulde og tid på dagen', () => {
+test('udstyrsbetingelser: sportsgren, åbent vand, zone, vinter og tid på dagen', () => {
   assert.ok(gearApplies(gearById('vaaddragt'), { sport: 'swim', subSport: 'openwater', start: T }));
   assert.ok(!gearApplies(gearById('vaaddragt'), { sport: 'swim', subSport: 'pool', start: T }));
   assert.ok(gearApplies(gearById('pulsur'), { sport: 'run', zone: 2, start: T }));
   assert.ok(!gearApplies(gearById('pulsur'), { sport: 'run', zone: 4, start: T }));
   assert.ok(gearApplies(gearById('vinterhue'), { sport: 'run', start: new Date(2026, 0, 5).getTime() }));
-  assert.ok(!gearApplies(gearById('vinterhue'), { sport: 'swim', waterTemp: 16, start: new Date(2026, 0, 5).getTime() }), 'varmt vand er ikke koldt');
+  assert.ok(gearApplies(gearById('vinterhue'), { sport: 'swim', waterTemp: 16, start: new Date(2026, 0, 5).getTime() }), 'kun måneden tæller');
+  assert.ok(!gearApplies(gearById('vinterhue'), { sport: 'swim', waterTemp: 4, start: new Date(2026, 5, 5).getTime() }), 'koldt vand om sommeren tæller ikke');
+  assert.ok(gearApplies(gearById('konkurrencebriller'), { sport: 'swim', subSport: 'openwater', start: T }));
+  assert.ok(!gearApplies(gearById('konkurrencebriller'), { sport: 'swim', subSport: 'pool', start: T }));
+  assert.equal(gearById('konkurrencebriller').unlock.badge, 'boelgebryder');
+  assert.ok(gearApplies(gearById('sportsbriller'), { sport: 'run', duration: 95 * 60, start: T }));
+  assert.ok(!gearApplies(gearById('sportsbriller'), { sport: 'run', duration: 60 * 60, start: T }));
   assert.ok(gearApplies(gearById('pandelampe'), { sport: 'run', start: new Date(2026, 5, 5, 5, 30).getTime() }));
   assert.ok(!gearApplies(gearById('pandelampe'), { sport: 'run', start: new Date(2026, 5, 5, 12).getTime() }));
 });

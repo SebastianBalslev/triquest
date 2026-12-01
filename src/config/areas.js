@@ -6,8 +6,8 @@
 export const AREAS = [
   {
     id: 'vadehavet', name: 'Vadehavet', icon: '🌊', color: '#38bdf8', req: null,
-    bosses: ['vadehavet', 'hvalrossen', 'zonemunken', 'morgentrolden', 'isdragen'],
-    text: 'Hvor rejsen begynder: vidder, tidevand og kolde morgener.',
+    bosses: ['vadehavet', 'odderen', 'zonemunken', 'morgentrolden', 'kraken'],
+    text: 'Hvor rejsen begynder: vidder, tidevand og tidlige morgener.',
     chapter: { title: 'Område 1: Vadehavet', text: 'Tidevandet trækker sig tilbage og efterlader en uendelig flade. Her lærer du at holde rytmen – i vandet, på landevejen og i løbeskoene. Spøgelser lurer i tågen, men hver tur gør dig stærkere.' },
   },
   {

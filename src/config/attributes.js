@@ -5,6 +5,6 @@ export const ATTRIBUTES = [
   { id: 'power', name: 'Kraft', icon: '🚴', text: 'Din bedste 20 min på cykel (watt eller fart).' },
   { id: 'water', name: 'Vandfølelse', icon: '🌊', text: 'Din bedste 400 m svømning.' },
   { id: 'heart', name: 'Hjerte', icon: '❤️', text: 'Lav pulsdrift og stigende aerob effektivitet.' },
-  { id: 'cold', name: 'Kuldeskjold', icon: '❄️', text: 'Minutter i vand under 10 °C.' },
+  { id: 'discipline', name: 'Disciplin', icon: '📅', text: 'Antal uger med stabil træning (mindst 3 aktiviteter eller 3 timer).' },
 ];
 export const ATTRIBUTE_MAX = 99;

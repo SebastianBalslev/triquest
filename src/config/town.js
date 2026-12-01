@@ -52,8 +52,8 @@ export const TOWN = {
   ],
   // Præstationsbygninger: låses op af præstationer og ligger i et kvarter.
   extra: [
-    { id: 'isbad', name: 'Isbad og sauna', quarter: 'havn', metric: 'coldSwims', unit: 'svømmeture under 10 °C', scaled: false, req: [1, 6, 15, 30, 50],
-      tiers: ['Lukket', 'Isbadebro', 'Saunatønde', 'Saunahus', 'Vinterbadeklub', 'Havnebad med sauna'] },
+    { id: 'havnebad', name: 'Havnebadet', quarter: 'havn', metric: 'openSwims', unit: 'svømmeture i åbent vand', scaled: false, req: [1, 6, 15, 30, 50],
+      tiers: ['Lukket', 'Badebro', 'Bøjebane', 'Klubhus', 'Åbent vand-klub', 'Havnebad med stævner'] },
     { id: 'vaerksted', name: 'Cykelværkstedet', quarter: 'havn', metric: 'upgrades', unit: 'cykelopgraderinger', scaled: false, req: [1, 4, 10, 18, 28],
       tiers: ['Lukket', 'Værktøjsskur', 'Værksted', 'Værksted med butik', 'Cykelfabrik', 'Mesterværksted'] },
     { id: 'bjergbane', name: 'Bjergbanen', quarter: 'bjerg', metric: 'ascentKm', unit: 'km højdemeter', req: [3, 10, 25, 50, 85],

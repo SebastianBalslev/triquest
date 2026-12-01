@@ -3,7 +3,7 @@
 // slot:     head | body | feet | swim | acc   (cyklen har sit eget værksted: src/config/bikes.js)
 // rarity:   common | rare | epic | legendary (prisen og bonussen stiger)
 // bonus:    { pct, when } – pct lægges til kortets bonusser, når betingelserne i `when` er opfyldt:
-//             sports, subSports, zones (puls-zoner), cold (vand under 10 °C eller vintermåned), minMinutes,
+//             sports, subSports, zones (puls-zoner), winter (vintermåned nov.–feb.), minMinutes,
 //             early (start før kl. 7), late (start kl. 20 eller senere), hasHr, brick
 // consumable: { energy } – engangsudstyr, der bruges med det samme og giver lidt energi (energibaren skal primært
 //             afspejle træning og hvile, så værdierne er små)
@@ -34,7 +34,7 @@ export const GEAR = [
   // Hoved
   { id: 'kasket', slot: 'head', name: 'Løbekasket', icon: '🧢', rarity: 'common', bonus: { pct: 0.03, when: { sports: ['run'] } }, text: '+3 % på løb' },
   { id: 'pandelampe', slot: 'head', name: 'Pandelampe', icon: '🔦', rarity: 'common', bonus: { pct: 0.06, when: { early: true, late: true } }, text: '+6 % på ture før kl. 7 eller efter kl. 20' },
-  { id: 'vinterhue', slot: 'head', name: 'Vinterhue', icon: '🧶', rarity: 'rare', bonus: { pct: 0.08, when: { cold: true } }, text: '+8 % i kulde (vand under 10 °C eller nov.–feb.)' },
+  { id: 'vinterhue', slot: 'head', name: 'Vinterhue', icon: '🧶', rarity: 'rare', bonus: { pct: 0.08, when: { winter: true } }, text: '+8 % i vintermånederne (nov.–feb.)' },
   { id: 'aerohjelm', set: 'tid', slot: 'head', name: 'Aerohjelm', icon: '🪖', rarity: 'rare', bonus: { pct: 0.06, when: { sports: ['bike'] } }, text: '+6 % på cykel' },
   { id: 'laurbaer', slot: 'head', name: 'Gyldne laurbær', icon: '🌿', rarity: 'legendary', bonus: { pct: 0.08, when: {} }, unlock: { badge: 'jernvilje' }, text: '+8 % på alt' },
   // Krop
@@ -51,7 +51,7 @@ export const GEAR = [
   { id: 'pullbuoy', slot: 'swim', name: 'Pull buoy', icon: '🛟', rarity: 'common', bonus: { pct: 0.05, when: { subSports: ['pool'] } }, text: '+5 % på bassinsvømning' },
   { id: 'vaaddragt', set: 'havet', slot: 'swim', name: 'Våddragt', icon: '🤿', rarity: 'rare', bonus: { pct: 0.1, when: { subSports: ['openwater'] } }, text: '+10 % på svøm i åbent vand' },
   { id: 'svoemmefoedder', slot: 'swim', name: 'Svømmefødder', icon: '🐸', rarity: 'rare', bonus: { pct: 0.07, when: { sports: ['swim'] } }, unlock: { classId: 'shark' }, text: '+7 % på svøm' },
-  { id: 'neoprenhaette', slot: 'swim', name: 'Neoprenhætte', icon: '🧊', rarity: 'epic', bonus: { pct: 0.14, when: { sports: ['swim'], cold: true } }, unlock: { badge: 'frostrune' }, text: '+14 % på svøm i koldt vand' },
+  { id: 'konkurrencebriller', slot: 'swim', name: 'Konkurrencebriller', icon: '🥽', rarity: 'epic', bonus: { pct: 0.14, when: { sports: ['swim'], subSports: ['openwater'] } }, unlock: { badge: 'boelgebryder' }, text: '+14 % på svøm i åbent vand' },
   // Tilbehør
   { id: 'pulsbaelte', slot: 'acc', name: 'Pulsbælte', icon: '❤️', rarity: 'common', bonus: { pct: 0.03, when: { hasHr: true } }, text: '+3 % på ture med puls' },
   { id: 'pulsur', slot: 'acc', name: 'Pulsur', icon: '⌚', rarity: 'rare', bonus: { pct: 0.08, when: { zones: [2] } }, text: '+8 % på ture i zone 2' },
@@ -66,7 +66,7 @@ export const GEAR = [
   { id: 'aerobriller', set: 'tid', slot: 'acc', name: 'Aerobriller', icon: '🕶️', rarity: 'rare', bonus: { pct: 0.03, when: { sports: ['bike'] } }, text: '+3 % på cykel' },
   // Områdevarer (sælges, når området er låst op)
   { id: 'skovstav', slot: 'acc', name: 'Skovløberens vandflaske', icon: '🍶', rarity: 'rare', bonus: { pct: 0.06, when: { sports: ['run'], minMinutes: 60 } }, unlock: { area: 'skovene' }, text: '+6 % på løb over 60 min' },
-  { id: 'gletsjerbriller', slot: 'head', name: 'Gletsjerbriller', icon: '🥽', rarity: 'epic', bonus: { pct: 0.08, when: { cold: true } }, unlock: { area: 'alperne' }, text: '+8 % i kulde' },
+  { id: 'sportsbriller', slot: 'head', name: 'Sportsbriller', icon: '🕶️', rarity: 'epic', bonus: { pct: 0.08, when: { minMinutes: 90 } }, unlock: { area: 'alperne' }, text: '+8 % på ture over 90 min' },
   { id: 'lavasokker', slot: 'feet', name: 'Lavasokker', icon: '🧦', rarity: 'epic', bonus: { pct: 0.07, when: { brick: true } }, unlock: { area: 'vulkanoeen' }, text: '+7 % på brick-ture' },
   { id: 'lei-krans', slot: 'head', name: 'Blomsterkrans fra Kona', icon: '🌺', rarity: 'legendary', bonus: { pct: 0.08, when: { sports: ['swim', 'bike', 'run'] } }, unlock: { area: 'kona' }, text: '+8 % på svøm, cykel og løb' },
   // Kun hos den rejsende købmand

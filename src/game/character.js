@@ -1,5 +1,6 @@
 // Figurens egenskaber ud fra træningsdata (+ bonus fra prøvelser). Ren JS.
 import { ATTRIBUTES, ATTRIBUTE_MAX } from '../config/attributes.js';
+import { stableWeeks } from './town.js';
 
 const clamp = (v) => Math.max(1, Math.min(ATTRIBUTE_MAX, Math.round(v)));
 
@@ -16,7 +17,7 @@ export function computeAttributes(ctx) {
   const drift = ctx.aerobic?.drift?.latest?.drift;
   const ef = ctx.aerobic?.run?.ef?.filter((w) => w.value) ?? [];
   const efGain = ef.length >= 2 ? (ef.at(-1).value - ef[0].value) / ef[0].value : 0;
-  const coldMin = ctx.activities.filter((a) => a.sport === 'swim' && a.waterTemp != null && a.waterTemp < 10).reduce((s, a) => s + a.duration / 60, 0);
+  const stable = stableWeeks(ctx.activities).length;
 
   const base = {
     endurance: { v: (ctx.load?.current?.chronicWeekly ?? 0) / 40 + longest * 3, detail: `${Math.round(ctx.load?.current?.chronicWeekly ?? 0)} TRIMP/uge · længste tur ${longest.toFixed(1).replace('.', ',')} t` },
@@ -26,7 +27,8 @@ export function computeAttributes(ctx) {
     // 8:00 på 400 m = 1, 4:20 ≈ 99
     water: { v: s400 ? (480 - s400.value) / 2.2 : 1, detail: s400 ? `400 m: ${Math.floor(s400.value / 60)}:${String(Math.round(s400.value % 60)).padStart(2, '0')}` : 'Ingen 400 m endnu' },
     heart: { v: drift != null ? 30 + (10 - drift) * 4 + efGain * 100 : 1 + efGain * 100, detail: drift != null ? `Pulsdrift ${String(drift).replace('.', ',')} %` : 'Kræver lange ture med puls' },
-    cold: { v: Math.sqrt(coldMin) * 6, detail: `${Math.round(coldMin)} min i vand under 10 °C` },
+    // 1 uge ≈ 11, 12 uger ≈ 38, en hel sæson ≈ 79, 81 uger = 99 (vokser over flere sæsoner)
+    discipline: { v: Math.sqrt(stable) * 11, detail: `${stable} ${stable === 1 ? 'uge' : 'uger'} med stabil træning` },
   };
   return ATTRIBUTES.map((attr) => {
     const b = clamp(base[attr.id].v);

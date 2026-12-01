@@ -189,13 +189,12 @@ export function generateAthlete(profile, { seed = 1, weeks = 52, start = simStar
     const swim = (d, meters, kind = 'easy') => {
       const [h, m] = time();
       const open = kind !== 'css' && month >= 4 && month <= 8 && r.chance(profile.openWater);
-      const winterDip = !open && kind === 'easy' && [0, 1, 11].includes(month) && r.chance(profile.openWater * 0.15);
       let segments;
       if (kind === 'css') { const v4 = f.swim * 1.12 * form, v2 = f.swim * 1.2 * form; segments = [{ sec: 300 / (f.swim * 0.95), hrPct: 0.62, speed: f.swim * 0.95 }, { sec: 400 / v4, hrPct: 0.86, speed: v4 }, { sec: 180, hrPct: 0.6, speed: 0 }, { sec: 200 / v2, hrPct: 0.88, speed: v2 }, { sec: 200 / (f.swim * 0.9), hrPct: 0.6, speed: f.swim * 0.9 }]; }
-      else { const v = f.swim * (open ? 0.92 : 1) * form; const dist = winterDip ? 300 : meters; segments = [{ sec: dist / v, hrPct: open ? 0.62 : 0.68, speed: v }]; }
-      const temp = open || winterDip ? Math.round((sea + r.between(-1, 1)) * 10) / 10 : null;
-      return add({ sport: 'swim', subSport: open || winterDip ? 'openwater' : 'pool', start: at(day(d), h, m), ascent: null, waterTemp: temp ?? 27, name: kind === 'css' ? 'Prøvelse: 400 + 200 m' : 'Svøm' },
-        { segments, route: open || winterDip ? routeFor('swim') : null, temp, hr: true });
+      else { const v = f.swim * (open ? 0.92 : 1) * form; segments = [{ sec: meters / v, hrPct: open ? 0.62 : 0.68, speed: v }]; }
+      const temp = open ? Math.round((sea + r.between(-1, 1)) * 10) / 10 : null;
+      return add({ sport: 'swim', subSport: open ? 'openwater' : 'pool', start: at(day(d), h, m), ascent: null, waterTemp: temp ?? 27, name: kind === 'css' ? 'Prøvelse: 400 + 200 m' : 'Svøm' },
+        { segments, route: open ? routeFor('swim') : null, temp, hr: true });
     };
 
     // Prøvelsesuge: testene køres tidligt i ugen (hvis atleten tager dem).

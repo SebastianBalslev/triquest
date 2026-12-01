@@ -9,7 +9,7 @@
 //              material { material, pct }    – flere af et materiale (fra ture; kildevand fra hviledage)
 //              energyRest { amount }         – ekstra energi på hviledage
 //              energyAfter { amount, when }  – ekstra energi efter ture, der opfylder `when`
-// when: samme betingelser som udstyr (sports, subSports, zones, cold, minMinutes, early …) +
+// when: samme betingelser som udstyr (sports, subSports, zones, winter, minMinutes, minMeters, early …) +
 //       negativeSplit (anden halvdel hurtigst, fra dataserien), minCadence { bike, run }, minAscentPerKm
 // unlock: { mastery: { [sport]: niveau } } – kræver mesterskab i sportsgrenen (se src/config/mastery.js)
 export const SKILL_BRANCHES = [
@@ -23,7 +23,7 @@ export const SKILLS = [
   // Svøm
   { id: 'vandfornemmelse', branch: 'swim', tier: 1, name: 'Vandfornemmelse', icon: '💧', effect: { kind: 'points', pct: 0.02, when: { sports: ['swim'] } }, text: '+2 % point på svøm' },
   { id: 'saelskind', branch: 'swim', tier: 1, name: 'Sælskind', icon: '🦭', effect: { kind: 'material', material: 'neopren', pct: 0.25 }, text: '+25 % neopren' },
-  { id: 'kold-blod', branch: 'swim', tier: 2, name: 'Kold blod', icon: '🧊', effect: { kind: 'gold', pct: 0.3, when: { sports: ['swim'], cold: true } }, text: '+30 % guld ved svøm under 10 °C' },
+  { id: 'lang-vejrtraekning', branch: 'swim', tier: 2, name: 'Lang vejrtrækning', icon: '🫧', effect: { kind: 'gold', pct: 0.3, when: { sports: ['swim'], minMeters: 2000 } }, text: '+30 % guld på svømmeture over 2 km' },
   { id: 'staerk-afslutning', branch: 'swim', tier: 2, name: 'Stærk afslutning', icon: '🏁', effect: { kind: 'points', pct: 0.03, when: { sports: ['swim'], negativeSplit: true } }, text: '+3 % når anden halvdel af svømningen er hurtigst' },
   { id: 'havets-herre', branch: 'swim', tier: 3, name: 'Havets herre', icon: '🌊', effect: { kind: 'points', pct: 0.05, when: { subSports: ['openwater'] } }, text: '+5 % på svøm i åbent vand', unlock: { mastery: { swim: 4 } } },
   { id: 'distancesvoemmer', branch: 'swim', tier: 3, name: 'Distancesvømmer', icon: '🐋', effect: { kind: 'points', pct: 0.04, when: { sports: ['swim'], minMinutes: 45 } }, text: '+4 % på svøm over 45 min', unlock: { mastery: { swim: 4 } } },

@@ -125,16 +125,16 @@ function bikeTile(game) {
     <span class="slot-icon">${raw(bikeIcon({ size: 34 }))}</span><span class="slot-name">Cykel${worn ? ' · slidt' : ''}</span><span class="slot-item">${b.bike.name}</span></a>`;
 }
 
-/** Samlet aktiv udstyrsbonus pr. sportsgren (en tænkt typisk tur – betingelser som kulde/zone vises separat). */
+/** Samlet aktiv udstyrsbonus pr. sportsgren (en tænkt typisk tur – betingelser som vinter/zone vises separat). */
 function gearSummary(game) {
   const items = Object.values(game.gear.equipped).map((e) => e.gear).filter((g) => g.bonus);
   if (!items.length) return h`<p class="small muted">Ingen aktive bonusser. Køb udstyr i butikken, og tag det på.</p>`;
   const perSport = ['swim', 'bike', 'run'].map((sp) => {
-    const general = items.filter((g) => gearApplies(g, { sport: sp, subSport: null, start: Date.UTC(2026, 5, 1, 10), avgHr: 140, zone: 3, duration: 0 }) && !g.bonus.when.subSports && !g.bonus.when.cold && !g.bonus.when.zones && !g.bonus.when.minMinutes && !g.bonus.when.early);
+    const general = items.filter((g) => gearApplies(g, { sport: sp, subSport: null, start: Date.UTC(2026, 5, 1, 10), avgHr: 140, zone: 3, duration: 0 }) && !g.bonus.when.subSports && !g.bonus.when.winter && !g.bonus.when.zones && !g.bonus.when.minMinutes && !g.bonus.when.early);
     const sum = Math.min(GEAR_CAP, general.reduce((s, g) => s + g.bonus.pct, 0));
     return { sp, sum };
   });
-  const conditional = items.filter((g) => g.bonus.when.subSports || g.bonus.when.cold || g.bonus.when.zones || g.bonus.when.minMinutes || g.bonus.when.early || g.bonus.when.hasHr);
+  const conditional = items.filter((g) => g.bonus.when.subSports || g.bonus.when.winter || g.bonus.when.minMeters || g.bonus.when.zones || g.bonus.when.minMinutes || g.bonus.when.early || g.bonus.when.hasHr);
   return h`<div class="gear-sum">${perSport.map(({ sp, sum }) => h`<div class="tile"><div class="v">+${fmtNumber(sum * 100)} %</div><div class="k">${SPORTS[sp].short}</div></div>`)}</div>
     ${conditional.length ? h`<ul class="small cond-list">${conditional.map((g) => h`<li class="cond-item">${raw(gearIcon(g, { size: 22 }))} <span><b>${g.name}</b>: ${g.text}</span></li>`)}</ul>` : ''}
     <p class="tiny muted" style="margin:6px 0 0">Højst +${fmtNumber(GEAR_CAP * 100)} % fra udstyr pr. tur. Udstyr virker kun på ture efter, du har taget det på.</p>`;

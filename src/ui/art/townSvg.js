@@ -151,14 +151,15 @@ export function townSvg(town, { grow = new Set(), small = false, interactive = t
 
   // Præstationsbygningerne (trin 0–5) i kvartererne.
   const EXTRA = {
-    isbad(l, gx, gy) {
-      let s = tile(gx, gy, snow ? '#dbeafe' : '#3b82f6', 2, 2);
+    // Havnebadet: badebro → bøjebane → klubhus → åbent vand-klub (flag og stige) → havnebad med stævner (tribune og startskamler).
+    havnebad(l, gx, gy) {
+      let s = tile(gx, gy, '#3b82f6', 2, 2);
       if (l === 0) return s;
-      s += poly([iso(gx + 0.1, gy + 0.8), iso(gx + 1.9, gy + 0.8), iso(gx + 1.9, gy + 1.2), iso(gx + 0.1, gy + 1.2)], '#a16207');
-      if (l >= 2) s += box(gx + 0.2, gy + 0.2, 0.45, 0.35, 9, '#92400e', { roof: '#78350f' });
-      if (l >= 3) { s += box(gx + 1.2, gy + 0.2, 0.6, 0.5, 14, '#b45309', { roof: snow ? '#f8fafc' : '#7c2d12', windows: 2 }); const [x, y] = iso(gx + 1.5, gy + 0.4, 18); s += `<g class="steam"><circle cx="${r1(x)}" cy="${r1(y)}" r="3" fill="#fff" opacity=".7"/></g>`; }
-      if (l >= 4) s += flag(gx + 0.15, gy + 1.8, '#2563eb') + flag(gx + 1.85, gy + 1.8, '#ef4444');
-      if (l >= 5) s += poly([iso(gx + 0.3, gy + 1.3), iso(gx + 1.4, gy + 1.3), iso(gx + 1.4, gy + 1.85), iso(gx + 0.3, gy + 1.85)], '#bae6fd', 'stroke="#f8fafc" stroke-width="2"') + lamp(gx + 1.6, gy + 1.5);
+      s += poly([iso(gx + 0.1, gy + 0.8), iso(gx + 1.9, gy + 0.8), iso(gx + 1.9, gy + 1.15), iso(gx + 0.1, gy + 1.15)], '#a16207');
+      if (l >= 2) s += Array.from({ length: 6 }, (_, i) => { const [x, y] = iso(gx + 0.25 + i * 0.3, gy + 1.6); return `<circle cx="${r1(x)}" cy="${r1(y - 1)}" r="1.8" fill="${i % 2 ? '#facc15' : '#ef4444'}"/>`; }).join('');
+      if (l >= 3) s += box(gx + 0.2, gy + 0.15, 0.6, 0.5, 13, '#f5e6c8', { roof: '#1d4ed8', windows: 2 });
+      if (l >= 4) s += flag(gx + 1.0, gy + 0.2, '#2563eb') + flag(gx + 1.85, gy + 0.2, '#22c55e') + `<path d="M${pts([iso(gx + 1.6, gy + 1.15), iso(gx + 1.6, gy + 1.15, -6)]).replace(/ /g, ' L')}" stroke="#e2e8f0" stroke-width="1.5"/>`;
+      if (l >= 5) s += box(gx + 1.1, gy + 0.45, 0.8, 0.25, 10, '#cbd5e1', { roof: '#94a3b8' }) + [0.4, 0.8, 1.2].map((dx) => box(gx + dx, gy + 0.85, 0.1, 0.1, 4, '#f8fafc')).join('') + lamp(gx + 0.1, gy + 1.9);
       return s;
     },
     vaerksted(l, gx, gy) {

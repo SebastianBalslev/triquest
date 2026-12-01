@@ -39,7 +39,7 @@ export function townStats(activities, { restDays = [], bricks = 0, cells = 0, ba
   return {
     swimKm: km('swim'), bikeKm: km('bike'), runKm: km('run'),
     restDays: restDays.length + lightRestDays(activities, cfg.lightRest) * cfg.lightRest.weight,
-    coldSwims: activities.filter((a) => a.sport === 'swim' && a.waterTemp != null && a.waterTemp < 10).length,
+    openSwims: activities.filter((a) => a.sport === 'swim' && a.subSport === 'openwater').length,
     ascentKm: activities.filter((a) => a.sport !== 'swim').reduce((s, a) => s + (a.ascent ?? 0), 0) / 1000,
     bricks, cells, badges, upgrades,
   };

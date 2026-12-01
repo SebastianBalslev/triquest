@@ -1,4 +1,6 @@
 // App-tilstand: aktiviteter og indstillinger i IndexedDB, spiltilstanden beregnes ud fra dem.
+import { migrateNoCold, migrateSnapshotNoCold } from '../game/migrations.js';
+import { NO_COLD_VERSION } from '../config/renames.js';
 import { db } from '../data/db.js';
 import { computeGame, DEFAULT_SETTINGS } from '../game/engine.js';
 import { importFiles, dedupe } from '../data/importers/index.js';
@@ -32,6 +34,13 @@ export async function load() {
   const [activities, settings, strava, garmin, player, snapshot] = await Promise.all([db.getAllActivities(), db.get('settings'), db.get('strava'), db.get('garmin'), db.get('player'), db.get('snapshot')]);
   state.snapshot = snapshot ?? null;
   state.player = normalizePlayer(player);
+  // Engangsmigrering: is- og koldtvandssvømning er fjernet (omdøbt udstyr, titel, færdighed, badge og bygning).
+  if ((state.player.noColdV ?? 0) < NO_COLD_VERSION) {
+    state.player = migrateNoCold(state.player);
+    state.snapshot = migrateSnapshotNoCold(state.snapshot);
+    await db.set('player', state.player);
+    if (state.snapshot) await db.set('snapshot', state.snapshot);
+  }
   // De nye bosregler (vælg én boss) gælder fra den uge, hvor spilleren første gang åbner denne version.
   if (state.player.bossRulesFrom == null) {
     state.player = { ...state.player, bossRulesFrom: Date.now() };
@@ -178,7 +187,7 @@ export async function restoreBackup(json) {
   const list = json.activities.map((a) => (byId.has(a.id) ? { ...a, stream: byId.get(a.id) } : a));
   await db.clearStreams();
   await replaceActivities(list);
-  if (json.player) { await db.set('player', json.player); state.player = normalizePlayer(json.player); }
+  if (json.player) { state.player = migrateNoCold(json.player); await db.set('player', state.player); }
   state.settings = { ...DEFAULT_SETTINGS, ...(json.settings ?? {}) };
   await db.set('settings', state.settings);
   recompute();

@@ -2,7 +2,7 @@
 //
 // metric:     'duration' (minutter) | 'distance' (meter) | 'ascent' (meter) | 'count' | 'zoneMinutes' | 'bricks'
 // aggregate:  'sum' (alt i ugen tæller) | 'max' (kun den bedste aktivitet)
-// filter:     sports, subSports, waterTempBelow, startHourBefore, zoneMin, zoneMax, nameMatches (regex-tekst)
+// filter:     sports, subSports, startHourBefore, zoneMin, zoneMax, nameMatches (regex-tekst)
 // hp:         livspoint; ganges med måldistancens skala, hvis scale !== false
 // months:     (valgfri) måneder 1–12, hvor bossen kan dukke op
 // reward:     point for at besejre bossen
@@ -11,7 +11,7 @@
 //   healIfNoSport   { sport, days, pct }   heler pct af HP for hver `days` dage i træk uden sportsgrenen
 //   zoneMultiplier  { zone, mult }         ture i zonen gør mult gange skade
 //   timeMultiplier  { before, mult }       ture, der starter før kl. `before`, gør mult gange skade
-//   coldMultiplier  { below, mult }        svøm i vand under `below` °C gør mult gange skade
+//   distanceMultiplier { minMeters, mult } ture på mindst minMeters meter gør mult gange skade
 //   weekendMultiplier { mult }             ture lørdag/søndag gør mult gange skade
 //   minDuration     { minutes }            kun ture på mindst så mange minutter gør skade
 //   shield          { amount }             de første `amount` skade absorberes (skaleres som HP)
@@ -19,11 +19,11 @@
 //   minBrickMinutes { minutes }            kun bricks på mindst så mange minutter tæller
 export const BOSSES = [
   {
-    id: 'isdragen', name: 'Isdragen', icon: '🐉', color: '#7dd3fc',
-    description: 'Svøm i vand under 5 °C. Hvert minut i det iskolde vand gør skade.',
-    metric: 'duration', aggregate: 'sum', unit: 'min', hp: 20, scale: false,
-    filter: { sports: ['swim'], waterTempBelow: 5 }, months: [11, 12, 1, 2, 3, 4], reward: 250,
-    quote: { start: 'Mit vand er koldt som evigheden. Tør du?', half: 'Grrr … isen revner!', defeat: 'Du … har tæmmet kulden.' },
+    id: 'kraken', name: 'Dybets Kraken', icon: '🦑', color: '#6366f1',
+    description: 'Svøm – i bassin eller åbent vand. Hvert minut i vandet gør skade.',
+    metric: 'duration', aggregate: 'sum', unit: 'min', hp: 100,
+    filter: { sports: ['swim'] }, reward: 200,
+    quote: { start: 'Fra dybet rækker mine arme efter dig …', half: 'Blub! Du slipper fri af mine fangarme!', defeat: 'Dybet … tilhører nu dig.' },
     ability: { type: 'healIfNoSport', sport: 'swim', days: 3, pct: 0.15, text: 'Heler 15 %, hvis du ikke svømmer i 3 dage.' },
   },
   {
@@ -81,12 +81,12 @@ export const BOSSES = [
     ability: { type: 'zoneMultiplier', zone: 5, mult: 2, text: 'Tager kun skade af zone 4–5 – og zone 5 tæller dobbelt.' },
   },
   {
-    id: 'hvalrossen', name: 'Hvalrossen', icon: '🦭', color: '#38bdf8',
-    description: 'Svøm, svøm, svøm. Al svømmedistance i ugen tæller.',
+    id: 'odderen', name: 'Odderen', icon: '🦦', color: '#38bdf8',
+    description: 'Svøm, svøm, svøm. Hver 100 m svømning i ugen gør skade.',
     metric: 'distance', aggregate: 'sum', unit: 'm', hp: 6000,
     filter: { sports: ['swim'] }, reward: 150,
-    quote: { start: 'Svøm med mig, hvis du kan!', half: 'Puh, du er hurtig i vandet!', defeat: 'Du er den nye hersker over havet.' },
-    ability: { type: 'coldMultiplier', below: 10, mult: 2, text: 'Svøm i vand under 10 °C tæller dobbelt.' },
+    quote: { start: 'Kan du følge med mig gennem sivene?', half: 'Hov – du er jo næsten en odder selv!', defeat: 'Du er den nye hersker over åen.' },
+    ability: { type: 'distanceMultiplier', minMeters: 2000, mult: 2, text: 'Svømmeture over 2 km gør dobbelt skade.' },
   },
   // Områdebosser (se src/config/areas.js)
   {

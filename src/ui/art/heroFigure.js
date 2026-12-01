@@ -67,8 +67,6 @@ const HEAD = {
   swimcap: (c) => `<path d="M75 54 Q74 24 100 24 Q126 24 125 54 Q100 46 75 54 Z" fill="${c}"/><path d="M80 38 Q100 28 120 38" stroke="#fff" stroke-width="3" fill="none"/>`,
   climb: (c) => `<path d="M74 50 Q73 22 100 22 Q127 22 126 50 Z" fill="${c}"/><path d="M88 28 l3 9 M100 24 v10 M112 28 l-3 9" stroke="${shade(c, -0.4)}" stroke-width="3" stroke-linecap="round"/>
     <rect x="72" y="47" width="56" height="6" rx="3" fill="${shade(c, -0.3)}"/><path d="M78 53 Q82 80 96 84 M122 53 Q118 80 104 84" stroke="#1f2937" stroke-width="2" fill="none"/>`,
-  glacier: (c) => `<path d="M74 58 H126" stroke="${c}" stroke-width="3"/><circle cx="90" cy="60" r="8" fill="#0f172a" stroke="${c}" stroke-width="2.5"/><circle cx="110" cy="60" r="8" fill="#0f172a" stroke="${c}" stroke-width="2.5"/>
-    <rect x="77" y="54" width="5" height="12" rx="1" fill="#64748b"/><rect x="118" y="54" width="5" height="12" rx="1" fill="#64748b"/><path d="M86 57 h5 M106 57 h5" stroke="#7dd3fc" stroke-width="1.8"/>`,
   lei: (c) => Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1.1 + i * 0.1); const x = 100 + Math.cos(a) * 26, y = 52 + Math.sin(a) * 24; const col = [c, '#facc15', '#fb923c', '#f472b6'][i % 4]; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="${col}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.8" fill="#fff7ed"/>`; }).join(''),
 };
 

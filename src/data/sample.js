@@ -17,7 +17,8 @@ function rng(seed) {
 const MAX_HR = 188;
 const REST_HR = 48;
 // Havtemperatur i Danmark pr. måned (ca.)
-const SEA_TEMP = [3, 2.5, 3, 5, 9, 14, 17, 18, 15, 12, 8, 5];
+const SEA_TEMP = [3, 2.5, 3, 5, 13, 16, 18, 19, 16, 12, 8, 5]; // kun informativ – vises på åbent vand-ture
+const OPEN_WATER_MONTHS = [4, 5, 6, 7, 8]; // maj–september
 // Generiske udgangspunkter (ingen rigtige adresser).
 const PLACES = {
   by: { lat: 56.1572, lon: 10.2107 }, // Aarhus midtby
@@ -205,12 +206,12 @@ export function generateSampleActivities(now = Date.now(), weeks = 10) {
     if (!recovery && w % 2 === 0) {
       run(w, ride.start + ride.duration * 1000 + Math.round(between(4, 12)) * 60000, between(20, 30), 'brick', 'Brick-løb');
     }
-    // Søndag: langtur på løb + (fra oktober) vinterbad/åbent vand
+    // Søndag: langtur på løb + svøm (åbent vand maj–september, ellers bassin)
     const trail = w % 3 === 0;
     run(w, at(day(6), 9, 30), recovery ? 60 : 75 + w * 3, 'easy', trail ? 'Trail i Rold Skov' : 'Lang tur',
       { place: trail ? 'rold' : 'skov', sub: trail ? 'trail' : 'road', ascent: trail ? between(180, 320) : between(40, 120) });
-    if (sea >= 10) swim(w, at(day(6), 14, 0), 1500, 'Havsvøm ved molen', { open: true, temp: Math.round((sea + between(-1, 1)) * 10) / 10 });
-    else swim(w, at(day(6), 8, 0), 300 + Math.round(between(0, 3)) * 100, w % 2 ? 'Isbad i havnen' : 'Vinterbadning med klubben', { open: true, temp: Math.round((sea - 0.8 + between(-0.6, 0.4)) * 10) / 10 });
+    if (OPEN_WATER_MONTHS.includes(month)) swim(w, at(day(6), 14, 0), 1500, 'Havsvøm ved molen', { open: true, temp: Math.round((sea + between(-1, 1)) * 10) / 10 });
+    else swim(w, at(day(6), 10, 0), 1500 + Math.round(between(0, 4)) * 100, 'Søndagssvøm i bassinet');
 
     // En overbelastet periode: ekstra hårde dage i træk i uge 8
     if (w === 8) {

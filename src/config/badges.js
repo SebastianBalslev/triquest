@@ -18,7 +18,6 @@ const cumulative = (list, value, goal) => {
   return { earned: false, progress: [sum, goal] };
 };
 
-const ICE_NAME = /(^|[^a-zæøå])is/i;
 
 function dayStreak(activities, goal) {
   const days = [...new Set(activities.map((a) => dayKey(a.start)))].sort();
@@ -66,9 +65,9 @@ const explorerBadge = (n, name, icon, color) => ({
 
 export const BADGES = [
   {
-    id: 'frostrune', name: 'Frostrune', icon: 'ᚠ', color: '#7dd3fc',
-    description: 'Svøm i vand under 5 °C – eller hav "is" i aktivitetens navn.',
-    check: ({ activities }) => first(activities, (a) => (a.sport === 'swim' && a.waterTemp != null && a.waterTemp < 5) || (a.name && ICE_NAME.test(a.name))),
+    id: 'boelgebryder', name: 'Bølgebryder', icon: '〰', color: '#38bdf8',
+    description: 'Din første svømmetur i åbent vand.',
+    check: ({ activities }) => first(activities, (a) => a.sport === 'swim' && a.subSport === 'openwater'),
   },
   {
     id: 'morgenfugl', name: 'Morgenfugl', icon: '🐦', color: '#fbbf24',

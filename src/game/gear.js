@@ -56,11 +56,8 @@ export function inventory(player, now = Date.now()) {
   return p.purchases.filter((x) => !used.has(x.uid)).map((x) => ({ ...x, gear: gearById(x.gearId), equipped: equippedUids.has(x.uid) })).filter((x) => x.gear);
 }
 
-/** Er det koldt? Vand under 10 °C, eller en vintermåned (nov.–feb.). */
-export function isCold(a) {
-  if (a.sport === 'swim' && a.waterTemp != null) return a.waterTemp < 10;
-  return [10, 11, 0, 1].includes(new Date(a.start).getMonth());
-}
+/** Vintermåned (nov.–feb.)? Kun kalenderen tæller – vandtemperatur har ingen betydning i spillet. */
+export const isWinter = (a) => [10, 11, 0, 1].includes(new Date(a.start).getMonth());
 
 /** Anden halvdel hurtigere end første (fra dataseriens halvdele). */
 export const isNegativeSplit = (a) => Boolean(a.summary?.halves && a.summary.halves.second < a.summary.halves.first);
@@ -79,8 +76,9 @@ export function gearApplies(gear, a) {
   if (w.sports && !w.sports.includes(a.sport)) return false;
   if (w.subSports && !w.subSports.includes(a.subSport)) return false;
   if (w.zones && !w.zones.includes(a.zone)) return false;
-  if (w.cold && !isCold(a)) return false;
+  if (w.winter && !isWinter(a)) return false;
   if (w.minMinutes && (a.duration ?? 0) < w.minMinutes * 60) return false;
+  if (w.minMeters && (a.distance ?? 0) < w.minMeters) return false;
   if (w.hasHr && !a.avgHr) return false;
   if (w.minAscentPerKm != null && (!(a.distance > 0) || ((a.ascent ?? 0) / (a.distance / 1000)) < w.minAscentPerKm)) return false;
   if (w.negativeSplit && !isNegativeSplit(a)) return false;

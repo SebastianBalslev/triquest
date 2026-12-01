@@ -69,14 +69,14 @@ test('guld: kister giver guld, kosmetik koster guld', () => {
 });
 
 test('kosmetik: køb, krav om badge, tag på og af', () => {
-  assert.throws(() => buyCosmetic(EMPTY_PLAYER, 'titel-hvalrossen', 1, { gold: 5000 }), /badge/);
+  assert.throws(() => buyCosmetic(EMPTY_PLAYER, 'titel-boelgebryderen', 1, { gold: 5000 }), /badge/);
   assert.throws(() => buyCosmetic(EMPTY_PLAYER, 'hat-krone', 1, { gold: 100 }), /Mangler/);
-  let p = buyCosmetic(EMPTY_PLAYER, 'titel-hvalrossen', 1, { gold: 5000, badges: new Set(['frostrune']) });
-  assert.throws(() => buyCosmetic(p, 'titel-hvalrossen', 2, { gold: 5000, badges: new Set(['frostrune']) }), /allerede/);
-  p = setStyle(p, 'title', 'titel-hvalrossen');
-  assert.equal(resolveStyle(p).title, 'Hvalrossen');
+  let p = buyCosmetic(EMPTY_PLAYER, 'titel-boelgebryderen', 1, { gold: 5000, badges: new Set(['boelgebryder']) });
+  assert.throws(() => buyCosmetic(p, 'titel-boelgebryderen', 2, { gold: 5000, badges: new Set(['boelgebryder']) }), /allerede/);
+  p = setStyle(p, 'title', 'titel-boelgebryderen');
+  assert.equal(resolveStyle(p).title, 'Bølgebryderen');
   assert.throws(() => setStyle(p, 'hat', 'hat-krone'), /ejer den ikke/);
-  assert.throws(() => setStyle(p, 'hat', 'titel-hvalrossen'), /Forkert type/);
+  assert.throws(() => setStyle(p, 'hat', 'titel-boelgebryderen'), /Forkert type/);
   p = setStyle(p, 'title', null);
   assert.equal(resolveStyle(p).title, null);
 });

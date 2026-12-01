@@ -71,6 +71,7 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     construction: [...(game.town?.buildings ?? []), ...(game.town?.extras ?? []).filter((x) => x.unlocked)].filter((b) => b.construction).map((b) => `${b.id}:${b.level}`),
     branches: Object.fromEntries((game.town?.buildings ?? []).filter((b) => b.branch).map((b) => [b.id, b.branch.name])),
     appearance: game.appearance?.stage.name ?? null,
+    attrs: Object.fromEntries((game.attributes ?? []).map((x) => [x.id, x.value])),
   };
   // Oplåsninger i ugen (til tidslinjen og advarslen "intet nyt at låse op")
   const ev = [];
@@ -85,7 +86,7 @@ export function weekMetrics(game, player, { week, ws, prev }) {
     if (m.gearOwned > prev.gearOwned) ev.push(`Udstyr: +${m.gearOwned - prev.gearOwned}`);
     if (m.shopUnlocked > prev.shopUnlocked + 1e-9) ev.push('Nyt i butikken');
     for (const [id, lvl] of Object.entries(m.town)) {
-      if (!(prev.town?.[id] > 0) && ['isbad', 'vaerksted', 'bjergbane', 'vandrerhjem', 'skiftezone', 'museum'].includes(id)) ev.push(`Ny bygning: ${m.townTiers[id]}`);
+      if (!(prev.town?.[id] > 0) && ['havnebad', 'vaerksted', 'bjergbane', 'vandrerhjem', 'skiftezone', 'museum'].includes(id)) ev.push(`Ny bygning: ${m.townTiers[id]}`);
       else if (lvl > (prev.town?.[id] ?? 0)) ev.push(`By: ${m.townTiers[id]} (trin ${lvl})`);
     }
     for (const [id, name] of Object.entries(m.branches)) if (!prev.branches?.[id]) ev.push(`Byretning: ${name}`);

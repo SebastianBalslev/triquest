@@ -25,13 +25,13 @@ test('ingen ændringer giver ingen hændelser, og uden snapshot heller ingen', (
 test('hændelser kommer i fast rækkefølge: kort, rekorder, prøvelser, bosser, badges, XP, niveau, guld, felter', () => {
   const before = game({ cards: [card('a', 1)] });
   const snap = makeSnapshot(before);
-  const boss = { key: '2026-U48', boss: { id: 'isdragen', name: 'Isdragen' }, damage: 30, defeated: true, current: true };
+  const boss = { key: '2026-U48', boss: { id: 'kraken', name: 'Dybets Kraken' }, damage: 30, defeated: true, current: true };
   const after = game({
     cards: [card('a', 1), card('b', 2, 'epic'), card('c', 3)],
     points: { level: 4, total: 1600 },
     gold: { balance: 180 },
     bosses: { history: [boss] },
-    badges: [{ id: 'frostrune', earned: true }, { id: 'x', earned: false }],
+    badges: [{ id: 'boelgebryder', earned: true }, { id: 'x', earned: false }],
     records: { all: new Map([['run-5k', { value: 1250, previous: { value: 1300 } }]]) },
     trials: { results: [{ activityId: 'b' }] },
     explorer: { total: 80 },

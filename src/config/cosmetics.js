@@ -35,7 +35,7 @@ export const COSMETICS = [
   // Titler
   { id: 'titel-morgenfuglen', kind: 'title', name: 'Morgenfuglen', value: 'Morgenfuglen', rarity: 'common' },
   { id: 'titel-kilometer', kind: 'title', name: 'Kilometerslugeren', value: 'Kilometerslugeren', rarity: 'common' },
-  { id: 'titel-hvalrossen', kind: 'title', name: 'Hvalrossen', value: 'Hvalrossen', rarity: 'rare', unlock: { badge: 'frostrune' } },
+  { id: 'titel-boelgebryderen', kind: 'title', name: 'Bølgebryderen', value: 'Bølgebryderen', rarity: 'rare', unlock: { badge: 'boelgebryder' } },
   { id: 'titel-bjerggeden', kind: 'title', name: 'Bjerggeden', value: 'Bjerggeden', rarity: 'rare', unlock: { badge: 'bjerggeden' } },
   { id: 'titel-dragedraeber', kind: 'title', name: 'Dragedræberen', value: 'Dragedræberen', rarity: 'epic', unlock: { badge: 'dragedraeber' } },
   // Kun fra startpakken (starter: kan ikke købes eller findes i kister)
