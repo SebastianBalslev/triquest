@@ -26,7 +26,7 @@ function grownSinceLastVisit(town) {
 const unitVal = (b, v) => `${fmtNumber(Math.floor(v))} ${b.building.unit}`;
 function status(b) {
   if (b.needsChoice) return 'Vælg retning for at bygge videre';
-  if (b.next) return `Næste: ${b.next.name} – ${unitVal(b, b.value)} / ${fmtNumber(b.next.req)}`;
+  if (b.next) return `${b.construction ? 'Byggeplads · ' : ''}Næste: ${b.next.name} – ${unitVal(b, b.value)} / ${fmtNumber(b.next.req)}`;
   if (b.ornaments) return `Højeste trin · ${b.ornaments.count} pyntedetaljer – næste ved ${fmtNumber(b.req.at(-1) + b.ornaments.next)}`;
   return 'Højeste trin';
 }

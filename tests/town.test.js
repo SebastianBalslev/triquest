@@ -133,3 +133,11 @@ test('"Siden sidst": nye byggetrin, kvarterer og byfester', () => {
   assert.ok(!diffEvents(old, g2).some((e) => e.type === 'town'), 'gammelt snapshot uden by');
   assert.deepEqual(Object.keys(carryTown(g2.town)), ['stats', 'stableWeeks', 'monuments']);
 });
+
+test('byggeplads halvvejs mod næste trin (der sker noget mellem trinene)', () => {
+  const at = (v) => buildingLevel(swim, v, 'half');
+  assert.equal(at(25).construction, false, '5 af 25 km mod trin 3');
+  assert.equal(at(33).construction, true, '13 af 25 km mod trin 3');
+  assert.equal(buildingLevel(swim, swim.req[6], 'half').construction, false, 'trin 5 uden retning: intet byggeri');
+  assert.equal(TOWN.constructionAt, 0.5);
+});

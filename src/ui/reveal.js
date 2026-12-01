@@ -74,9 +74,9 @@ function slide(ev, game) {
     case 'cells':
       return html`<div class="rv-big">🧭</div><div class="rv-kicker">Udforsket</div><div class="rv-title"><span data-from="${ev.from}" data-to="${ev.to}">${fmtNumber(ev.from)}</span> felter</div><div class="rv-sub">+${fmtNumber(ev.to - ev.from)} nye felter</div>`;
     case 'town':
-      return html`<div class="rv-kicker">Træningsbyen vokser</div><div class="rv-title">${ev.upgrades.length === 1 && !ev.ornaments.length ? ev.upgrades[0].tier : 'Nyt i byen'}</div>
+      return html`<div class="rv-kicker">Træningsbyen vokser</div><div class="rv-title">${ev.upgrades.length === 1 && !ev.ornaments.length && !(ev.construction ?? []).length ? ev.upgrades[0].tier : ev.upgrades.length ? 'Nyt i byen' : 'Der bygges i byen'}</div>
         <div class="rv-town">${raw(townSvg(game.town, { grow: new Set([...ev.upgrades, ...ev.ornaments].map((u) => u.id)), interactive: false }))}</div>
-        <ul class="rv-milestones">${ev.upgrades.map((u) => h`<li><span>${u.isNew ? 'Ny bygning: ' : ''}${u.name}</span><b>${u.tier} (trin ${u.to})</b></li>`)}${ev.ornaments.map((o) => h`<li><span>${o.name}</span><b>+${o.count} pynt</b></li>`)}</ul>`;
+        <ul class="rv-milestones">${ev.upgrades.map((u) => h`<li><span>${u.isNew ? 'Ny bygning: ' : ''}${u.name}</span><b>${u.tier} (trin ${u.to})</b></li>`)}${ev.ornaments.map((o) => h`<li><span>${o.name}</span><b>+${o.count} pynt</b></li>`)}${(ev.construction ?? []).map((c) => h`<li><span>Byggeplads: ${c.name}</span><b>${c.next} på vej</b></li>`)}</ul>`;
     case 'townQuarter':
       return html`<div class="rv-kicker">Nyt kvarter</div><div class="rv-title">${ev.quarter.name}</div>
         <div class="rv-town">${raw(townSvg(game.town, { interactive: false }))}</div><div class="rv-sub">Byen udvider sig – nye bygninger kan låses op her.</div>`;

@@ -69,7 +69,7 @@ export const RULES = [
         if (run.weeks.every((m) => m.townNews == null)) return [];
         const paused = pausedWeeks(run.weeks, T.pauseWeeks);
         const r = longestRun(run.weeks.slice(1).filter((m) => !paused.has(m.week)), (m) => (m.townNews ?? 1) === 0);
-        return r.best > T.noTownWeeks ? [w(r.best > 2 * T.noTownWeeks ? 'red' : 'yellow', this.id, run, `${r.best} uger i træk uden noget nyt i byen (trin, bygning, retning, kvarter, pynt eller byfest) – til uge ${r.end}.`)] : [];
+        return r.best > T.noTownWeeks ? [w(r.best > 2 * T.noTownWeeks ? 'red' : 'yellow', this.id, run, `${r.best} uger i træk uden noget nyt i byen (trin, byggeplads, bygning, retning, kvarter, pynt eller byfest) – til uge ${r.end}.`)] : [];
       });
     },
   },

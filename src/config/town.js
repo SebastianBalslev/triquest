@@ -74,6 +74,8 @@ export const TOWN = {
   ],
   // Uendelig pynt: detalje n kræver base × growth^(n−1) ekstra (efter højeste trin).
   ornamentGrowth: 1.15,
+  // Byggeplads: halvvejs mod næste trin rejses stillads og en kran (så der sker noget i byen mellem trinene).
+  constructionAt: 0.5,
   rechoosePrice: 3000, // at skifte retning koster meget guld
   // Haven: lette restitutionsdage (kun zone 1, under maxMin min i alt) tæller med `weight` som hviledag.
   lightRest: { zone: 1, maxMin: 45, weight: 0.5 },

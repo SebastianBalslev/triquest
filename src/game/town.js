@@ -87,6 +87,7 @@ export function buildingLevel(building, value, raceDistance, choice = null, cfg 
   return {
     id: building.id, building, level, max, name, branch, value, req,
     needsChoice: Boolean(building.branches && level >= 5 && !branch),
+    construction: Boolean(next && value - prev >= (next.req - prev) * cfg.constructionAt), // byggeplads halvvejs
     next, progress: next ? Math.min(1, Math.max(0, (value - prev) / (next.req - prev))) : orn ? orn.progress : 1,
     ornaments: orn,
   };

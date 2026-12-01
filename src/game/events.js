@@ -5,7 +5,7 @@ import { MATERIALS } from '../config/materials.js';
 /** Byens tilstand i snapshottet: niveauer, pynt, kvarterer og byfester. empty = udgangspunktet (første gang). */
 function townSnap(town, empty = false) {
   if (!town) return null;
-  if (empty) return { v: 2, levels: {}, ornaments: {}, quarters: ['centrum'], parties: [] };
+  if (empty) return { v: 2, levels: {}, ornaments: {}, quarters: ['centrum'], parties: [], construction: [] };
   const all = [...town.buildings, ...town.extras.filter((x) => x.unlocked)];
   return {
     v: 2,
@@ -13,6 +13,7 @@ function townSnap(town, empty = false) {
     ornaments: Object.fromEntries(all.map((b) => [b.id, b.ornaments?.count ?? 0])),
     quarters: town.quarters.filter((q) => q.unlocked).map((q) => q.id),
     parties: town.residents.milestones.filter((m) => m.reached).map((m) => m.n),
+    construction: all.filter((b) => b.construction).map((b) => `${b.id}:${b.level}`),
   };
 }
 
@@ -132,7 +133,9 @@ export function diffEvents(snap, game, { maxCardFlips = EVENTS.maxCardFlips } = 
     const all = [...t.buildings, ...t.extras.filter((x) => x.unlocked)];
     const ups = all.filter((b) => b.level > (old.levels[b.id] ?? 0)).map((b) => ({ id: b.id, name: b.building.name, from: old.levels[b.id] ?? 0, to: b.level, tier: b.name, isNew: !(old.levels[b.id] > 0) && b.quarter != null }));
     const orn = all.filter((b) => (b.ornaments?.count ?? 0) > (old.ornaments[b.id] ?? 0)).map((b) => ({ id: b.id, name: b.building.name, count: b.ornaments.count - (old.ornaments[b.id] ?? 0) }));
-    if (ups.length || orn.length) events.push({ type: 'town', upgrades: ups, ornaments: orn });
+    const upIds = new Set(ups.map((u) => u.id));
+    const cons = all.filter((b) => b.construction && !upIds.has(b.id) && !(old.construction ?? []).includes(`${b.id}:${b.level}`)).map((b) => ({ id: b.id, name: b.building.name, next: b.next.name }));
+    if (ups.length || orn.length || cons.length) events.push({ type: 'town', upgrades: ups, ornaments: orn, construction: cons });
     for (const q of t.quarters.filter((x) => x.unlocked && !old.quarters.includes(x.id))) events.push({ type: 'townQuarter', quarter: q });
     for (const m of t.residents.milestones.filter((x) => x.reached && !old.parties.includes(x.n))) events.push({ type: 'townParty', n: m.n });
   }

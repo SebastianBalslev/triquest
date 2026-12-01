@@ -936,3 +936,4 @@ h2.ico-h { display: flex; }
 .rv-party i { position: absolute; left: calc(var(--i) * 4%); top: -10px; width: 7px; height: 11px; background: var(--c); animation: party-fall 2.2s ease-in both; animation-delay: calc(var(--i) * 0.06s); }
 @keyframes party-fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(100px) rotate(540deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rv-party i { animation: none; top: 30px; } }
+.town-svg .crane-load { animation: crane 3s ease-in-out infinite alternate; } @keyframes crane { to { transform: translateY(-8px); } } @media (prefers-reduced-motion: reduce) { .town-svg .crane-load { animation: none; } }

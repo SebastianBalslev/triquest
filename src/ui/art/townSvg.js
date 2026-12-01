@@ -244,7 +244,13 @@ export function townSvg(town, { grow = new Set(), small = false, interactive = t
   const bounds = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
   const grow1 = (id) => grow.has(id);
   const sparkle = (gx, gy) => `<g class="sparkle">${[0, 1, 2, 3].map((k) => { const [x, y] = iso(gx + 0.5 + (k % 2), gy + 0.5 + Math.floor(k / 2), 20); return `<circle cx="${r1(x)}" cy="${r1(y)}" r="2" fill="#fde68a" style="--k:${k}"/>`; }).join('')}</g>`;
-  const wrap = (b, inner, gx, gy) => `<g class="bld${grow1(b.id) ? ' grow' : ''}" ${interactive ? `data-building="${b.id}" role="button" tabindex="0"` : ''} aria-label="${b.building.name}: ${b.name} (trin ${b.level} af ${b.max})">${inner}${grow1(b.id) ? sparkle(gx, gy) : ''}</g>`;
+  // Byggeplads: stillads og kran på grundens hjørne, når bygningen er halvvejs mod næste trin.
+  const crane = (gx, gy) => {
+    const [x, y] = iso(gx + 1.85, gy + 1.85);
+    return `<g class="construction"><rect x="${r1(x - 1)}" y="${r1(y - 34)}" width="2" height="34" fill="#f59e0b"/><path d="M${r1(x - 16)} ${r1(y - 33)} H${r1(x + 8)}" stroke="#f59e0b" stroke-width="2"/><path d="M${r1(x - 13)} ${r1(y - 33)} v10" stroke="#334155" stroke-width="1"/><rect x="${r1(x - 15)}" y="${r1(y - 23)}" width="4" height="3" fill="#94a3b8" class="crane-load"/>`
+      + `<path d="M${r1(x - 22)} ${r1(y - 2)} v-12 h10 v12 M${r1(x - 22)} ${r1(y - 8)} h10" stroke="#a16207" stroke-width="1.2" fill="none"/></g>`;
+  };
+  const wrap = (b, inner, gx, gy) => `<g class="bld${grow1(b.id) ? ' grow' : ''}" ${interactive ? `data-building="${b.id}" role="button" tabindex="0"` : ''} aria-label="${b.building.name}: ${b.name} (trin ${b.level} af ${b.max})${b.construction ? ', byggeplads' : ''}">${inner}${b.construction ? crane(gx, gy) : ''}${grow1(b.id) ? sparkle(gx, gy) : ''}</g>`;
   for (const q of quarters) {
     const [qx, qy] = QUARTER_POS[q.id];
     for (const [cx, cy] of [[qx - 0.5, qy - 0.5], [qx + 6.5, qy - 0.5], [qx - 0.5, qy + 6.5], [qx + 6.5, qy + 6.5]]) {
